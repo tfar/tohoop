@@ -10,6 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.tfar.tohoop.App
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
+import io.github.tfar.tohoop.core.ui.LocalQrScanner
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
@@ -22,7 +23,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleSummaryTap(intent)
         setContent {
-            CompositionLocalProvider(LocalNotificationPermission provides permission) { App() }
+            CompositionLocalProvider(
+                LocalNotificationPermission provides permission,
+                LocalQrScanner provides CameraQrScanner,
+            ) { App() }
         }
     }
 

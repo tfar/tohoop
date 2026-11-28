@@ -8,4 +8,7 @@
     <string name="summary_channel_name">Tägliche Übersicht</string>
     <string name="summary_channel_description">Eine Benachrichtigung pro Tag mit den fälligen Haushaltsaufgaben.</string>
     <string name="people_action">Personen und Geräte</string>
+    <string name="scan_title">Code scannen</string>
+    <string name="scan_permission">Tohoop nutzt die Kamera nur zum Scannen des Codes. Du kannst den Code auch eintippen.</string>
+    <string name="action_allow_camera">Kamera erlauben</string>
 </resources>
