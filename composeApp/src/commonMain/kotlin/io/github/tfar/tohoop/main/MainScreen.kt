@@ -29,12 +29,16 @@ import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.resources.ic_group
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
+import io.github.tfar.tohoop.feature.people.PeopleScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.choose_list
+import io.github.tfar.tohoop.resources.people_action
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -42,6 +46,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
 /** Screens of the connected app. [Lists] is the root. */
 private sealed interface Route {
@@ -50,18 +55,33 @@ private sealed interface Route {
     data class ListDetail(
         val id: ListId,
     ) : Route
+
+    data object People : Route
 }
 
 // Save the back stack as strings, so it survives configuration changes and process death.
 private val backStackSaver =
     listSaver<SnapshotStateList<Route>, String>(
-        save = { stack -> stack.map { if (it is Route.ListDetail) it.id.value else "" } },
-        restore = { saved ->
-            mutableStateListOf(
-                *saved.map { if (it.isEmpty()) Route.Lists else Route.ListDetail(ListId(it)) }.toTypedArray(),
-            )
-        },
+        save = { stack -> stack.map { it.encode() } },
+        restore = { saved -> mutableStateListOf(*saved.map(::decodeRoute).toTypedArray()) },
     )
+
+private fun Route.encode(): String =
+    when (this) {
+        Route.Lists -> ""
+        Route.People -> PEOPLE_KEY
+        is Route.ListDetail -> LIST_PREFIX + id.value
+    }
+
+private fun decodeRoute(saved: String): Route =
+    when {
+        saved == PEOPLE_KEY -> Route.People
+        saved.startsWith(LIST_PREFIX) -> Route.ListDetail(ListId(saved.removePrefix(LIST_PREFIX)))
+        else -> Route.Lists
+    }
+
+private const val PEOPLE_KEY = "people"
+private const val LIST_PREFIX = "list:"
 
 /** Width from which lists and the open list show side by side (Material window size class "expanded"). */
 private val TWO_PANE_WIDTH = 840.dp
@@ -87,13 +107,18 @@ internal fun MainScreen(session: SessionState.Connected) {
         if (maxWidth >= TWO_PANE_WIDTH) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(LIST_PANE_WEIGHT).fillMaxHeight()) {
-                    ListsScreen(listsViewModel(session), onOpenList = { id -> replaceDetail(backStack, id) })
+                    ListsScreen(
+                        listsViewModel(session),
+                        onOpenList = { id -> replaceDetail(backStack, id) },
+                        headerActions = { PeopleAction { showOnly(backStack, Route.People) } },
+                    )
                 }
                 VerticalDivider()
                 Box(Modifier.weight(1f - LIST_PANE_WEIGHT).fillMaxHeight()) {
                     Pane(backStack, back) { route ->
                         when (route) {
                             Route.Lists -> ChooseListHint()
+                            Route.People -> PeopleScreen(koinViewModel { parametersOf(session) }, onBack = null)
                             is Route.ListDetail ->
                                 ListDetailScreen(
                                     detailViewModel(session, route.id),
@@ -107,7 +132,13 @@ internal fun MainScreen(session: SessionState.Connected) {
         } else {
             Pane(backStack, back) { route ->
                 when (route) {
-                    Route.Lists -> ListsScreen(listsViewModel(session), onOpenList = open)
+                    Route.People -> PeopleScreen(koinViewModel { parametersOf(session) }, onBack = back)
+                    Route.Lists ->
+                        ListsScreen(
+                            listsViewModel(session),
+                            onOpenList = open,
+                            headerActions = { PeopleAction { backStack.add(Route.People) } },
+                        )
                     is Route.ListDetail ->
                         ListDetailScreen(
                             detailViewModel(session, route.id),
@@ -138,6 +169,20 @@ private fun Pane(
             ),
         entryProvider = { route -> NavEntry(route) { content(it) } },
     )
+}
+
+@Composable
+private fun PeopleAction(onClick: () -> Unit) {
+    IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), onClick)
+}
+
+/** In two panes, People replaces the detail stack. */
+private fun showOnly(
+    backStack: SnapshotStateList<Route>,
+    route: Route,
+) {
+    backStack.retainAll { it == Route.Lists }
+    backStack.add(route)
 }
 
 /** In two panes, a list opened from the left pane replaces the detail stack. */
