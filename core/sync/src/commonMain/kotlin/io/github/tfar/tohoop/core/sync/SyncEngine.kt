@@ -69,8 +69,9 @@ public sealed interface SyncResult {
  */
 public class SyncEngine(
     private val remote: RemoteStore,
+    private val compressor: Compressor,
 ) {
-    private val reader = SegmentReader(remote)
+    private val reader = SegmentReader(remote, compressor)
     private var checkedRepoId: String? = null
 
     public suspend fun sync(replica: Replica): SyncResult =
@@ -113,7 +114,7 @@ public class SyncEngine(
     private suspend fun upload(replica: Replica): Step<Int> {
         val ops = replica.pendingOps
         if (ops.isEmpty()) return Step.Done(0)
-        return tryUpload(replica, OpCodec.encode(ops), ops.size, attemptsLeft = UPLOAD_ATTEMPTS)
+        return tryUpload(replica, compressor.compress(OpCodec.encode(ops)), ops.size, attemptsLeft = UPLOAD_ATTEMPTS)
     }
 
     private suspend fun tryUpload(
@@ -169,14 +170,14 @@ public class SyncEngine(
             } else {
                 reader.download(replica).map { download ->
                     // Store the tag read before the listing: changes made during the read show up next time.
-                    replica.lastRepositoryTag = tag
+                    replica.completeRead(tag)
                     SyncReport(uploaded, download.applied, remoteUnchanged = false, stalledDevices = download.stalled)
                 }
             }
         }
 
     public companion object {
-        /** Segments above this size are rejected. Remote data is untrusted (AGENTS.md §11.4). */
+        /** Segments above this size, before or after decompression, are rejected (AGENTS.md §11.4). */
         public const val MAX_SEGMENT_BYTES: Int = 8 * 1024 * 1024
         private const val UPLOAD_ATTEMPTS = 2
     }

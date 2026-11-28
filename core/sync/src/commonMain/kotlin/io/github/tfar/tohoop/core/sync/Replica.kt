@@ -9,34 +9,103 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
+ * Receives every change of a [Replica], so that a local store can persist it. Calls happen
+ * on the replica's thread, after the change applied to the in-memory state.
+ */
+public interface ReplicaJournal {
+    /** A local operation was recorded and waits in the outbox. */
+    public fun onLocalOp(op: Op)
+
+    /** Segment [sequence] of [device] was applied. Persist [ops] and the cursor together. */
+    public fun onRemoteSegment(
+        device: DeviceId,
+        sequence: Long,
+        ops: List<Op>,
+    )
+
+    /** The oldest [count] outbox operations were uploaded as segment [sequence]. */
+    public fun onUploaded(
+        sequence: Long,
+        count: Int,
+    )
+
+    /** A read completed at repository folder tag [tag]. */
+    public fun onRepositoryTag(tag: String)
+
+    /** A journal that keeps nothing. For tests and previews. */
+    public object None : ReplicaJournal {
+        override fun onLocalOp(op: Op): Unit = Unit
+
+        override fun onRemoteSegment(
+            device: DeviceId,
+            sequence: Long,
+            ops: List<Op>,
+        ): Unit = Unit
+
+        override fun onUploaded(
+            sequence: Long,
+            count: Int,
+        ): Unit = Unit
+
+        override fun onRepositoryTag(tag: String): Unit = Unit
+    }
+}
+
+/** Persisted content of a [Replica]. A local store loads it on start. */
+public data class ReplicaSnapshot(
+    /** All operations that are part of the state: uploaded local ones and remote ones. */
+    val appliedOps: List<Op>,
+    /** Local operations not uploaded yet, oldest first. They are part of the state too. */
+    val pendingOps: List<Op>,
+    val cursors: Map<DeviceId, Long>,
+    val nextSequence: Long,
+    val lastRepositoryTag: String?,
+) {
+    public companion object {
+        public val EMPTY: ReplicaSnapshot = ReplicaSnapshot(emptyList(), emptyList(), emptyMap(), 1, null)
+    }
+}
+
+/**
  * The local copy of a repository on one device: merged state, unsent local operations
  * (outbox) and the read position per remote device.
  *
  * Local changes apply to [state] at once and wait in the outbox until [SyncEngine] uploads
- * them. Not thread-safe: confine it to one coroutine or thread.
+ * them. Every change also goes to [journal]. Not thread-safe: confine it to one coroutine or
+ * thread.
  */
 public class Replica(
     public val deviceId: DeviceId,
     public val userId: UserId,
     clock: Clock,
+    snapshot: ReplicaSnapshot = ReplicaSnapshot.EMPTY,
+    private val journal: ReplicaJournal = ReplicaJournal.None,
 ) {
     init {
         require(deviceId.isValid) { "Invalid device id: '${deviceId.value}'" }
     }
 
     private val hlcClock = HlcClock(deviceId, clock)
-    private val outbox = mutableListOf<Op>()
-    private val cursors = mutableMapOf<DeviceId, Long>()
+    private val outbox = snapshot.pendingOps.toMutableList()
+    private val cursors = snapshot.cursors.toMutableMap()
 
     public val state: CrdtState = CrdtState()
 
     /** Sequence number of the next segment this device uploads. */
-    public var nextSequence: Long = 1
+    public var nextSequence: Long = snapshot.nextSequence
         internal set
 
     /** Folder tag of the repository at the last completed read. */
-    public var lastRepositoryTag: String? = null
-        internal set
+    public var lastRepositoryTag: String? = snapshot.lastRepositoryTag
+        private set
+
+    init {
+        // Rebuild the state, and move the clock past every known operation.
+        (snapshot.appliedOps + snapshot.pendingOps).forEach {
+            hlcClock.observe(it.hlc)
+            state.apply(it)
+        }
+    }
 
     /** Operations recorded locally and not uploaded yet, oldest first. */
     public val pendingOps: List<Op> get() = outbox.toList()
@@ -82,29 +151,38 @@ public class Replica(
 
     public fun revoke(completion: CompletionId): Op = record { Op.Revoke(it, userId, completion) }
 
-    /** Applies an operation read from another device. */
-    internal fun applyRemote(op: Op) {
-        hlcClock.observe(op.hlc)
-        state.apply(op)
+    /** Applies a segment read from another device and moves that device's cursor. */
+    internal fun applyRemoteSegment(
+        device: DeviceId,
+        sequence: Long,
+        ops: List<Op>,
+    ) {
+        ops.forEach {
+            hlcClock.observe(it.hlc)
+            state.apply(it)
+        }
+        cursors[device] = sequence
+        journal.onRemoteSegment(device, sequence, ops)
     }
 
     internal fun markUploaded(count: Int) {
         repeat(count) { outbox.removeAt(0) }
-        cursors[deviceId] = nextSequence
+        val sequence = nextSequence
+        cursors[deviceId] = sequence
         nextSequence++
+        journal.onUploaded(sequence, count)
     }
 
-    internal fun advanceCursor(
-        device: DeviceId,
-        sequence: Long,
-    ) {
-        cursors[device] = sequence
+    internal fun completeRead(tag: String) {
+        lastRepositoryTag = tag
+        journal.onRepositoryTag(tag)
     }
 
     private fun <T : Op> record(build: (Hlc) -> T): T {
         val op = build(hlcClock.now())
         state.apply(op)
         outbox += op
+        journal.onLocalOp(op)
         return op
     }
 }

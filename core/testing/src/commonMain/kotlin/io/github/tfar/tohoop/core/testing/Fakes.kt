@@ -1,19 +1,21 @@
-package io.github.tfar.tohoop.core.sync
+package io.github.tfar.tohoop.core.testing
 
-import io.github.tfar.tohoop.core.model.DeviceId
-import io.github.tfar.tohoop.core.model.UserId
+import io.github.tfar.tohoop.core.sync.RemoteEntry
+import io.github.tfar.tohoop.core.sync.RemoteResult
+import io.github.tfar.tohoop.core.sync.RemoteStore
+import io.github.tfar.tohoop.core.sync.RepositoryLayout
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /** A clock that tests move by hand. */
-class FakeClock(
-    var now: Instant = Instant.parse("2026-11-28T10:00:00Z"),
+public class FakeClock(
+    public var now: Instant = Instant.parse("2026-11-28T10:00:00Z"),
 ) : Clock {
     override fun now(): Instant = now
 
-    fun advance(by: Duration = 1.milliseconds) {
+    public fun advance(by: Duration = 1.milliseconds) {
         now += by
     }
 }
@@ -22,34 +24,34 @@ class FakeClock(
  * In-memory [RemoteStore]. Folder tags change when any file below the folder changes, like
  * Nextcloud folder ETags.
  */
-class FakeRemoteStore : RemoteStore {
+public class FakeRemoteStore : RemoteStore {
     private val files = mutableMapOf<String, Pair<ByteArray, Long>>()
     private var version = 0L
 
     /** Paths for which every request fails with [RemoteResult.Unavailable]. */
-    val unavailable = mutableSetOf<String>()
+    public val unavailable: MutableSet<String> = mutableSetOf()
 
     /** If true, [createNew] stores the file but reports a network error (a lost response). */
-    var loseNextCreateResponse = false
+    public var loseNextCreateResponse: Boolean = false
 
-    var requestCount = 0
+    public var requestCount: Int = 0
         private set
 
-    fun put(
+    public fun put(
         path: String,
         content: ByteArray,
     ) {
         files[path] = content to ++version
     }
 
-    fun delete(path: String) {
+    public fun delete(path: String) {
         files.remove(path)
         version++
     }
 
-    fun paths(): Set<String> = files.keys.toSet()
+    public fun paths(): Set<String> = files.keys.toSet()
 
-    fun content(path: String): ByteArray? = files[path]?.first
+    public fun content(path: String): ByteArray? = files[path]?.first
 
     override suspend fun folderTag(path: String): RemoteResult<String> =
         request(path) {
@@ -116,27 +118,11 @@ class FakeRemoteStore : RemoteStore {
         folder: String,
     ) = folder.isEmpty() || path == folder || path.startsWith("$folder/")
 
-    companion object {
+    public companion object {
         /** A store that already holds a valid repository marker. */
-        fun withRepository(): FakeRemoteStore =
+        public fun withRepository(): FakeRemoteStore =
             FakeRemoteStore().apply {
                 put(RepositoryLayout.MARKER, """{"formatVersion":"1.0","repoId":"repo-1"}""".encodeToByteArray())
             }
     }
 }
-
-fun device(name: String) = DeviceId(name)
-
-fun user(name: String) = UserId(name)
-
-fun hlc(
-    wall: Long,
-    counter: Int = 0,
-    node: String = "dev_a",
-) = Hlc(wall, counter, DeviceId(node))
-
-fun listRef(id: String) = EntityRef(EntityType.LIST, id)
-
-fun taskRef(id: String) = EntityRef(EntityType.TASK, id)
-
-fun userRef(id: String) = EntityRef(EntityType.USER, id)
