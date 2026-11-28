@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
+<resources>
+    <string name="color_teal">Petrol</string>
+    <string name="color_blue">Blau</string>
+    <string name="color_green">Gröön</string>
+    <string name="color_yellow">Geel</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_red">Root</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_purple">Lila</string>
+    <string name="color_grey">Gries</string>
+    <string name="color_none">Keen Farv</string>
+    <string name="action_cancel">Afbreken</string>
+    <string name="action_save">Spiekern</string>
+    <string name="action_delete">Wegdoon</string>
+    <string name="action_back">Torüch</string>
+    <string name="action_more">Mehr Optschonen</string>
+    <string name="action_sync_now">Nu synchroniseren</string>
+</resources>
