@@ -54,7 +54,10 @@ Module structure: ADR-0001 and ADR-0010.
 ├── feature/onboarding/       # first-run setup: server, browser login, folder, nickname
 ├── feature/lists/            # list tree, favorites, create, edit, move and delete lists
 ├── feature/tasks/            # one list: tasks, sub-lists or flat view, tags, sort, task editor
-├── feature/*/                # more feature modules (planned, ADR-0001)
+├── feature/people/           # people and devices, profile, link a device (QR code)
+├── feature/stats/            # statistics: people, lists, tasks, calendar heat map
+├── feature/settings/         # device settings: updates, sync file cleanup
+├── desktopApp/icons/         # desktop icons, drawn by scripts/desktop-icons.py
 └── scripts/                  # developer scripts, for example the Nextcloud integration test
 ```
 

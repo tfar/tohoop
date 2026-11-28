@@ -155,22 +155,50 @@ Details: ADR-0011 (replaces ADR-0005).
 
 ## 7. Identity and device linking
 
-Details: ADR-0004.
+Details: ADR-0004 and ADR-0015.
 
 - A user has a `userId` and a nickname. A device has a `deviceId`.
-- A linked device shows a QR code. A new device scans it and joins the same user.
+- "Link a device" on the People screen writes a 6-character link code to the
+  user record. The code expires after 15 minutes. The screen shows it as text
+  and as a QR code `tohoop://link?v=1&repo=…&user=…&code=…`.
+- During onboarding, the new device chooses "I already use Tohoop on another
+  device", then scans the QR code (Android, CameraX) or types the code. It
+  registers only itself and clears the code.
 - The QR code uses the zxing bit matrix, drawn with Compose: rounded modules,
   the user color, and the user emoji in the center. Error correction level H
   keeps it readable with the center logo.
 
 ## 8. Distribution and updates
 
-Details: ADR-0006.
+Details: ADR-0014 (supersedes ADR-0006).
 
-- A git tag `v*` starts a GitHub Actions workflow. It builds a signed APK, a
-  macOS DMG and a Windows MSI, and attaches them to a GitHub Release.
-  Desktop builds are unsigned for now.
-- The app checks GitHub Releases for a newer version and offers to install it.
+- A tag `vX.Y.Z` on `main` starts `.github/workflows/release.yml`. It builds a
+  signed APK, a DMG and an MSI, writes `SHA256SUMS`, signs it with Ed25519, and
+  publishes all files to the public repository `tfar/tohoop-releases`.
+  Desktop builds are unsigned.
+- `UpdateChecker` (`core/data`) reads the latest release at most once a day,
+  if the setting is on. It trusts only `SHA256SUMS` with a valid signature and
+  files with the signed hash.
+- Android installs with `PackageInstaller`. Desktop opens the installer and
+  quits.
+- Required secrets: `TOHOOP_KEYSTORE_BASE64`, `TOHOOP_KEYSTORE_PASSWORD`,
+  `TOHOOP_KEY_ALIAS`, `TOHOOP_KEY_PASSWORD`, `TOHOOP_UPDATE_SIGNING_KEY` and
+  `TOHOOP_RELEASES_TOKEN`.
+
+## 8a. Snapshots and statistics
+
+Details: ADR-0003 and ADR-0016.
+
+- After a successful sync, a device may compact, at most once per day. It
+  writes `snapshots/<hlc>-<device>.json.zst` and replaces `HEAD.json` with
+  `If-Match`, then reads `HEAD.json` back. On Nextcloud, two writes of the same
+  size in the same second keep the ETag, so `If-Match` alone is not enough.
+- `HEAD.json` keeps the frontier of the current snapshot and a short history.
+  Cleanup of own segments needs a snapshot that is at least 30 days old.
+- Completions older than 90 days fold into monthly counts per task and user.
+  The newest completion of each task stays a fact.
+- Statistics count occurrences (ADR-0011 rule 5): who did how much, per list,
+  per task, and a heat map of the last 13 weeks.
 
 ## 9. Milestones
 
@@ -190,6 +218,5 @@ Details: ADR-0006.
 
 ## 10. Open questions
 
-- GitHub owner for the update URL (ADR-0006).
 - Low German reviewer (ADR-0009).
 - Latest stable Android version, to set `compileSdk`, `targetSdk` and `minSdk`.
