@@ -14,5 +14,5 @@
     <string name="action_allow_camera">Kamera verlööven</string>
     <string name="stats_action">Statistik</string>
     <string name="settings_action">Instellen</string>
-    <string name="settings_action_update">Instellen: Update dor</string>
+    <string name="settings_action_update">Instellen: Opfrischen dor</string>
 </resources>

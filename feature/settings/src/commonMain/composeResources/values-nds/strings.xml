@@ -2,19 +2,19 @@
 <!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
 <resources>
     <string name="settings_title">Instellen</string>
-    <string name="section_updates">Updates</string>
-    <string name="check_updates">Automaatsch na Updates kieken</string>
+    <string name="section_updates">Opfrischen</string>
+    <string name="check_updates">Automaatsch na't Opfrischen kieken</string>
     <string name="check_updates_detail">Eenmal an'n Dag, blots in de apen Tohoop-Versionen op GitHub. Dor warrt keen persönliche Daten schickt.</string>
     <string name="version">Version %1$s</string>
     <string name="action_check_now">Nu kieken</string>
-    <string name="update_up_to_date">Tohoop is op'n neesten Stand.</string>
+    <string name="update_up_to_date">Tohoop is op'n nieesten Stand.</string>
     <string name="update_available">Version %1$s is dor.</string>
     <string name="action_install">Daalladen un installeren</string>
     <string name="update_downloading">Warrt daallaadt …</string>
     <string name="update_installing">Dat Installeerprogramm is apen.</string>
-    <string name="update_untrusted">Dat Update is dör de Sekerheitsprööv fullen. Dor is nix installeert.</string>
-    <string name="update_failed">Na Updates kieken gung nich. Versöök dat later noch mal.</string>
-    <string name="update_not_supported">Updates för dit System kaamt över dien Paketverwalten.</string>
+    <string name="update_untrusted">Dat Opfrischen is dör de Sekerheitsprööv fullen. Dor is nix installeert.</string>
+    <string name="update_failed">Na't Opfrischen kieken gung nich. Versöök dat later noch mal.</string>
+    <string name="update_not_supported">Opfrischen för dit System kümmt över dien Paketverwalten.</string>
     <string name="section_sync">Synchroniseren</string>
     <string name="cleanup">Ole Sync-Dateien oprümen</string>
     <string name="cleanup_detail">Löscht Sync-Dateien vun dit Reedschop, de al 30 Daag in en Snapshot staht. Ut, bet dat op mehr Servers test is.</string>
