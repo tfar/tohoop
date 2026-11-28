@@ -1,0 +1,111 @@
+package io.github.tfar.tohoop.feature.stats
+
+import io.github.tfar.tohoop.core.data.ListDraft
+import io.github.tfar.tohoop.core.data.TaskDraft
+import io.github.tfar.tohoop.core.data.inMemorySession
+import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.StatsPeriod
+import io.github.tfar.tohoop.core.model.UserId
+import io.github.tfar.tohoop.core.testing.FakeClock
+import io.github.tfar.tohoop.core.testing.FakeRemoteStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+
+// Dispatchers.setMain is the documented way to test viewModelScope; it is still marked experimental.
+@OptIn(ExperimentalCoroutinesApi::class)
+class StatsViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    // Saturday, 2026-11-28, 10:00 UTC.
+    private val clock = FakeClock()
+    private var nextId = 0
+    private val anna = UserId("anna")
+    private val session =
+        inMemorySession(
+            FakeRemoteStore.withRepository(),
+            clock,
+            dispatcher,
+            { "id${++nextId}" },
+            anna,
+            DeviceId("phone"),
+        )
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun countsPerPersonListAndTaskForThePeriod() =
+        runTest(dispatcher) {
+            val c = session.commands
+            c.members.register(anna, DeviceId("phone"), "Anna", "Android")
+            val kitchen = c.lists.create(ListDraft("Kitchen"))
+            val dishes = c.tasks.create(kitchen, TaskDraft("Dishes"))
+            val trash = c.tasks.create(kitchen, TaskDraft("Trash"))
+            c.completions.complete(dishes, clock.now - 1.days)
+            c.completions.complete(dishes, clock.now)
+            c.completions.complete(trash, clock.now)
+            // Earlier this month, before this week (week starts Monday, 2026-11-23).
+            c.completions.complete(trash, clock.now - 10.days)
+
+            val viewModel = StatsViewModel(session, clock, TimeZone.UTC)
+            advanceUntilIdle()
+            val week = viewModel.state.value
+            assertEquals(listOf("Anna" to 3), week.people.map { it.name to it.count })
+            assertEquals(listOf("Kitchen" to 3), week.lists.map { it.name to it.count })
+            assertEquals(listOf("Dishes" to 2, "Trash" to 1), week.tasks.map { it.title to it.count })
+            assertEquals(listOf("Anna"), week.tasks.first().people)
+
+            viewModel.onPeriod(StatsPeriod.MONTH)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Anna" to 4),
+                viewModel.state.value.people
+                    .map { it.name to it.count },
+            )
+            assertEquals(StatsPeriod.MONTH, viewModel.state.value.period)
+
+            val heat = checkNotNull(viewModel.state.value.heatMap)
+            assertEquals(4, heat.total)
+            assertEquals(3, heat.activeDays)
+            assertEquals(2, checkNotNull(heat.busiest).count)
+        }
+
+    @Test
+    fun emptyRepositoryHasNoBars() =
+        runTest(dispatcher) {
+            val viewModel = StatsViewModel(session, clock, TimeZone.UTC)
+            advanceUntilIdle()
+            assertTrue(
+                viewModel.state.value.people
+                    .isEmpty(),
+            )
+            assertEquals(0, checkNotNull(viewModel.state.value.heatMap).total)
+            assertEquals(null, checkNotNull(viewModel.state.value.heatMap).busiest)
+        }
+
+    @Test
+    fun levelsAreRelativeToTheBusiestDay() {
+        assertEquals(listOf(0, 1, 2, 3, 4), listOf(0, 1, 4, 6, 8).map { level(it, 8) })
+        assertEquals(4, level(1, 1))
+        assertEquals(0, level(0, 0))
+    }
+}

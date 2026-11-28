@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
+<resources>
+    <string name="stats_title">Statistik</string>
+    <string name="period_week">Disse Week</string>
+    <string name="period_month">Dissen Maand</string>
+    <string name="period_year">Dit Johr</string>
+    <string name="section_people">Wokeen hett wo veel daan</string>
+    <string name="section_lists">Per List</string>
+    <string name="section_calendar">Lest 13 Weken</string>
+    <string name="section_tasks">Per Opgaav</string>
+    <string name="times_one">%1$d Maal</string>
+    <string name="times_other">%1$d Maal</string>
+    <string name="bar_description">%1$s: %2$s</string>
+    <string name="person_unknown">Fröhere Person</string>
+    <string name="heat_summary">Tosamen: %1$d. Aktive Daag: %2$d vun %3$d.</string>
+    <string name="heat_busiest">Flietigst Dag: %1$s (%2$d)</string>
+    <string name="heat_less">Minner</string>
+    <string name="heat_more">Mehr</string>
+    <string name="task_last_done">Toletzt daan an'n %1$s</string>
+    <string name="task_people">Vun %1$s</string>
+    <string name="stats_empty">In disse Tied is noch nix daan.</string>
+</resources>
