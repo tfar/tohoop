@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs review by the maintainer (ADR-0009). -->
+<resources>
+    <string name="add_task_hint">Neue Aufgabe</string>
+    <string name="add_item_hint">Neuer Artikel</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_sort">Sortieren</string>
+    <string name="sort_manual">Eigene Reihenfolge</string>
+    <string name="sort_alphabetical">Alphabetisch</string>
+    <string name="sort_tag">Nach Schlagwort</string>
+    <string name="view_flat">Alle Aufgaben der Unterlisten anzeigen</string>
+    <string name="view_tree">Unterlisten anzeigen</string>
+    <string name="view_share">Diese Ansicht auf allen Geräten verwenden</string>
+    <string name="remove_done">Erledigte Aufgaben entfernen</string>
+    <string name="filter_all">Alle</string>
+    <string name="section_no_tag">Ohne Schlagwort</string>
+    <string name="section_sub_lists">Unterlisten</string>
+    <string name="section_done">Erledigt</string>
+    <string name="empty_list">Hier gibt es nichts zu tun.</string>
+    <string name="list_missing">Diese Liste wurde gelöscht.</string>
+    <string name="task_mark_done">%1$s als erledigt markieren</string>
+    <string name="task_mark_open">%1$s als nicht erledigt markieren</string>
+    <string name="task_in_list">in %1$s</string>
+    <string name="editor_title">Aufgabe bearbeiten</string>
+    <string name="editor_task_title">Titel</string>
+    <string name="editor_quantity">Menge (optional)</string>
+    <string name="editor_notes">Notizen</string>
+    <string name="editor_tags">Schlagwörter</string>
+    <string name="new_tag">Neues Schlagwort</string>
+    <string name="tag_kind_shop">Laden</string>
+    <string name="tag_kind_general">Allgemein</string>
+    <string name="action_add_tag">Schlagwort hinzufügen</string>
+    <string name="open_tasks_one">%1$d offen</string>
+    <string name="open_tasks_other">%1$d offen</string>
+</resources>
