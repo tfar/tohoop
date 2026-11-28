@@ -69,6 +69,7 @@ class SessionManagerTest {
             FakeClock(),
             StandardTestDispatcher(testScheduler),
             IdGenerator { "id-" + (++nextId) },
+            DeviceSettings.InMemory(),
         )
 
     @Test

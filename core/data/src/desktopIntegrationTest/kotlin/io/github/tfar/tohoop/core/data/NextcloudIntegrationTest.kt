@@ -4,6 +4,8 @@ import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.UserId
+import io.github.tfar.tohoop.core.sync.CompactionResult
+import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.EntityRef
 import io.github.tfar.tohoop.core.sync.EntityType
 import io.github.tfar.tohoop.core.sync.FieldValues
@@ -112,7 +114,12 @@ class NextcloudIntegrationTest {
         assertEquals(listOf<Byte>(0x28, 0xB5.toByte(), 0x2F, 0xFD.toByte()), segment.take(4))
     }
 
-    /** ADR-0003 rule 2 needs `If-Match` on `HEAD.json`, so that two compacting devices cannot both win. */
+    /**
+     * ADR-0003 rule 2 needs `If-Match` on `HEAD.json`, so that two compacting devices cannot both
+     * win. Nextcloud's ETag of a file on local storage depends on its size and its modification
+     * time in seconds. Two writes of the same size in the same second keep the ETag, so the writes
+     * here differ in size. The compactor reads HEAD back to cover that case (Compactor.headIs).
+     */
     @Test
     fun headUpdatesNeedTheCurrentEntityTag() =
         runTest {
@@ -128,17 +135,52 @@ class NextcloudIntegrationTest {
 
                 val first = assertIs<RemoteResult.Ok<TaggedContent>>(remote.readTagged(head)).value
                 val tag = checkNotNull(first.tag) { "Nextcloud must send an ETag" }
-                assertEquals(RemoteResult.Ok(Unit), remote.replace(head, "2".encodeToByteArray(), ifMatch = tag))
+                assertEquals(RemoteResult.Ok(Unit), remote.replace(head, "22".encodeToByteArray(), ifMatch = tag))
                 // The second device still holds the old tag: it must lose.
                 assertEquals(
                     RemoteResult.PreconditionFailed,
-                    remote.replace(head, "3".encodeToByteArray(), ifMatch = tag),
+                    remote.replace(head, "333".encodeToByteArray(), ifMatch = tag),
                 )
                 val second = assertIs<RemoteResult.Ok<TaggedContent>>(remote.readTagged(head)).value
-                assertEquals("2", second.content.decodeToString())
+                assertEquals("22", second.content.decodeToString())
 
                 assertEquals(RemoteResult.Ok(Unit), remote.delete(head))
                 assertEquals(RemoteResult.NotFound, remote.delete(head))
+            } finally {
+                http.request(RepositorySetup.folderUrl(account.filesRoot, folder)) {
+                    method = HttpMethod.Delete
+                    basicAuth(user, password)
+                }
+            }
+        }
+
+    /** ADR-0003 end to end: a snapshot on Nextcloud lets a new device skip the old segments. */
+    @Test
+    fun aNewDeviceStartsFromTheSnapshot() =
+        runTest {
+            try {
+                assertIs<RemoteResult.Ok<Unit>>(setup.createFolder(account, folder))
+                assertIs<RemoteResult.Ok<*>>(setup.createRepository(account, folder))
+                val remote = setup.repositoryClient(account, folder)
+                val anna = Replica(DeviceId("dev-anna"), UserId("anna"), Clock.System)
+                anna.setFields(EntityRef(EntityType.LIST, "kitchen"), mapOf(Fields.NAME to FieldValues.string("Küche")))
+                SyncEngine(remote, ZstdCompressor()).sync(anna)
+                anna.setFields(EntityRef(EntityType.LIST, "garden"), mapOf(Fields.NAME to FieldValues.string("Garten")))
+                SyncEngine(remote, ZstdCompressor()).sync(anna)
+                assertIs<CompactionResult.Compacted>(
+                    Compactor(remote, ZstdCompressor(), Clock.System).compact(anna, cleanup = false),
+                )
+
+                val ben = Replica(DeviceId("dev-ben"), UserId("ben"), Clock.System)
+                val report =
+                    (
+                        SyncEngine(
+                            setup.repositoryClient(account, folder),
+                            ZstdCompressor(),
+                        ).sync(ben) as SyncResult.Success
+                    ).report
+                assertEquals(0, report.appliedOps, "both segments come from the snapshot")
+                assertEquals(anna.state.materialize(), ben.state.materialize())
             } finally {
                 http.request(RepositorySetup.folderUrl(account.filesRoot, folder)) {
                     method = HttpMethod.Delete
@@ -238,6 +280,7 @@ class NextcloudIntegrationTest {
                     .random()
                     .toString()
             },
+            DeviceSettings.InMemory(),
         )
     }
 

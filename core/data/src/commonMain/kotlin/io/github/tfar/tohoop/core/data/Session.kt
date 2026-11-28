@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.data
 import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.UserId
+import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.Compressor
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.SyncEngine
@@ -104,6 +105,7 @@ public class SessionManager internal constructor(
     private val clock: Clock,
     private val replicaDispatcher: CoroutineDispatcher,
     private val ids: IdGenerator,
+    private val settings: DeviceSettings,
 ) : RepositoryConnector {
     private val mutex = Mutex()
     private val stateFlow = MutableStateFlow<SessionState>(SessionState.Loading)
@@ -217,7 +219,16 @@ public class SessionManager internal constructor(
             withContext(replicaDispatcher) {
                 Replica(settings.deviceId, settings.userId, clock, store.load(), store)
             }
-        val engine = SyncEngine(setup.repositoryClient(account, settings.repositoryPath), compressor)
-        return SyncCoordinator(replica, engine, replicaDispatcher, power, clock)
+        val remote = setup.repositoryClient(account, settings.repositoryPath)
+        val engine = SyncEngine(remote, compressor)
+        return SyncCoordinator(
+            replica,
+            engine,
+            replicaDispatcher,
+            power,
+            clock,
+            Compactor(remote, compressor, clock),
+            this.settings,
+        )
     }
 }
