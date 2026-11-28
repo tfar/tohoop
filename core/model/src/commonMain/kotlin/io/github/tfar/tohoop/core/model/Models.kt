@@ -1,5 +1,7 @@
 package io.github.tfar.tohoop.core.model
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.time.Instant
 
 public enum class ListKind { PLAIN, SHOPPING, HOUSEHOLD }
@@ -37,6 +39,8 @@ public data class TaskList(
     val defaultSort: SortMode,
     val showFlat: Boolean,
     val kind: ListKind,
+    /** Shared default: include this list's due tasks in the daily summary (ADR-0013). */
+    val notify: Boolean = false,
 )
 
 /**
@@ -72,3 +76,20 @@ public data class Completion(
     val deviceId: DeviceId,
     val at: Instant,
 )
+
+/**
+ * Personal notification settings of a user, synced to all of the user's devices (ADR-0013).
+ *
+ * @property summaryTime when the daily summary appears, in the device's local time.
+ * @property listOverrides per list: true or false overrides the list's shared setting.
+ * @property summaryDismissedOn the last local date on which the user dismissed the summary.
+ */
+public data class NotificationSettings(
+    val summaryTime: LocalTime = DEFAULT_SUMMARY_TIME,
+    val listOverrides: Map<ListId, Boolean> = emptyMap(),
+    val summaryDismissedOn: LocalDate? = null,
+) {
+    public companion object {
+        public val DEFAULT_SUMMARY_TIME: LocalTime = LocalTime(18, 0)
+    }
+}
