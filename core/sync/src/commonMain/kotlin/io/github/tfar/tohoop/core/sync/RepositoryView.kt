@@ -40,7 +40,6 @@ public data class RepositoryView(
  * - A task shows only tags that exist and are not deleted.
  */
 public fun CrdtState.materialize(): RepositoryView {
-    val users = live(EntityType.USER).mapValues { (id, r) -> r.toUser(UserId(id)) }.mapKeys { UserId(it.key) }
     val devices =
         live(EntityType.DEVICE)
             .mapNotNull { (id, r) ->
@@ -59,29 +58,15 @@ public fun CrdtState.materialize(): RepositoryView {
             .filter { it.task in tasks }
             .map { Completion(it.completionId, it.task, it.author, it.hlc.node, it.at) }
             .sortedWith(compareBy<Completion> { it.at }.thenBy { it.id.value })
-    val favorites =
-        live(EntityType.USER)
-            .map { (id, r) ->
-                UserId(id) to
-                    r.sets[Fields.FAVORITES]
-                        ?.elements()
-                        .orEmpty()
-                        .map(::ListId)
-                        .filter { it in lists }
-                        .toSet()
-            }.filter { it.second.isNotEmpty() }
-            .toMap()
-    return RepositoryView(users, devices, lists, tasks, tags, completions, favorites)
+    val members = UserRecords(live(EntityType.USER), lists.keys)
+    return RepositoryView(members.users, devices, lists, tasks, tags, completions, members.favorites)
 }
 
-private fun CrdtState.live(type: EntityType): Map<String, EntityRecord> = entities(type).filterValues { !it.isDeleted }
+internal fun CrdtState.live(type: EntityType): Map<String, EntityRecord> = entities(type).filterValues { !it.isDeleted }
 
-private fun EntityRecord.string(name: String): String? = FieldReader.readString(fields[name]?.value)
+internal fun EntityRecord.string(name: String): String? = FieldReader.readString(fields[name]?.value)
 
-private fun EntityRecord.color(): ColorToken? = string(Fields.COLOR)?.let(::ColorToken)
-
-private fun EntityRecord.toUser(id: UserId) =
-    User(id, string(Fields.NICKNAME).orEmpty(), string(Fields.AVATAR_EMOJI), color())
+internal fun EntityRecord.color(): ColorToken? = string(Fields.COLOR)?.let(::ColorToken)
 
 private fun EntityRecord.toDevice(id: DeviceId) =
     Device(id, string(Fields.USER_ID)?.let(::UserId), string(Fields.NAME).orEmpty(), string(Fields.PLATFORM))
