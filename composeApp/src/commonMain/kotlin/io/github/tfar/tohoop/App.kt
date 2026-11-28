@@ -21,9 +21,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.dataModule
+import io.github.tfar.tohoop.feature.lists.listsModule
 import io.github.tfar.tohoop.feature.onboarding.OnboardingScreen
 import io.github.tfar.tohoop.feature.onboarding.onboardingModule
-import io.github.tfar.tohoop.home.HomeScreen
+import io.github.tfar.tohoop.feature.tasks.tasksModule
+import io.github.tfar.tohoop.main.MainScreen
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
 import io.github.tfar.tohoop.resources.app_tagline
@@ -33,7 +35,7 @@ import org.koin.compose.koinInject
 import org.koin.core.module.Module
 
 /** Koin modules shared by all platforms. Entry points add their platform modules. */
-public fun sharedModules(): List<Module> = listOf(dataModule(), onboardingModule())
+public fun sharedModules(): List<Module> = listOf(dataModule(), onboardingModule(), listsModule(), tasksModule())
 
 /** Root composable of the app. Both app entry modules show it. Koin must be started. */
 @Composable
@@ -46,7 +48,7 @@ public fun App() {
             SessionState.Loading -> LoadingScreen()
             // A missing app password needs a new login (for example after a restore from backup).
             SessionState.NotConnected, is SessionState.CredentialsMissing -> OnboardingScreen()
-            is SessionState.Connected -> HomeScreen(s)
+            is SessionState.Connected -> MainScreen(s)
         }
     }
 }
