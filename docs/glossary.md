@@ -1,0 +1,31 @@
+# Glossary
+
+One term per concept, in all three app languages (AGENTS.md §8.1, §12).
+
+> ⚠️ All `de` and `nds` entries are agent drafts. They need native-speaker
+> review. The `nds` entries follow the proposed spelling in ADR-0009.
+
+| Concept (code name) | English | Deutsch | Plattdeutsch | Notes |
+|---|---|---|---|---|
+| App name | Tohoop | Tohoop | Tohoop | Never translate |
+| `List` | list | Liste | List | |
+| Sub-list | sub-list | Unterliste | Ünnerlist | |
+| Flat view | flat view | flache Ansicht | flache Ansicht | nds: review |
+| `Task` | task | Aufgabe | Opgaav | |
+| Shopping list (`kind=shopping`) | shopping list | Einkaufsliste | Inkoopslist | |
+| Household (`kind=household`) | household | Haushalt | Huushoolt | |
+| `Tag` | tag | Schlagwort | Stichwoort | |
+| Shop tag (`kind=shop`) | shop | Laden | Laden | |
+| `Favorite` | favorite | Favorit | Favorit | |
+| `Completion` / mark done | done / mark as done | erledigt / als erledigt markieren | daan / as daan markeren | |
+| Overdue | overdue | überfällig | överfällig | |
+| Repeat (recurrence) | repeat | wiederholen | wedderhalen | |
+| Interval | every N days | alle N Tage | all N Daag | Use plurals |
+| `User` | person | Person | Person | UI says "person", code says `User` |
+| Nickname | nickname | Spitzname | Ökelnaam | |
+| `Device` | device | Gerät | Reedschop | |
+| Link a device | link device | Gerät verknüpfen | Reedschop verknütten | |
+| Repository (code) | shared folder | gemeinsamer Ordner | gemeensam Ordner | UI never says "repository" |
+| Sync | sync | synchronisieren | synchroniseren | |
+| Statistics | statistics | Statistik | Statistik | |
+| Update (self-update) | update | Aktualisierung | Opfrischen | |
