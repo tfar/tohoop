@@ -4,4 +4,8 @@
     <string name="app_name">Tohoop</string>
     <string name="app_tagline">Gemeensame Listen för dien Huushoolt</string>
     <string name="choose_list">Söök en List ut.</string>
+    <string name="summary_title_one">%1$d Huushooltopgaav is fällig</string>
+    <string name="summary_title_other">%1$d Huushooltopgaven sünd fällig</string>
+    <string name="summary_channel_name">Dääglich Översicht</string>
+    <string name="summary_channel_description">Een Benarichtigung per Dag mit de fälligen Huushooltopgaven.</string>
 </resources>

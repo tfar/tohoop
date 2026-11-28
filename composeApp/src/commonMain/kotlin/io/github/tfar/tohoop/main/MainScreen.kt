@@ -12,6 +12,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -23,6 +24,9 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.SummaryController
+import io.github.tfar.tohoop.core.data.SummaryNotifier
+import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.feature.lists.ListsScreen
@@ -33,8 +37,10 @@ import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.choose_list
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /** Screens of the connected app. [Lists] is the root. */
@@ -73,6 +79,7 @@ internal fun MainScreen(session: SessionState.Connected) {
             delay(FOREGROUND_SYNC_INTERVAL)
         }
     }
+    SummaryLoop(session)
     val backStack = rememberSaveable(saver = backStackSaver) { mutableStateListOf<Route>(Route.Lists) }
     val open: (ListId) -> Unit = { id -> backStack.add(Route.ListDetail(id)) }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
@@ -160,5 +167,25 @@ private fun detailViewModel(
     id: ListId,
 ): ListDetailViewModel = koinViewModel { parametersOf(session, id.value) }
 
+/**
+ * While the app is visible: refresh the daily summary every minute and plan the next background
+ * run (ADR-0013). Refreshing also closes a summary dismissed on another device.
+ */
+@Composable
+private fun SummaryLoop(session: SessionState.Connected) {
+    val notifier = koinInject<SummaryNotifier>()
+    val scheduler = koinInject<SummaryScheduler>()
+    val clock = koinInject<Clock>()
+    val controller = remember(session) { SummaryController(session, notifier, clock) }
+    LaunchedEffect(controller) {
+        while (true) {
+            controller.refresh()
+            scheduler.schedule(controller.nextTrigger())
+            delay(SUMMARY_CHECK_INTERVAL)
+        }
+    }
+}
+
 private const val LIST_PANE_WEIGHT = 0.4f
+private val SUMMARY_CHECK_INTERVAL = 1.minutes
 private val FOREGROUND_SYNC_INTERVAL = 5.minutes

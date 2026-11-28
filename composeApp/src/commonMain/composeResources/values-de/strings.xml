@@ -3,4 +3,8 @@
     <string name="app_name">Tohoop</string>
     <string name="app_tagline">Gemeinsame Listen für deinen Haushalt</string>
     <string name="choose_list">Wähle eine Liste.</string>
+    <string name="summary_title_one">%1$d Haushaltsaufgabe ist fällig</string>
+    <string name="summary_title_other">%1$d Haushaltsaufgaben sind fällig</string>
+    <string name="summary_channel_name">Tägliche Übersicht</string>
+    <string name="summary_channel_description">Eine Benachrichtigung pro Tag mit den fälligen Haushaltsaufgaben.</string>
 </resources>

@@ -13,7 +13,7 @@ kotlin {
             api(projects.feature.onboarding)
             implementation(projects.feature.lists)
             implementation(projects.feature.tasks)
-            implementation(projects.core.ui)
+            api(projects.core.ui)
             implementation(libs.androidx.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodel.navigation3)
             implementation(libs.koin.compose)

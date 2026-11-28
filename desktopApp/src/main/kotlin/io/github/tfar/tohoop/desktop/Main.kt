@@ -1,25 +1,44 @@
 package io.github.tfar.tohoop.desktop
 
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.TrayState
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.isTraySupported
 import io.github.tfar.tohoop.App
+import io.github.tfar.tohoop.core.data.SummaryNotifier
+import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.desktopDataModule
+import io.github.tfar.tohoop.core.ui.resources.ic_home
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
 import io.github.tfar.tohoop.sharedModules
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import java.awt.Desktop
 import java.net.URI
+import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
 fun main() {
+    val tray = TrayState()
     startKoin {
-        modules(sharedModules() + desktopDataModule() + module { single<UrlOpener> { BrowserUrlOpener } })
+        modules(
+            sharedModules() + desktopDataModule() +
+                module {
+                    single<UrlOpener> { BrowserUrlOpener }
+                    single<SummaryNotifier> { TraySummaryNotifier(tray) }
+                    // The app refreshes the summary every minute while it runs (ADR-0013, option E1).
+                    single<SummaryScheduler> { SummaryScheduler { } }
+                },
+        )
     }
     application {
-        Window(onCloseRequest = ::exitApplication, title = stringResource(Res.string.app_name)) {
+        val title = stringResource(Res.string.app_name)
+        if (isTraySupported) Tray(icon = painterResource(UiRes.drawable.ic_home), state = tray, tooltip = title)
+        Window(onCloseRequest = ::exitApplication, title = title) {
             App()
         }
     }
