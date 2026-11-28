@@ -1,0 +1,177 @@
+package io.github.tfar.tohoop.core.model
+
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+
+class SchedulerTest {
+    private val berlin = TimeZone.of("Europe/Berlin")
+    private val created = Instant.parse("2026-01-01T08:00:00Z")
+
+    private fun task(
+        id: String,
+        recurrence: Recurrence?,
+        title: String = id,
+    ) = Task(
+        id = TaskId(id),
+        listId = ListId("l"),
+        title = title,
+        notes = "",
+        quantity = null,
+        sortKey = "",
+        recurrence = recurrence,
+        done = false,
+        tags = emptySet(),
+        createdAt = created,
+    )
+
+    private fun done(
+        task: String,
+        at: Instant,
+        id: String = at.toString(),
+    ) = Completion(CompletionId(id), TaskId(task), UserId("u"), DeviceId("dev_a"), at)
+
+    private fun local(text: String) = LocalDateTime.parse(text).toInstant(berlin)
+
+    @Test
+    fun floatingIsDueIntervalAfterLastCompletion() {
+        val lastDone = local("2026-11-20T18:00")
+        val schedule =
+            Scheduler.schedule(
+                task("t", Recurrence.Floating(3)),
+                listOf(done("t", lastDone)),
+                local("2026-11-24T18:00"),
+                berlin,
+            )
+        assertEquals(lastDone, schedule.lastDone)
+        assertEquals(local("2026-11-23T18:00"), schedule.due)
+        assertEquals(1.0 / 3, checkNotNull(schedule.overdueRatio), 1e-9)
+    }
+
+    @Test
+    fun floatingKeepsLocalTimeAcrossDaylightSavingChange() {
+        // Europe/Berlin switches to summer time on 2026-03-29.
+        val lastDone = local("2026-03-28T09:00")
+        val schedule =
+            Scheduler.schedule(
+                task("t", Recurrence.Floating(1)),
+                listOf(done("t", lastDone)),
+                lastDone,
+                berlin,
+            )
+        val due = checkNotNull(schedule.due)
+        assertEquals(LocalDateTime.parse("2026-03-29T09:00"), due.toLocalDateTime(berlin))
+        assertEquals(23.hours, due - lastDone)
+    }
+
+    @Test
+    fun neverDoneTaskIsDueAtCreation() {
+        val schedule = Scheduler.schedule(task("t", Recurrence.Floating(7)), emptyList(), created + 14.days, berlin)
+        assertNull(schedule.lastDone)
+        assertEquals(created, schedule.due)
+        assertEquals(2.0, checkNotNull(schedule.overdueRatio), 1e-9)
+    }
+
+    @Test
+    fun taskWithoutRecurrenceHasNoDueDate() {
+        val schedule = Scheduler.schedule(task("t", null), listOf(done("t", created)), created, berlin)
+        assertEquals(created, schedule.lastDone)
+        assertNull(schedule.due)
+        assertNull(schedule.overdueRatio)
+    }
+
+    @Test
+    fun everyNDaysFollowsAnchorNotCompletion() {
+        val recurrence = Recurrence.EveryNDays(14, LocalDate(2026, 11, 2))
+        val late = done("t", local("2026-11-05T20:00")) // three days late for the 2 Nov occurrence
+        val schedule = Scheduler.schedule(task("t", recurrence), listOf(late), local("2026-11-06T12:00"), berlin)
+        assertEquals(local("2026-11-16T00:00"), schedule.due)
+    }
+
+    @Test
+    fun everyNDaysCompletedOnOccurrenceDayMovesToNextOccurrence() {
+        val recurrence = Recurrence.EveryNDays(7, LocalDate(2026, 11, 2))
+        val schedule =
+            Scheduler.schedule(
+                task("t", recurrence),
+                listOf(done("t", local("2026-11-09T07:00"))),
+                local("2026-11-09T08:00"),
+                berlin,
+            )
+        assertEquals(local("2026-11-16T00:00"), schedule.due)
+    }
+
+    @Test
+    fun weekdaysPickNextMatchingDay() {
+        val recurrence = Recurrence.Weekdays(setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY))
+        // 2026-11-26 is a Thursday.
+        val schedule =
+            Scheduler.schedule(
+                task("t", recurrence),
+                listOf(done("t", local("2026-11-26T19:00"))),
+                local("2026-11-27T10:00"),
+                berlin,
+            )
+        assertEquals(local("2026-11-30T00:00"), schedule.due)
+        assertEquals(3.5.days, Scheduler.interval(recurrence))
+    }
+
+    @Test
+    fun newestCompletionOfTheTaskCounts() {
+        val completions =
+            listOf(
+                done("t", local("2026-11-01T10:00")),
+                done("t", local("2026-11-10T10:00")),
+                done("other", local("2026-11-20T10:00")),
+            )
+        assertEquals(
+            local("2026-11-10T10:00"),
+            Scheduler.schedule(task("t", Recurrence.Floating(1)), completions, created, berlin).lastDone,
+        )
+    }
+
+    @Test
+    fun mostOverdueRanksLateDailyAboveSlightlyLateMonthly() {
+        val now = local("2026-11-28T12:00")
+        val daily = task("daily", Recurrence.Floating(1))
+        val monthly = task("monthly", Recurrence.Floating(30))
+        val notDue = task("weekly", Recurrence.Floating(7))
+        val plain = task("plain", null)
+        val completions =
+            listOf(
+                done("daily", now - 2.days), // 1 day late: ratio 1.0
+                done("monthly", now - 33.days), // 3 days late: ratio 0.1
+                done("weekly", now - 1.days), // not due: ratio < 0
+            )
+        val all = listOf(plain, notDue, monthly, daily)
+        val schedules = all.associate { it.id to Scheduler.schedule(it, completions, now, berlin) }
+        val order = TaskOrdering.sort(all, SortMode.MOST_OVERDUE, schedules).map { it.id.value }
+        assertEquals(listOf("daily", "monthly", "weekly", "plain"), order)
+    }
+
+    @Test
+    fun otherSortModes() {
+        val a = task("1", null, title = "banana").copy(sortKey = "b", tags = setOf(TagId("s2")))
+        val b = task("2", null, title = "Apple").copy(sortKey = "c", tags = setOf(TagId("s1")))
+        val c = task("3", null, title = "cherry").copy(sortKey = "a")
+        val tasks = listOf(a, b, c)
+        assertEquals(listOf("3", "1", "2"), TaskOrdering.sort(tasks, SortMode.MANUAL).map { it.id.value })
+        assertEquals(listOf("2", "1", "3"), TaskOrdering.sort(tasks, SortMode.ALPHABETICAL).map { it.id.value })
+        val tagNames = mapOf(TagId("s1") to "Rewe", TagId("s2") to "Aldi")
+        assertEquals(
+            listOf("1", "2", "3"),
+            TaskOrdering.sort(tasks, SortMode.TAG, tagNames = tagNames).map { it.id.value },
+        )
+        assertTrue(TaskOrdering.sort(emptyList(), SortMode.TAG).isEmpty())
+    }
+}

@@ -1,0 +1,74 @@
+package io.github.tfar.tohoop.core.model
+
+import kotlin.time.Instant
+
+public enum class ListKind { PLAIN, SHOPPING, HOUSEHOLD }
+
+/** Shared default order of a list (ADR-0005). */
+public enum class SortMode { MANUAL, MOST_OVERDUE, ALPHABETICAL, TAG }
+
+public enum class TagKind { GENERAL, SHOP }
+
+public data class User(
+    val id: UserId,
+    val nickname: String,
+    val avatarEmoji: String?,
+    val color: ColorToken?,
+)
+
+public data class Device(
+    val id: DeviceId,
+    val userId: UserId?,
+    val name: String,
+    val platform: String?,
+)
+
+/**
+ * A list. [parentId] is null for a top-level list. [showFlat] is the shared default;
+ * each device can override it locally.
+ */
+public data class TaskList(
+    val id: ListId,
+    val name: String,
+    val emoji: String?,
+    val color: ColorToken?,
+    val parentId: ListId?,
+    val sortKey: String,
+    val defaultSort: SortMode,
+    val showFlat: Boolean,
+    val kind: ListKind,
+)
+
+/**
+ * A task or a shopping item. [done] applies to tasks without [recurrence] only.
+ * Repeating tasks derive their state from [Completion]s.
+ */
+public data class Task(
+    val id: TaskId,
+    val listId: ListId,
+    val title: String,
+    val notes: String,
+    val quantity: String?,
+    val sortKey: String,
+    val recurrence: Recurrence?,
+    val done: Boolean,
+    val tags: Set<TagId>,
+    val createdAt: Instant,
+)
+
+public data class Tag(
+    val id: TagId,
+    val name: String,
+    val emoji: String?,
+    val color: ColorToken?,
+    val kind: TagKind,
+)
+
+/** An immutable fact: [userId] marked [taskId] as done at [at]. */
+public data class Completion(
+    val id: CompletionId,
+    val taskId: TaskId,
+    val userId: UserId,
+    val deviceId: DeviceId,
+    val at: Instant,
+)
