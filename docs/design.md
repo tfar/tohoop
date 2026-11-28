@@ -85,6 +85,14 @@ erDiagram
 - `sortKey` is a fractional index string. Manual reordering changes one item only.
 - IDs are random UUIDv7 strings, so a new entity never collides.
 
+**Merge rules for deleted parents** (decided 2026-11-28):
+
+- A list whose parent list is missing or deleted shows as a top-level list.
+  A sub-list that another device adds at the same time is then never lost.
+- A task whose list is missing or deleted is hidden.
+- If concurrent moves create a cycle, the `parentId` write with the highest
+  HLC in the cycle is ignored (ADR-0002).
+
 ## 5. Sync over WebDAV
 
 Details: ADR-0002 (log), ADR-0003 (compaction).
@@ -120,10 +128,12 @@ sequenceDiagram
 
 ## 6. Household tasks
 
-Details: ADR-0005.
+Details: ADR-0011 (replaces ADR-0005).
 
 - **Floating** recurrence (default): next due = last completion + interval.
 - **Fixed** recurrence: next due follows a calendar rule, for example every Monday.
+  A completion covers the nearest scheduled date. Doing a task one day early
+  counts for that date.
 - Default list order "most overdue" uses the overdue ratio
   `(now − due) / interval`. A late daily task ranks above a slightly late
   monthly task.

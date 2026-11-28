@@ -8,9 +8,10 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0002](0002-sync-append-only-op-log-on-webdav.md) | Sync with an append-only operation log on WebDAV | Accepted |
 | [0003](0003-snapshots-compaction-and-cleanup.md) | Snapshots, compaction and cleanup | Accepted |
 | [0004](0004-identity-device-linking-and-trust.md) | Identity, device linking and trust model | Accepted |
-| [0005](0005-recurrence-and-overdue-order.md) | Recurrence and overdue order | Accepted |
+| [0005](0005-recurrence-and-overdue-order.md) | Recurrence and overdue order | Superseded by ADR-0011 |
 | [0006](0006-release-pipeline-and-self-update.md) | Release pipeline and self-update | Accepted |
 | [0007](0007-library-stack.md) | Library stack | Accepted |
 | [0008](0008-nextcloud-login-and-repository-setup.md) | Nextcloud login and repository setup | Accepted |
 | [0009](0009-tone-of-address-and-low-german-spelling.md) | Tone of address and Low German spelling | Accepted |
 | [0010](0010-split-app-modules-for-agp-9.md) | Split app modules for AGP 9 | Accepted |
+| [0011](0011-recurrence-due-dates-for-fixed-schedules.md) | Recurrence and overdue order, with due dates for fixed schedules | Accepted |
