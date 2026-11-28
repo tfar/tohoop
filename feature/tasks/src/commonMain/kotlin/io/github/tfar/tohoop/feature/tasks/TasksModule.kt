@@ -10,6 +10,6 @@ import org.koin.dsl.module
 public fun tasksModule(): Module =
     module {
         viewModel { params ->
-            ListDetailViewModel(params.get<SessionState.Connected>(), ListId(params.get<String>()), get())
+            ListDetailViewModel(params.get<SessionState.Connected>(), ListId(params.get<String>()), get(), get())
         }
     }
