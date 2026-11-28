@@ -22,6 +22,8 @@ kotlin {
         }
         // Resource lookup tests run on the desktop JVM, where resources load from the classpath.
         getByName("desktopTest").dependencies {
+            implementation(projects.core.testing)
+            implementation(libs.compose.ui.test)
             implementation(libs.kotlinx.coroutines.test)
             // The desktop resource lookup reads the system theme through Skiko, which needs
             // the native library of the host OS.
