@@ -6,6 +6,7 @@ import io.github.tfar.tohoop.core.model.SortKeys
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.EntityRef
 import io.github.tfar.tohoop.core.sync.EntityType
 import io.github.tfar.tohoop.core.sync.FieldValues
@@ -134,10 +135,12 @@ public class TagCommands internal constructor(
 public class RepositoryCommands internal constructor(
     coordinator: SyncCoordinator,
     ids: IdGenerator,
+    me: UserId,
 ) {
     public val lists: ListCommands = ListCommands(coordinator, ids)
     public val tasks: TaskCommands = TaskCommands(coordinator, ids)
     public val tags: TagCommands = TagCommands(coordinator, ids)
     public val members: MemberCommands = MemberCommands(coordinator)
     public val completions: CompletionCommands = CompletionCommands(coordinator)
+    public val notifications: NotificationCommands = NotificationCommands(coordinator, me)
 }

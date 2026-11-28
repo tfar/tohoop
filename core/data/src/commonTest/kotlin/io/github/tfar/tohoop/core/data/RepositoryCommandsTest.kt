@@ -36,7 +36,7 @@ class RepositoryCommandsTest {
                 PowerState { false },
                 clock,
             )
-        return coordinator to RepositoryCommands(coordinator) { "id${++nextId}" }
+        return coordinator to RepositoryCommands(coordinator, { "id${++nextId}" }, anna)
     }
 
     @Test
