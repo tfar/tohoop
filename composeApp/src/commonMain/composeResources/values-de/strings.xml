@@ -12,4 +12,6 @@
     <string name="scan_permission">Tohoop nutzt die Kamera nur zum Scannen des Codes. Du kannst den Code auch eintippen.</string>
     <string name="action_allow_camera">Kamera erlauben</string>
     <string name="stats_action">Statistik</string>
+    <string name="settings_action">Einstellungen</string>
+    <string name="settings_action_update">Einstellungen: Update verfügbar</string>
 </resources>

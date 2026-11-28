@@ -15,6 +15,7 @@ kotlin {
             implementation(projects.feature.tasks)
             implementation(projects.feature.people)
             implementation(projects.feature.stats)
+            implementation(projects.feature.settings)
             api(projects.core.ui)
             implementation(libs.androidx.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodel.navigation3)
@@ -27,6 +28,7 @@ kotlin {
             implementation(projects.core.testing)
             implementation(libs.compose.ui.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
             // The desktop resource lookup reads the system theme through Skiko, which needs
             // the native library of the host OS.
             implementation(compose.desktop.currentOs)

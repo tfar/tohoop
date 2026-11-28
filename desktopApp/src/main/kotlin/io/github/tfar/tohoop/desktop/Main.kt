@@ -8,6 +8,7 @@ import androidx.compose.ui.window.isTraySupported
 import io.github.tfar.tohoop.App
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
+import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.desktopDataModule
 import io.github.tfar.tohoop.core.ui.resources.ic_home
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
@@ -24,6 +25,8 @@ import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
 fun main() {
     val tray = TrayState()
+    // The installer quits the app. Compose sets the real exit once the application starts.
+    var quit: () -> Unit = {}
     startKoin {
         modules(
             sharedModules() + desktopDataModule() +
@@ -32,10 +35,13 @@ fun main() {
                     single<SummaryNotifier> { TraySummaryNotifier(tray) }
                     // The app refreshes the summary every minute while it runs (ADR-0013, option E1).
                     single<SummaryScheduler> { SummaryScheduler { } }
+                    single { desktopUpdateTarget() }
+                    single<UpdateInstaller> { OpenInstallerUpdateInstaller { quit() } }
                 },
         )
     }
     application {
+        quit = ::exitApplication
         val title = stringResource(Res.string.app_name)
         if (isTraySupported) Tray(icon = painterResource(UiRes.drawable.ic_home), state = tray, tooltip = title)
         Window(onCloseRequest = ::exitApplication, title = title) {

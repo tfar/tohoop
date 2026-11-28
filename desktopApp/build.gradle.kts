@@ -15,5 +15,7 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.tfar.tohoop.desktop.MainKt"
+        // The updater compares this version with the latest release (ADR-0014).
+        jvmArgs += "-Dtohoop.version=${providers.gradleProperty("tohoop.versionName").get()}"
     }
 }
