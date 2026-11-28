@@ -29,3 +29,9 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Sync | sync | synchronisieren | synchroniseren | |
 | Statistics | statistics | Statistik | Statistik | |
 | Update (self-update) | update | Aktualisierung | Opfrischen | |
+| Server address | server address | Serveradresse | Serveradress | Onboarding |
+| Log in | log in | anmelden | anmellen | |
+| App password (Nextcloud) | app password | App-Passwort | App-Passwoort | Per device, can be revoked |
+| Battery saver mode | battery saver mode | Energiesparmodus | Stroomsparmodus | Android name; macOS: Low Power Mode |
+| Sync now | sync now | jetzt synchronisieren | nu synchroniseren | Manual sync |
+| Up to date | up to date | auf dem neuesten Stand | op'n nieesten Stand | Sync status |

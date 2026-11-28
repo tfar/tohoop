@@ -47,7 +47,12 @@ Module structure: ADR-0001 and ADR-0010.
 │       └── desktopTest/
 ├── core/model/               # domain models, scheduling, completion stats (pure Kotlin)
 ├── core/sync/                # HLC, operation log, CRDT merge, sync engine (ADR-0002)
-└── feature/*/                # one module per user-facing feature (planned, ADR-0001)
+├── core/webdav/              # WebDAV client, Nextcloud Login Flow v2, server URL rules
+├── core/data/                # SQLite store, credentials, account, sync coordinator, Koin modules
+├── core/testing/             # test fixtures: in-memory fakes shared by module tests
+├── feature/onboarding/       # first-run setup: server, browser login, folder, nickname
+├── feature/*/                # more feature modules (planned, ADR-0001)
+└── scripts/                  # developer scripts, for example the Nextcloud integration test
 ```
 
 If the actual layout differs, follow the layout in the repo and update this
@@ -64,6 +69,7 @@ Always use the Gradle wrapper (`./gradlew`), never a global `gradle`.
 | Run all JVM/common unit tests | `./gradlew allTests` (or `./gradlew test`) |
 | Run Android unit tests | `./gradlew testDebugUnitTest` |
 | Run instrumented tests (needs a device) | `./gradlew connectedDebugAndroidTest` |
+| Run the sync against a real Nextcloud (needs Docker) | `scripts/nextcloud-integration-test.sh` |
 | Static analysis | `./gradlew detekt` |
 | Formatting check / fix | `./gradlew ktlintCheck` / `./gradlew ktlintFormat` |
 | Android Lint | `./gradlew lintDebug` |
