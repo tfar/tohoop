@@ -6,7 +6,7 @@ import kotlin.time.Instant
 
 /**
  * One occurrence of doing a task. Completions of the same task close together merge into
- * one occurrence, and every user in it gets credit (ADR-0005 rule 5).
+ * one occurrence, and every user in it gets credit (ADR-0011 rule 5).
  */
 public data class Occurrence(
     val taskId: TaskId,
@@ -16,7 +16,7 @@ public data class Occurrence(
 )
 
 public object CompletionStats {
-    /** ADR-0005: completions within 30 minutes of each other merge into one occurrence. */
+    /** ADR-0011: completions within 30 minutes of each other merge into one occurrence. */
     public val DEFAULT_MERGE_WINDOW: Duration = 30.minutes
 
     /**
