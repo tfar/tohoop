@@ -119,4 +119,18 @@ public object Fields {
 
     /** Set field of a user: favorite list ids. */
     public const val FAVORITES: String = "favorites"
+
+    /** List: shared default of the daily summary (ADR-0013). */
+    public const val NOTIFY: String = "notify"
+
+    /** User: time of the daily summary, "HH:MM" (ADR-0013). */
+    public const val NOTIFY_TIME: String = "notifyTime"
+
+    /** User: last local date the summary was dismissed, ISO "YYYY-MM-DD" (ADR-0013). */
+    public const val DISMISSED_SUMMARY: String = "dismissed.summary"
+
+    /** User: per-list override, "notify.<listId>" = "on" or "off" (ADR-0013). */
+    public fun notifyOverride(list: String): String = NOTIFY_OVERRIDE_PREFIX + list
+
+    public const val NOTIFY_OVERRIDE_PREFIX: String = "notify."
 }

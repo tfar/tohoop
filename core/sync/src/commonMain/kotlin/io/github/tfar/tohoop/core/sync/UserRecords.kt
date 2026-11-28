@@ -1,8 +1,11 @@
 package io.github.tfar.tohoop.core.sync
 
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.User
 import io.github.tfar.tohoop.core.model.UserId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 /** Reads user entities: profile and per-user settings such as favorites. */
 internal class UserRecords(
@@ -34,4 +37,33 @@ internal class UserRecords(
                         .toSet()
             }.filter { it.second.isNotEmpty() }
             .toMap()
+
+    /** Notification settings per user (ADR-0013). Malformed values read as defaults. */
+    val notificationSettings: Map<UserId, NotificationSettings> =
+        records
+            .map { (id, record) -> UserId(id) to record.notificationSettings() }
+            .toMap()
+
+    private fun EntityRecord.notificationSettings(): NotificationSettings {
+        val time = string(Fields.NOTIFY_TIME)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val dismissed = string(Fields.DISMISSED_SUMMARY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val overrides =
+            fields.keys
+                .filter { it.startsWith(Fields.NOTIFY_OVERRIDE_PREFIX) }
+                .mapNotNull { name ->
+                    val list = ListId(name.removePrefix(Fields.NOTIFY_OVERRIDE_PREFIX))
+                    when (string(name)) {
+                        ON -> list to true
+                        OFF -> list to false
+                        else -> null // not set, or a value from a newer app version
+                    }
+                }.filter { it.first in lists }
+                .toMap()
+        return NotificationSettings(time ?: NotificationSettings.DEFAULT_SUMMARY_TIME, overrides, dismissed)
+    }
+
+    internal companion object {
+        const val ON = "on"
+        const val OFF = "off"
+    }
 }

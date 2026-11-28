@@ -2,6 +2,7 @@ package io.github.tfar.tohoop.core.sync
 
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
@@ -9,6 +10,7 @@ import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.UserId
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -181,5 +183,36 @@ class MaterializerTest {
                 Op.Delete(hlc(7), u, EntityRef(EntityType.TAG, "gone")),
             )
         assertEquals(setOf(TagId("shop")), result.tasks.getValue(TaskId("t")).tags)
+    }
+
+    @Test
+    fun notificationSettingsAreReadWithSafeDefaults() {
+        val result =
+            view(
+                list("bath"),
+                list("gone"),
+                set(hlc(2), listRef("bath"), Fields.NOTIFY to JsonPrimitive(true)),
+                set(
+                    hlc(3),
+                    userRef("u"),
+                    Fields.NOTIFY_TIME to str("07:30"),
+                    Fields.DISMISSED_SUMMARY to str("2026-11-28"),
+                    Fields.notifyOverride("bath") to str("off"),
+                    Fields.notifyOverride("gone") to str("on"),
+                ),
+                set(
+                    hlc(4),
+                    userRef("v"),
+                    Fields.NOTIFY_TIME to str("not a time"),
+                    Fields.notifyOverride("bath") to str("maybe"),
+                ),
+                Op.Delete(hlc(5), u, listRef("gone")),
+            )
+        assertTrue(result.lists.getValue(ListId("bath")).notify)
+        assertEquals(
+            NotificationSettings(LocalTime(7, 30), mapOf(ListId("bath") to false), LocalDate(2026, 11, 28)),
+            result.notificationSettings.getValue(UserId("u")),
+        )
+        assertEquals(NotificationSettings(), result.notificationSettings.getValue(UserId("v")))
     }
 }

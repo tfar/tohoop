@@ -6,6 +6,7 @@ import io.github.tfar.tohoop.core.model.Device
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.Tag
 import io.github.tfar.tohoop.core.model.TagId
@@ -27,6 +28,8 @@ public data class RepositoryView(
     /** Active (not revoked) completions of visible tasks, sorted by time and id. */
     val completions: List<Completion>,
     val favorites: Map<UserId, Set<ListId>>,
+    /** Notification settings per user (ADR-0013). Users without settings use the defaults. */
+    val notificationSettings: Map<UserId, NotificationSettings> = emptyMap(),
 )
 
 /**
@@ -59,7 +62,16 @@ public fun CrdtState.materialize(): RepositoryView {
             .map { Completion(it.completionId, it.task, it.author, it.hlc.node, it.at) }
             .sortedWith(compareBy<Completion> { it.at }.thenBy { it.id.value })
     val members = UserRecords(live(EntityType.USER), lists.keys)
-    return RepositoryView(members.users, devices, lists, tasks, tags, completions, members.favorites)
+    return RepositoryView(
+        members.users,
+        devices,
+        lists,
+        tasks,
+        tags,
+        completions,
+        members.favorites,
+        members.notificationSettings,
+    )
 }
 
 internal fun CrdtState.live(type: EntityType): Map<String, EntityRecord> = entities(type).filterValues { !it.isDeleted }
@@ -127,6 +139,7 @@ private fun resolveTree(records: Map<String, EntityRecord>): Map<ListId, TaskLis
                     defaultSort = FieldReader.readSortMode(r.fields[Fields.DEFAULT_SORT]?.value) ?: SortMode.MANUAL,
                     showFlat = FieldReader.readBool(r.fields[Fields.SHOW_FLAT]?.value) ?: false,
                     kind = FieldReader.readListKind(r.fields[Fields.KIND]?.value) ?: ListKind.PLAIN,
+                    notify = FieldReader.readBool(r.fields[Fields.NOTIFY]?.value) ?: false,
                 )
         }.toMap()
 }
