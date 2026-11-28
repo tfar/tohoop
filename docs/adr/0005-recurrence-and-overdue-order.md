@@ -1,6 +1,6 @@
 # ADR-0005: Recurrence and overdue order
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0011
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 
