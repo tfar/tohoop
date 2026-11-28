@@ -21,6 +21,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,8 @@ public fun StyledQrCode(
                 .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.fillMaxSize()) { drawQr(matrix, accent) }
+        val ink = remember(accent) { scannable(accent) }
+        Canvas(Modifier.fillMaxSize()) { drawQr(matrix, ink) }
         if (centerEmoji != null) {
             Box(
                 Modifier.fillMaxSize(LOGO_FRACTION).background(Color.White, CircleShape),
@@ -104,6 +107,24 @@ private fun isFinder(
     y: Int,
     size: Int,
 ): Boolean = (x < FINDER && y < FINDER) || (x >= size - FINDER && y < FINDER) || (x < FINDER && y >= size - FINDER)
+
+/**
+ * Darkens [accent] until it has a contrast of at least 4.5:1 on white. Pale accents, such as the
+ * light-theme list shades, make finder patterns that scanners do not find.
+ */
+internal fun scannable(accent: Color): Color {
+    var color = accent.copy(alpha = 1f)
+    var step = 0
+    while (color.luminance() > MAX_FINDER_LUMINANCE && step < DARKEN_STEPS) {
+        step++
+        color = lerp(accent.copy(alpha = 1f), Color(INK), step / DARKEN_STEPS.toFloat())
+    }
+    return color
+}
+
+// White has luminance 1, so contrast (1 + 0.05) / (L + 0.05) >= 4.5 needs L <= 0.183.
+private const val MAX_FINDER_LUMINANCE = 0.18f
+private const val DARKEN_STEPS = 20
 
 // Scanners need strong contrast: the center module color is near black, the frame uses the accent.
 private const val INK = 0xFF1B1B1F
