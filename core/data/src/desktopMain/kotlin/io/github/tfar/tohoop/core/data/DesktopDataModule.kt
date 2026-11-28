@@ -49,11 +49,20 @@ public fun desktopDataModule(): Module =
             )
         }
         single<UpdateCrypto> { JvmUpdateCrypto() }
+        single<DownloadFolder> { SystemDownloadFolder(File(dir, "updates").absolutePath) }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> { DesktopPowerState(DesktopOs.current) }
         single { PlatformInfo(DesktopOs.current.displayName) }
         single<Clock> { Clock.System }
         single<CoroutineDispatcher>(named(REPLICA_DISPATCHER)) { Dispatchers.IO.limitedParallelism(1) }
+    }
+
+/** Installer type of this OS in a release (ADR-0014). Null: no self-update, for example on Linux. */
+public fun desktopInstallerSuffix(): String? =
+    when (DesktopOs.current) {
+        DesktopOs.MAC_OS -> ".dmg"
+        DesktopOs.WINDOWS -> ".msi"
+        DesktopOs.LINUX -> null
     }
 
 internal enum class DesktopOs(

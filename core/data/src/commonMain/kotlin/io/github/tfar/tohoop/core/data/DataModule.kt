@@ -10,7 +10,8 @@ import kotlin.uuid.Uuid
 /**
  * Shared data bindings. The platform module must provide: `HttpClient`, `SqlDriver`,
  * `CredentialStore`, `AccountStore`, `ViewPreferences`, `DeviceSettings`, `Compressor`, `PowerState`,
- * `PlatformInfo`, `Clock` and a single-task `CoroutineDispatcher` named [REPLICA_DISPATCHER].
+ * `PlatformInfo`, `Clock`, `UpdateCrypto`, `DownloadFolder`, a single-task `CoroutineDispatcher`
+ * named [REPLICA_DISPATCHER], and from the app module `UpdateTarget` and `UpdateInstaller`.
  */
 public fun dataModule(): Module =
     module {
@@ -34,6 +35,7 @@ public fun dataModule(): Module =
             )
         }
         single<RepositoryConnector> { get<SessionManager>() }
+        single { UpdateChecker(get(), get(), get(), get(), get(), get()) }
     }
 
 /** Koin name of the dispatcher that confines the replica. */
