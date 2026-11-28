@@ -34,6 +34,13 @@ public fun desktopDataModule(): Module =
             )
         }
         single<CredentialStore> { KeyringCredentialStore(Dispatchers.IO) }
+        single<ViewPreferences> {
+            DataStoreViewPreferences(
+                PreferenceDataStoreFactory.createWithPath {
+                    File(dir, "view.preferences_pb").absolutePath.toPath()
+                },
+            )
+        }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> { DesktopPowerState(DesktopOs.current) }
         single { PlatformInfo(DesktopOs.current.displayName) }

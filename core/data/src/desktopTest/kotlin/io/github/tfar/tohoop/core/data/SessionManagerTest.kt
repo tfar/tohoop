@@ -50,6 +50,7 @@ class SessionManagerTest {
         }
     }
 
+    private var nextId = 0
     private val accounts = MemoryAccountStore()
     private val credentials = MemoryCredentialStore()
     private val database =
@@ -67,6 +68,7 @@ class SessionManagerTest {
             PlatformInfo("Desktop test"),
             FakeClock(),
             StandardTestDispatcher(testScheduler),
+            IdGenerator { "id-" + (++nextId) },
         )
 
     @Test
