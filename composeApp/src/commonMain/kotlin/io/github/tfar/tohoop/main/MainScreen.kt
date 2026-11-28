@@ -18,7 +18,9 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SyncTrigger
@@ -121,6 +123,12 @@ private fun Pane(
     NavDisplay(
         backStack = backStack,
         onBack = onBack,
+        // Each entry gets its own saved state and ViewModel store. Leaving a list clears its ViewModel.
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
         entryProvider = { route -> NavEntry(route) { content(it) } },
     )
 }
@@ -141,16 +149,16 @@ private fun ChooseListHint() {
     }
 }
 
-// One ViewModel per list: the key keeps two open lists apart in the shared ViewModel store.
+// Navigation entries scope these ViewModels (rememberViewModelStoreNavEntryDecorator). In two
+// panes, the lists pane is outside NavDisplay and uses the screen's store.
 @Composable
-private fun listsViewModel(session: SessionState.Connected): ListsViewModel =
-    koinViewModel(key = "lists") { parametersOf(session) }
+private fun listsViewModel(session: SessionState.Connected): ListsViewModel = koinViewModel { parametersOf(session) }
 
 @Composable
 private fun detailViewModel(
     session: SessionState.Connected,
     id: ListId,
-): ListDetailViewModel = koinViewModel(key = "list-" + id.value) { parametersOf(session, id.value) }
+): ListDetailViewModel = koinViewModel { parametersOf(session, id.value) }
 
 private const val LIST_PANE_WEIGHT = 0.4f
 private val FOREGROUND_SYNC_INTERVAL = 5.minutes
