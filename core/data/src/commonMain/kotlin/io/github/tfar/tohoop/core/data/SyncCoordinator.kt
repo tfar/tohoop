@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.core.data
 
+import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import io.github.tfar.tohoop.core.sync.SyncEngine
@@ -42,6 +43,8 @@ public class SyncCoordinator internal constructor(
     private val replicaDispatcher: CoroutineDispatcher,
     private val power: PowerState,
     private val clock: Clock,
+    private val compactor: Compactor? = null,
+    private val settings: DeviceSettings = DeviceSettings.InMemory(),
 ) {
     private val viewState = MutableStateFlow(replica.state.materialize())
     private val lastOutcomeState = MutableStateFlow<SyncOutcome?>(null)
@@ -64,10 +67,18 @@ public class SyncCoordinator internal constructor(
                 if (trigger == SyncTrigger.AUTOMATIC && power.isPowerSaveMode()) {
                     SyncOutcome.SkippedPowerSave
                 } else {
-                    SyncOutcome.Completed(engine.sync(replica), clock.now())
+                    SyncOutcome.Completed(engine.sync(replica), clock.now()).also { compactAfter(it) }
                 }
             viewState.value = replica.state.materialize()
             lastOutcomeState.value = outcome
             outcome
         }
+
+    /** ADR-0003: any device compacts after a successful sync, at most once per day. */
+    private suspend fun compactAfter(outcome: SyncOutcome.Completed) {
+        if (compactor != null && outcome.result is SyncResult.Success) {
+            // The result does not change what the user sees now. Failures retry with the next sync.
+            compactor.compact(replica, cleanup = settings.cleanupEnabled())
+        }
+    }
 }

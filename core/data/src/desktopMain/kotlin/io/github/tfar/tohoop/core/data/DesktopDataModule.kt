@@ -41,6 +41,13 @@ public fun desktopDataModule(): Module =
                 },
             )
         }
+        single<DeviceSettings> {
+            DataStoreDeviceSettings(
+                PreferenceDataStoreFactory.createWithPath {
+                    File(dir, "device.preferences_pb").absolutePath.toPath()
+                },
+            )
+        }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> { DesktopPowerState(DesktopOs.current) }
         single { PlatformInfo(DesktopOs.current.displayName) }
