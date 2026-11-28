@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.core.net.toUri
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
+import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.androidDataModule
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.sharedModules
@@ -38,6 +39,8 @@ private val androidAppModule =
         single<SummaryScheduler> { WorkManagerSummaryScheduler(get(), get()) }
         // Short background work from broadcast receivers. Lives as long as the process.
         single(named(APP_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+        single { androidUpdateTarget(get()) }
+        single<UpdateInstaller> { PackageInstallerUpdateInstaller(get(), Dispatchers.IO) }
         workerOf(::SyncWorker)
         workerOf(::SummaryWorker)
     }

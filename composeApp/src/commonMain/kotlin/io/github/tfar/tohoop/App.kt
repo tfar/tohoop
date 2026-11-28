@@ -25,6 +25,7 @@ import io.github.tfar.tohoop.feature.lists.listsModule
 import io.github.tfar.tohoop.feature.onboarding.OnboardingScreen
 import io.github.tfar.tohoop.feature.onboarding.onboardingModule
 import io.github.tfar.tohoop.feature.people.peopleModule
+import io.github.tfar.tohoop.feature.settings.settingsModule
 import io.github.tfar.tohoop.feature.stats.statsModule
 import io.github.tfar.tohoop.feature.tasks.tasksModule
 import io.github.tfar.tohoop.main.MainScreen
@@ -38,7 +39,15 @@ import org.koin.core.module.Module
 
 /** Koin modules shared by all platforms. Entry points add their platform modules. */
 public fun sharedModules(): List<Module> =
-    listOf(dataModule(), onboardingModule(), listsModule(), tasksModule(), peopleModule(), statsModule())
+    listOf(
+        dataModule(),
+        onboardingModule(),
+        listsModule(),
+        tasksModule(),
+        peopleModule(),
+        statsModule(),
+        settingsModule(),
+    )
 
 /** Root composable of the app. Both app entry modules show it. Koin must be started. */
 @Composable
