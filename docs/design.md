@@ -19,6 +19,8 @@ is no Tohoop server.
 | G6 | The app shows statistics that it calculates from the event log. |
 | G7 | Android first. macOS and Windows desktop builds from the same code. |
 | G8 | GitHub Actions builds release packages. The app can update itself outside the Play Store. |
+| G9 | Automatic sync pauses in battery saver mode. Manual sync always works. |
+| G10 | Notifications have shared settings and a personal override. A notification that a user dismisses on one device closes on that user's other devices. |
 
 ## 2. Non-goals for version 1
 
@@ -115,6 +117,17 @@ Details: ADR-0002 (log), ADR-0003 (compaction).
 4. The device reads the folder ETag first. If it did not change, the device
    skips steps 3 and later.
 
+**When sync runs** (decided 2026-11-28):
+
+| Trigger | Type | Battery saver mode |
+|---|---|---|
+| App start and every 5 minutes while the main screen is visible | automatic | skipped |
+| Android background job every 30 minutes (WorkManager, network required) | automatic | skipped |
+| "Sync now" button | manual | runs |
+
+The local database (SQLite) keeps every operation, the outbox and the read position per
+device. The merged state is rebuilt from it on start.
+
 ```mermaid
 sequenceDiagram
   participant A as Device A
@@ -168,6 +181,7 @@ Details: ADR-0006.
 | M2 | WebDAV and Nextcloud login | Login Flow v2, credential storage, segment read and write against a real Nextcloud in a manual test |
 | M3 | Lists and tasks UI | Hierarchy, flat view, favorites, tags, shopping use case |
 | M4 | Household tasks | Recurrence, overdue sort, completion history |
+| M4b | Notifications | Due reminders for household tasks. Settings are shared per list or task, and each user can override them. A dismissal is a per-user fact in the log, so the same notification closes on that user's other devices. Needs an ADR before work starts (data model, `POST_NOTIFICATIONS` permission, exact alarms or WorkManager). |
 | M5 | Users and devices | QR linking on Android, code entry on desktop |
 | M6 | Statistics | Per user, per task and per list, with accessible text summaries |
 | M7 | Compaction | Snapshots, HEAD pointer, cleanup of own segments, tombstone expiry |
@@ -178,4 +192,6 @@ Details: ADR-0006.
 
 - GitHub owner for the update URL (ADR-0006).
 - Low German reviewer (ADR-0009).
+- Plain HTTP or private certificates for home servers (ADR-0012, proposed).
+- Notification data model and permissions (M4b, ADR needed).
 - Latest stable Android version, to set `compileSdk`, `targetSdk` and `minSdk`.
