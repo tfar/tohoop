@@ -1,15 +1,40 @@
 package io.github.tfar.tohoop.android
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.lifecycleScope
 import io.github.tfar.tohoop.App
+import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
+    private val permission = ActivityNotificationPermission(this)
+    private val sessions: SessionManager by inject()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        handleSummaryTap(intent)
+        setContent {
+            CompositionLocalProvider(LocalNotificationPermission provides permission) { App() }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleSummaryTap(intent)
+    }
+
+    /** Opening the app from the summary counts as a dismissal on all of the user's devices (ADR-0013). */
+    private fun handleSummaryTap(intent: Intent) {
+        val date = intent.summaryDate() ?: return
+        intent.removeExtra(AndroidSummaryNotifier.EXTRA_SUMMARY_DATE)
+        lifecycleScope.launch { dismissSummary(sessions, date) }
     }
 }

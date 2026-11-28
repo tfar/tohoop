@@ -3,4 +3,8 @@
     <string name="app_name">Tohoop</string>
     <string name="app_tagline">Shared lists for your household</string>
     <string name="choose_list">Choose a list.</string>
+    <string name="summary_title_one">%1$d household task is due</string>
+    <string name="summary_title_other">%1$d household tasks are due</string>
+    <string name="summary_channel_name">Daily summary</string>
+    <string name="summary_channel_description">One notification per day with the household tasks that are due.</string>
 </resources>

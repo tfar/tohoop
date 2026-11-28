@@ -21,6 +21,8 @@ android {
 dependencies {
     implementation(projects.composeApp)
     implementation(libs.compose.runtime)
+    // Localized notification texts come from Compose resources.
+    implementation(libs.compose.components.resources)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime)
     implementation(libs.koin.android)

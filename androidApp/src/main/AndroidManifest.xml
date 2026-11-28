@@ -4,6 +4,8 @@
 
     <!-- WebDAV and Nextcloud traffic (approved for M2). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Daily summary of due household tasks (ADR-0013). Asked at runtime, in context. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".TohoopApplication"
@@ -24,6 +26,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Swipe-away of the daily summary. Only our own PendingIntent reaches it. -->
+        <receiver
+            android:name=".SummaryDismissReceiver"
+            android:exported="false" />
 
         <!-- Koin creates the workers, so WorkManager must not start itself (workManagerFactory). -->
         <provider

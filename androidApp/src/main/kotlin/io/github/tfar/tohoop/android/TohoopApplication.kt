@@ -4,13 +4,19 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import io.github.tfar.tohoop.core.data.SummaryNotifier
+import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.androidDataModule
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.sharedModules
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.workmanager.dsl.workerOf
 import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.context.startKoin
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 class TohoopApplication : Application() {
@@ -28,7 +34,12 @@ class TohoopApplication : Application() {
 private val androidAppModule =
     module {
         single<UrlOpener> { BrowserUrlOpener(get()) }
+        single<SummaryNotifier> { AndroidSummaryNotifier(get()) }
+        single<SummaryScheduler> { WorkManagerSummaryScheduler(get(), get()) }
+        // Short background work from broadcast receivers. Lives as long as the process.
+        single(named(APP_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
         workerOf(::SyncWorker)
+        workerOf(::SummaryWorker)
     }
 
 /** Opens the login page in the user's browser. Only HTTPS links come here (ServerUrl). */
