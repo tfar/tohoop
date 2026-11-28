@@ -1,0 +1,171 @@
+package io.github.tfar.tohoop.core.sync
+
+import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.Completion
+import io.github.tfar.tohoop.core.model.Device
+import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.SortMode
+import io.github.tfar.tohoop.core.model.Tag
+import io.github.tfar.tohoop.core.model.TagId
+import io.github.tfar.tohoop.core.model.TagKind
+import io.github.tfar.tohoop.core.model.Task
+import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.model.TaskList
+import io.github.tfar.tohoop.core.model.User
+import io.github.tfar.tohoop.core.model.UserId
+import kotlin.time.Instant
+
+/** The visible repository content: all entities that are not deleted. */
+public data class RepositoryView(
+    val users: Map<UserId, User>,
+    val devices: Map<DeviceId, Device>,
+    val lists: Map<ListId, TaskList>,
+    val tasks: Map<TaskId, Task>,
+    val tags: Map<TagId, Tag>,
+    /** Active (not revoked) completions of visible tasks, sorted by time and id. */
+    val completions: List<Completion>,
+    val favorites: Map<UserId, Set<ListId>>,
+)
+
+/**
+ * Builds the [RepositoryView] from the merged state.
+ *
+ * - A list whose parent is missing or deleted becomes a top-level list. Concurrent edits
+ *   then never lose a list.
+ * - If concurrent moves create a cycle, the `parentId` write with the highest HLC in the
+ *   cycle is ignored (ADR-0002). Every device gets the same tree.
+ * - A task whose list is missing or deleted is hidden.
+ */
+public fun CrdtState.materialize(): RepositoryView {
+    val users = live(EntityType.USER).mapValues { (id, r) -> r.toUser(UserId(id)) }.mapKeys { UserId(it.key) }
+    val devices =
+        live(EntityType.DEVICE)
+            .mapNotNull { (id, r) ->
+                DeviceId(id).takeIf { it.isValid }?.let { it to r.toDevice(it) }
+            }.toMap()
+    val lists = resolveTree(live(EntityType.LIST))
+    val tags = live(EntityType.TAG).map { (id, r) -> TagId(id) to r.toTag(TagId(id)) }.toMap()
+    val tasks =
+        live(EntityType.TASK)
+            .mapNotNull { (id, r) -> r.toTask(TaskId(id))?.takeIf { it.listId in lists } }
+            .associateBy { it.id }
+    val completions =
+        activeCompletions()
+            .filter { it.task in tasks }
+            .map { Completion(it.completionId, it.task, it.author, it.hlc.node, it.at) }
+            .sortedWith(compareBy<Completion> { it.at }.thenBy { it.id.value })
+    val favorites =
+        live(EntityType.USER)
+            .map { (id, r) ->
+                UserId(id) to
+                    r.sets[Fields.FAVORITES]
+                        ?.elements()
+                        .orEmpty()
+                        .map(::ListId)
+                        .filter { it in lists }
+                        .toSet()
+            }.filter { it.second.isNotEmpty() }
+            .toMap()
+    return RepositoryView(users, devices, lists, tasks, tags, completions, favorites)
+}
+
+private fun CrdtState.live(type: EntityType): Map<String, EntityRecord> = entities(type).filterValues { !it.isDeleted }
+
+private fun EntityRecord.string(name: String): String? = FieldReader.readString(fields[name]?.value)
+
+private fun EntityRecord.color(): ColorToken? = string(Fields.COLOR)?.let(::ColorToken)
+
+private fun EntityRecord.toUser(id: UserId) =
+    User(id, string(Fields.NICKNAME).orEmpty(), string(Fields.AVATAR_EMOJI), color())
+
+private fun EntityRecord.toDevice(id: DeviceId) =
+    Device(id, string(Fields.USER_ID)?.let(::UserId), string(Fields.NAME).orEmpty(), string(Fields.PLATFORM))
+
+private fun EntityRecord.toTag(id: TagId) =
+    Tag(
+        id = id,
+        name = string(Fields.NAME).orEmpty(),
+        emoji = string(Fields.EMOJI),
+        color = color(),
+        kind = FieldReader.readTagKind(fields[Fields.KIND]?.value) ?: TagKind.GENERAL,
+    )
+
+private fun EntityRecord.toTask(id: TaskId): Task? {
+    val listId = string(Fields.LIST_ID)?.let(::ListId) ?: return null
+    return Task(
+        id = id,
+        listId = listId,
+        title = string(Fields.TITLE).orEmpty(),
+        notes = string(Fields.NOTES).orEmpty(),
+        quantity = string(Fields.QUANTITY),
+        sortKey = string(Fields.SORT_KEY).orEmpty(),
+        recurrence = FieldReader.readRecurrence(fields[Fields.RECURRENCE]?.value),
+        done = FieldReader.readBool(fields[Fields.DONE]?.value) ?: false,
+        tags =
+            sets[Fields.TAGS]
+                ?.elements()
+                .orEmpty()
+                .map(::TagId)
+                .toSet(),
+        createdAt = Instant.fromEpochMilliseconds(firstSeen.wallMillis),
+    )
+}
+
+private fun resolveTree(records: Map<String, EntityRecord>): Map<ListId, TaskList> {
+    // parent[id] = (parent id, clock of the parentId write). Missing or deleted parents mean top level.
+    val parents =
+        records
+            .mapNotNull { (id, r) ->
+                val register = r.fields[Fields.PARENT_ID] ?: return@mapNotNull null
+                val parent =
+                    FieldReader.readString(register.value)?.takeIf { it in records && it != id }
+                        ?: return@mapNotNull null
+                id to (parent to register.hlc)
+            }.toMap()
+            .toMutableMap()
+    breakCycles(parents)
+    return records
+        .map { (id, r) ->
+            ListId(id) to
+                TaskList(
+                    id = ListId(id),
+                    name = r.string(Fields.NAME).orEmpty(),
+                    emoji = r.string(Fields.EMOJI),
+                    color = r.color(),
+                    parentId = parents[id]?.first?.let(::ListId),
+                    sortKey = r.string(Fields.SORT_KEY).orEmpty(),
+                    defaultSort = FieldReader.readSortMode(r.fields[Fields.DEFAULT_SORT]?.value) ?: SortMode.MANUAL,
+                    showFlat = FieldReader.readBool(r.fields[Fields.SHOW_FLAT]?.value) ?: false,
+                    kind = FieldReader.readListKind(r.fields[Fields.KIND]?.value) ?: ListKind.PLAIN,
+                )
+        }.toMap()
+}
+
+/** Removes, in each cycle, the parent link with the highest HLC. Repeats until no cycle is left. */
+private fun breakCycles(parents: MutableMap<String, Pair<String, Hlc>>) {
+    while (true) {
+        val cycle = findCycle(parents) ?: return
+        val newest = cycle.maxWith(compareBy { parents.getValue(it).second })
+        parents.remove(newest)
+    }
+}
+
+private fun findCycle(parents: Map<String, Pair<String, Hlc>>): List<String>? {
+    val finished = mutableSetOf<String>()
+    // Sorted start points keep the result independent of map order.
+    for (start in parents.keys.sorted()) {
+        val path = mutableListOf<String>()
+        val onPath = mutableSetOf<String>()
+        var node: String? = start
+        while (node != null && node !in finished) {
+            if (node in onPath) return path.subList(path.indexOf(node), path.size)
+            path += node
+            onPath += node
+            node = parents[node]?.first
+        }
+        finished += path
+    }
+    return null
+}
