@@ -46,7 +46,17 @@ class ReplicaJournalTest {
             this.tag = tag
         }
 
-        fun snapshot() = ReplicaSnapshot(applied.toList(), pending.toList(), cursors.toMap(), nextSequence, tag)
+        var base: String? = null
+
+        override fun onSnapshot(
+            encoded: String,
+            cursors: Map<DeviceId, Long>,
+        ) {
+            base = encoded
+            this.cursors.putAll(cursors)
+        }
+
+        fun snapshot() = ReplicaSnapshot(applied.toList(), pending.toList(), cursors.toMap(), nextSequence, tag, base)
     }
 
     @Test
@@ -82,5 +92,28 @@ class ReplicaJournalTest {
                     .map(ListId::value)
                     .toSet(),
             )
+        }
+
+    @Test
+    fun restoredReplicaKeepsAMergedSnapshot() =
+        runTest {
+            val clock = FakeClock()
+            val remote = FakeRemoteStore.withRepository()
+            val bob = Replica(device("dev_b"), user("bob"), clock)
+            bob.setFields(listRef("from-bob"), mapOf(Fields.NAME to JsonPrimitive("Bob's")))
+            SyncEngine(remote, Compressor.None).sync(bob)
+            assertIs<CompactionResult.Compacted>(
+                Compactor(remote, Compressor.None, clock).compact(bob, cleanup = false),
+            )
+
+            val journal = RecordingJournal()
+            val alice = Replica(device("dev_a"), user("alice"), clock, journal = journal)
+            assertIs<SyncResult.Success>(SyncEngine(remote, Compressor.None).sync(alice))
+            assertEquals(1L, alice.cursor(device("dev_b")))
+
+            val restored = Replica(device("dev_a"), user("alice"), clock, journal.snapshot())
+            assertEquals(alice.state.canonicalDump(), restored.state.canonicalDump())
+            assertEquals(alice.state.snapshotId, restored.state.snapshotId)
+            assertEquals(1L, restored.cursor(device("dev_b")))
         }
 }

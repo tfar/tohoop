@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.Device
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.FoldedCount
 import io.github.tfar.tohoop.core.model.LinkOffer
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
@@ -33,6 +34,8 @@ public data class RepositoryView(
     val notificationSettings: Map<UserId, NotificationSettings>,
     /** Link codes per user (ADR-0015), including expired ones. */
     val linkOffers: Map<UserId, LinkOffer>,
+    /** Occurrence credits of completions that compaction folded (ADR-0003 rule 3). */
+    val folded: List<FoldedCount>,
 )
 
 /**
@@ -75,6 +78,7 @@ public fun CrdtState.materialize(): RepositoryView {
         members.favorites,
         members.notificationSettings,
         members.linkOffers,
+        Folding.toModel(foldedCounts()),
     )
 }
 

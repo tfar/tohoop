@@ -102,7 +102,7 @@ internal class SegmentReader(
         while (stop == null && next in sequences) {
             when (val segment = readSegment(device, next)) {
                 is SegmentRead.Ok -> {
-                    replica.applyRemoteSegment(device, next, segment.ops)
+                    replica.sync.applyRemoteSegment(device, next, segment.ops)
                     applied += segment.ops.size
                     next++
                 }
