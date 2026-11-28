@@ -48,3 +48,10 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Daily summary | daily summary | tägliche Übersicht | dääglich Översicht | ADR-0013 |
 | Notification | notification | Benachrichtigung | Benarichtigung | |
 | For me / for everyone | for me / for everyone | für mich / für alle | för mi / för all | Personal override and shared setting |
+| Link code | link code | Verknüpfungscode | Verknüttcode | ADR-0015, 6 characters, 15 minutes |
+| People and devices | people and devices | Personen und Geräte | Personen un Reedschoppen | Screen title |
+| Profile | profile | Profil | Profil | |
+| Settings | settings | Einstellungen | Instellen | |
+| Who did how much | who did how much | wer hat wie viel erledigt | wokeen hett wo veel daan | Statistics section |
+| Times (count) | times | -mal | Maal | "3 times" |
+| Clean up old sync files | clean up old sync files | alte Sync-Dateien aufräumen | ole Sync-Dateien oprümen | ADR-0016 |
