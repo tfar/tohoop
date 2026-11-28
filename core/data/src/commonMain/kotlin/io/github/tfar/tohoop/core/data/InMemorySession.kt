@@ -25,5 +25,5 @@ public fun inMemorySession(
     val coordinator =
         SyncCoordinator(Replica(device, user, clock), SyncEngine(remote, Compressor.None), dispatcher, power, clock)
     val account = AccountSettings("https://example.invalid", "test", "Tohoop", user, device)
-    return SessionState.Connected(account, coordinator, RepositoryCommands(coordinator, ids))
+    return SessionState.Connected(account, coordinator, RepositoryCommands(coordinator, ids, user))
 }

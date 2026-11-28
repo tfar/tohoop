@@ -115,7 +115,7 @@ public class SessionManager internal constructor(
     private fun connected(
         settings: AccountSettings,
         coordinator: SyncCoordinator,
-    ) = SessionState.Connected(settings, coordinator, RepositoryCommands(coordinator, ids))
+    ) = SessionState.Connected(settings, coordinator, RepositoryCommands(coordinator, ids, settings.userId))
 
     private suspend fun coordinator(
         settings: AccountSettings,
