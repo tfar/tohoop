@@ -11,7 +11,7 @@
     <string name="error_server_malformed">Das ist keine gültige Serveradresse.</string>
     <string name="error_server_not_https">Der Server muss HTTPS verwenden.</string>
     <string name="error_server_credentials">Gib keinen Benutzernamen und kein Passwort in der Adresse an.</string>
-    <string name="error_network">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="error_network">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung. Wenn dein Server eine eigene Zertifizierungsstelle verwendet, installiere ihr CA-Zertifikat auf diesem Gerät.</string>
     <string name="error_server_rejected">Der Server hat unerwartet geantwortet. Prüfe, ob es ein Nextcloud-Server ist.</string>
     <string name="error_login_timeout">Die Anmeldung hat zu lange gedauert. Beginne noch einmal.</string>
     <string name="login_title">Melde dich im Browser an</string>
