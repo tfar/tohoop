@@ -77,9 +77,11 @@ class UpdateCheckerTest {
     @Test
     fun aSignedNewerReleaseDownloadsAndVerifies() =
         runTest {
-            val check = assertIs<UpdateCheck.Available>(checker().check())
+            val checker = checker()
+            val check = assertIs<UpdateCheck.Available>(checker.check())
             assertEquals(AppVersion(1, 2, 0), check.update.version)
-            val result = assertIs<UpdateDownload.Verified>(checker().download(check.update))
+            assertEquals(check.update, checker.available.value)
+            val result = assertIs<UpdateDownload.Verified>(checker.download(check.update))
             assertEquals("Tohoop-1.2.0.apk", result.path)
             assertContentEquals(apk, folder.files.getValue("Tohoop-1.2.0.apk"))
             assertTrue(

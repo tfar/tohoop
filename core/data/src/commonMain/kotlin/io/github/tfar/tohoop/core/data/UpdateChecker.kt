@@ -11,6 +11,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
@@ -36,6 +39,13 @@ public class UpdateChecker(
     private val publicKey: ByteArray = Base64.decode(UpdateKeys.ED25519_PUBLIC_KEY_BASE64),
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val availableState = MutableStateFlow<AvailableUpdate?>(null)
+
+    /** The newest verified update found by any check, or null. The header shows a dot for it. */
+    public val available: StateFlow<AvailableUpdate?> = availableState.asStateFlow()
+
+    /** The version of this app. */
+    public val currentVersion: AppVersion get() = target.current
 
     /** Checks for an update. Without [force], it respects the setting and checks at most once a day. */
     public suspend fun check(force: Boolean = false): UpdateCheck {
@@ -44,7 +54,12 @@ public class UpdateChecker(
             !force && !settings.checkForUpdates.first() -> UpdateCheck.Disabled
             !force && last != null && clock.now() - last < CHECK_INTERVAL -> UpdateCheck.NotDue
             target.assetSuffix == null -> UpdateCheck.NotSupported
-            else -> latest().also { if (it !is UpdateCheck.Failed) settings.setLastUpdateCheck(clock.now()) }
+            else ->
+                latest().also { result ->
+                    if (result !is UpdateCheck.Failed) settings.setLastUpdateCheck(clock.now())
+                    if (result is UpdateCheck.Available) availableState.value = result.update
+                    if (result == UpdateCheck.UpToDate) availableState.value = null
+                }
         }
     }
 
