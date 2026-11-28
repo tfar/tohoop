@@ -45,7 +45,8 @@ Module structure: ADR-0001 and ADR-0010.
 │       ├── androidHostTest/  # Android unit tests on the JVM
 │       ├── desktopMain/
 │       └── desktopTest/
-├── core/*/                   # feature-agnostic modules (planned, ADR-0001)
+├── core/model/               # domain models, scheduling, completion stats (pure Kotlin)
+├── core/sync/                # HLC, operation log, CRDT merge, sync engine (ADR-0002)
 └── feature/*/                # one module per user-facing feature (planned, ADR-0001)
 ```
 
