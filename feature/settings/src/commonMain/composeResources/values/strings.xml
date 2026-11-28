@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="section_updates">Updates</string>
+    <string name="check_updates">Check for updates automatically</string>
+    <string name="check_updates_detail">Once a day, only in the public Tohoop releases on GitHub. No personal data is sent.</string>
+    <string name="version">Version %1$s</string>
+    <string name="action_check_now">Check now</string>
+    <string name="update_up_to_date">Tohoop is up to date.</string>
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="action_install">Download and install</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_installing">The installer is open.</string>
+    <string name="update_untrusted">The update failed the security check. Nothing was installed.</string>
+    <string name="update_failed">Could not check for updates. Try again later.</string>
+    <string name="update_not_supported">Updates for this system come from your package manager.</string>
+    <string name="section_sync">Sync</string>
+    <string name="cleanup">Clean up old sync files</string>
+    <string name="cleanup_detail">Deletes sync files of this device that a snapshot has contained for 30 days. Off until it is tested on more servers.</string>
+</resources>
