@@ -9,6 +9,8 @@ import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.people.PeopleScreen
 import io.github.tfar.tohoop.feature.people.PeopleViewModel
+import io.github.tfar.tohoop.feature.stats.StatsScreen
+import io.github.tfar.tohoop.feature.stats.StatsViewModel
 import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.ui.theme.TohoopTheme
@@ -67,6 +69,7 @@ class ScreenshotTest {
                     "shopping" to { ListDetailScreen(detail(data, data.shopping.value), onBack = {}, onOpenList = {}) },
                     "household" to
                         { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },
+                    "stats" to { StatsScreen(StatsViewModel(data.session, data.clock, TimeZone.UTC), onBack = {}) },
                     "people" to
                         {
                             PeopleScreen(

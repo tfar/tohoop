@@ -30,15 +30,18 @@ import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.resources.ic_bar_chart
 import io.github.tfar.tohoop.core.ui.resources.ic_group
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.people.PeopleScreen
+import io.github.tfar.tohoop.feature.stats.StatsScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.choose_list
 import io.github.tfar.tohoop.resources.people_action
+import io.github.tfar.tohoop.resources.stats_action
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -57,6 +60,8 @@ private sealed interface Route {
     ) : Route
 
     data object People : Route
+
+    data object Stats : Route
 }
 
 // Save the back stack as strings, so it survives configuration changes and process death.
@@ -70,17 +75,20 @@ private fun Route.encode(): String =
     when (this) {
         Route.Lists -> ""
         Route.People -> PEOPLE_KEY
+        Route.Stats -> STATS_KEY
         is Route.ListDetail -> LIST_PREFIX + id.value
     }
 
 private fun decodeRoute(saved: String): Route =
     when {
         saved == PEOPLE_KEY -> Route.People
+        saved == STATS_KEY -> Route.Stats
         saved.startsWith(LIST_PREFIX) -> Route.ListDetail(ListId(saved.removePrefix(LIST_PREFIX)))
         else -> Route.Lists
     }
 
 private const val PEOPLE_KEY = "people"
+private const val STATS_KEY = "stats"
 private const val LIST_PREFIX = "list:"
 
 /** Width from which lists and the open list show side by side (Material window size class "expanded"). */
@@ -110,7 +118,7 @@ internal fun MainScreen(session: SessionState.Connected) {
                     ListsScreen(
                         listsViewModel(session),
                         onOpenList = { id -> replaceDetail(backStack, id) },
-                        headerActions = { PeopleAction { showOnly(backStack, Route.People) } },
+                        headerActions = { AppActions { route -> showOnly(backStack, route) } },
                     )
                 }
                 VerticalDivider()
@@ -119,6 +127,7 @@ internal fun MainScreen(session: SessionState.Connected) {
                         when (route) {
                             Route.Lists -> ChooseListHint()
                             Route.People -> PeopleScreen(koinViewModel { parametersOf(session) }, onBack = null)
+                            Route.Stats -> StatsScreen(koinViewModel { parametersOf(session) }, onBack = null)
                             is Route.ListDetail ->
                                 ListDetailScreen(
                                     detailViewModel(session, route.id),
@@ -133,11 +142,12 @@ internal fun MainScreen(session: SessionState.Connected) {
             Pane(backStack, back) { route ->
                 when (route) {
                     Route.People -> PeopleScreen(koinViewModel { parametersOf(session) }, onBack = back)
+                    Route.Stats -> StatsScreen(koinViewModel { parametersOf(session) }, onBack = back)
                     Route.Lists ->
                         ListsScreen(
                             listsViewModel(session),
                             onOpenList = open,
-                            headerActions = { PeopleAction { backStack.add(Route.People) } },
+                            headerActions = { AppActions { route -> backStack.add(route) } },
                         )
                     is Route.ListDetail ->
                         ListDetailScreen(
@@ -171,12 +181,14 @@ private fun Pane(
     )
 }
 
+/** Header actions of the lists screen that open app-level screens. */
 @Composable
-private fun PeopleAction(onClick: () -> Unit) {
-    IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), onClick)
+private fun AppActions(onOpen: (Route) -> Unit) {
+    IconAction(UiRes.drawable.ic_bar_chart, stringResource(Res.string.stats_action), { onOpen(Route.Stats) })
+    IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), { onOpen(Route.People) })
 }
 
-/** In two panes, People replaces the detail stack. */
+/** In two panes, an app-level screen replaces the detail stack. */
 private fun showOnly(
     backStack: SnapshotStateList<Route>,
     route: Route,
