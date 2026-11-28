@@ -26,6 +26,7 @@ import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * Main interactions with real screens and in-memory data. Experimental APIs, approved for test
@@ -89,6 +90,23 @@ class MainFlowUiTest {
             onNodeWithContentDescription("Mark Spüle putzen as done").performClick()
             onNodeWithText("Due in 2 days").assertIsDisplayed()
             onNodeWithText("Last done today by Anna").assertIsDisplayed()
+        }
+
+    @Test
+    fun turnOnTheDailySummaryForAList() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            runBlocking { data.fill() }
+            setContent { TohoopTheme { ListDetailScreen(detail(data, data.household), onBack = {}, onOpenList = {}) } }
+            onNodeWithContentDescription("More options").performClick()
+            onNodeWithText("Notifications").performClick()
+            onNodeWithText("Include this list for everyone").performClick()
+            waitForIdle()
+            assertTrue(
+                data.session.coordinator.view.value.lists
+                    .getValue(data.household)
+                    .notify,
+            )
         }
 
     private fun detail(
