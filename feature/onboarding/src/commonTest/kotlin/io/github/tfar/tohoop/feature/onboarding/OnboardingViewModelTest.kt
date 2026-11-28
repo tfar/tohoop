@@ -1,0 +1,191 @@
+package io.github.tfar.tohoop.feature.onboarding
+
+import io.github.tfar.tohoop.core.data.RepositoryConnector
+import io.github.tfar.tohoop.core.data.RepositorySetup
+import io.github.tfar.tohoop.core.webdav.NextcloudLogin
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
+
+// Dispatchers.setMain is the documented way to test viewModelScope; it is still marked experimental.
+@OptIn(ExperimentalCoroutinesApi::class)
+class OnboardingViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val opened = mutableListOf<String>()
+    private val connected = mutableListOf<Pair<String, String>>()
+    private val requests = mutableListOf<HttpRequestData>()
+    private var loginFinished = false
+    private var markerExists = false
+
+    private val json = headersOf(HttpHeaders.ContentType, "application/json")
+    private val xml = headersOf(HttpHeaders.ContentType, "application/xml")
+
+    // The engine runs on the test dispatcher, so virtual time controls the HTTP calls too.
+    private val http =
+        HttpClient(
+            MockEngine(
+                MockEngineConfig().apply {
+                    dispatcher = this@OnboardingViewModelTest.dispatcher
+                    addHandler { request ->
+                        requests += request
+                        val path = request.url.encodedPath
+                        when {
+                            path == "/index.php/login/v2" -> respond(START, HttpStatusCode.OK, json)
+                            path == "/login/v2/poll" && !loginFinished -> respond("", HttpStatusCode.NotFound)
+                            path == "/login/v2/poll" -> respond(POLL_OK, HttpStatusCode.OK, json)
+                            request.method.value == "PROPFIND" -> respond(FOLDERS, HttpStatusCode.MultiStatus, xml)
+                            path.endsWith("/tohoop.json") && request.method.value == "GET" ->
+                                if (markerExists) {
+                                    respond("""{"formatVersion":"1.0","repoId":"r"}""", HttpStatusCode.OK, json)
+                                } else {
+                                    respond("", HttpStatusCode.NotFound)
+                                }
+                            else -> respond("", HttpStatusCode.Created)
+                        }
+                    }
+                },
+            ),
+        )
+
+    private fun viewModel() =
+        OnboardingViewModel(
+            NextcloudLogin(http),
+            RepositorySetup(http),
+            RepositoryConnector { _, path, nickname -> connected += path to nickname },
+            UrlOpener { opened += it },
+        )
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    /** Submits the server address. The login page opens; the login is not finished yet. */
+    private fun TestScope.submitServer(viewModel: OnboardingViewModel) {
+        viewModel.server.onInputChange("cloud.example.org")
+        viewModel.server.onSubmit()
+        runCurrent()
+    }
+
+    /** Lets the user finish the login in the browser; the next poll succeeds. */
+    private fun TestScope.finishLogin() {
+        loginFinished = true
+        advanceTimeBy(POLL_STEP)
+        runCurrent()
+    }
+
+    @Test
+    fun plainHttpIsRefused() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.server.onInputChange("http://192.168.1.10")
+            viewModel.server.onSubmit()
+            assertEquals(
+                OnboardingError.SERVER_NOT_HTTPS,
+                (viewModel.state.value as OnboardingUiState.EnterServer).error,
+            )
+            assertEquals(emptyList(), requests)
+        }
+
+    @Test
+    fun createsANewRepositoryAndConnects() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            submitServer(viewModel)
+            assertIs<OnboardingUiState.WaitingForLogin>(viewModel.state.value)
+            assertEquals(listOf("https://cloud.example.org/login/v2/flow/abc"), opened)
+            advanceTimeBy(POLL_STEP * 3) // still waiting
+            assertIs<OnboardingUiState.WaitingForLogin>(viewModel.state.value)
+
+            finishLogin()
+            val folders = viewModel.state.value as OnboardingUiState.PickFolder
+            assertEquals(listOf("Familie"), folders.folders)
+
+            viewModel.folder.onOpen("Familie")
+            advanceUntilIdle()
+            viewModel.folder.onUse()
+            advanceUntilIdle()
+            assertEquals(true, (viewModel.state.value as OnboardingUiState.EnterNickname).createsRepository)
+
+            viewModel.nickname.onFinish()
+            assertEquals(
+                OnboardingError.NICKNAME_EMPTY,
+                (viewModel.state.value as OnboardingUiState.EnterNickname).error,
+            )
+            viewModel.nickname.onChange("  Anna ")
+            viewModel.nickname.onFinish()
+            advanceUntilIdle()
+            assertEquals(listOf("Familie" to "Anna"), connected)
+            val marker = requests.single { it.method.value == "PUT" }
+            assertEquals("/remote.php/dav/files/anna/Familie/tohoop.json", marker.url.encodedPath)
+        }
+
+    @Test
+    fun joinsAnExistingRepositoryWithoutWritingAMarker() =
+        runTest(dispatcher) {
+            markerExists = true
+            val viewModel = viewModel()
+            submitServer(viewModel)
+            finishLogin()
+            viewModel.folder.onUse()
+            advanceUntilIdle()
+            assertEquals(false, (viewModel.state.value as OnboardingUiState.EnterNickname).createsRepository)
+            viewModel.nickname.onChange("Ben")
+            viewModel.nickname.onFinish()
+            advanceUntilIdle()
+            assertEquals(listOf("" to "Ben"), connected)
+            assertEquals(0, requests.count { it.method.value == "PUT" })
+        }
+
+    @Test
+    fun cancelReturnsToTheServerStep() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            submitServer(viewModel)
+            viewModel.server.onCancelLogin()
+            advanceUntilIdle()
+            assertEquals(OnboardingUiState.EnterServer(), viewModel.state.value)
+        }
+
+    private companion object {
+        const val COLLECTION = "<d:resourcetype><d:collection/></d:resourcetype>"
+        val POLL_STEP = 2.seconds
+        const val START =
+            """{"poll":{"token":"t","endpoint":"https://cloud.example.org/login/v2/poll"},""" +
+                """"login":"https://cloud.example.org/login/v2/flow/abc"}"""
+        const val POLL_OK = """{"server":"https://cloud.example.org","loginName":"anna","appPassword":"pw"}"""
+        const val FOLDERS =
+            """<d:multistatus xmlns:d="DAV:">""" +
+                """<d:response><d:href>/remote.php/dav/files/anna/</d:href>""" +
+                "<d:propstat><d:prop>$COLLECTION</d:prop></d:propstat></d:response>" +
+                """<d:response><d:href>/remote.php/dav/files/anna/Familie/</d:href>""" +
+                "<d:propstat><d:prop>$COLLECTION</d:prop></d:propstat></d:response>" +
+                """</d:multistatus>"""
+    }
+}

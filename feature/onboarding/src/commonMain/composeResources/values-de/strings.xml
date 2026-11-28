@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs review by the maintainer (ADR-0009). -->
+<resources>
+    <string name="onboarding_title">Tohoop verbinden</string>
+    <string name="server_label">Adresse des Nextcloud-Servers</string>
+    <string name="server_hint">Zum Beispiel cloud.example.org</string>
+    <string name="action_continue">Weiter</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="progress">Bitte warten</string>
+    <string name="error_server_empty">Gib die Serveradresse ein.</string>
+    <string name="error_server_malformed">Das ist keine gültige Serveradresse.</string>
+    <string name="error_server_not_https">Der Server muss HTTPS verwenden.</string>
+    <string name="error_server_credentials">Gib keinen Benutzernamen und kein Passwort in der Adresse an.</string>
+    <string name="error_network">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="error_server_rejected">Der Server hat unerwartet geantwortet. Prüfe, ob es ein Nextcloud-Server ist.</string>
+    <string name="error_login_timeout">Die Anmeldung hat zu lange gedauert. Beginne noch einmal.</string>
+    <string name="login_title">Melde dich im Browser an</string>
+    <string name="login_text">Tohoop hat die Anmeldeseite deiner Nextcloud geöffnet. Melde dich dort an und erlaube den Zugriff. Danach geht es hier von selbst weiter.</string>
+    <string name="action_open_login_again">Anmeldeseite erneut öffnen</string>
+    <string name="folder_title">Wähle den gemeinsamen Ordner</string>
+    <string name="folder_text">Wähle einen Ordner, den du in Nextcloud mit deinem Haushalt teilst, oder erstelle einen neuen. Du kannst ihn auch später in Nextcloud teilen.</string>
+    <string name="folder_root">Deine Dateien</string>
+    <string name="folder_up">Eine Ebene höher</string>
+    <string name="folder_empty">Dieser Ordner hat keine Unterordner.</string>
+    <string name="folder_open">Ordner %1$s öffnen</string>
+    <string name="action_use_folder">Diesen Ordner verwenden</string>
+    <string name="new_folder_label">Name des neuen Ordners</string>
+    <string name="action_create_folder">Ordner erstellen</string>
+    <string name="error_folder_unavailable">Der Ordner kann nicht gelesen oder erstellt werden.</string>
+    <string name="error_folder_newer">Dieser Ordner verwendet eine neuere Tohoop-Version. Aktualisiere zuerst die App.</string>
+    <string name="nickname_title_join">Dem gemeinsamen Ordner beitreten</string>
+    <string name="nickname_title_create">Neuen gemeinsamen Ordner anlegen</string>
+    <string name="nickname_label">Dein Spitzname</string>
+    <string name="nickname_text">Die anderen in deinem Haushalt sehen diesen Namen bei den Aufgaben, die du erledigt hast.</string>
+    <string name="action_finish">Fertig</string>
+    <string name="error_nickname_empty">Gib einen Spitznamen ein.</string>
+    <string name="error_setup_failed">Der gemeinsame Ordner konnte nicht eingerichtet werden. Versuche es noch einmal.</string>
+</resources>
