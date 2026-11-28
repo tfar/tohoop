@@ -4,8 +4,22 @@ plugins {
 
 val appVersionName = providers.gradleProperty("tohoop.versionName").get()
 
+// Release signing (ADR-0014). CI sets these from secrets; local release builds stay unsigned.
+val releaseKeystore = providers.environmentVariable("TOHOOP_KEYSTORE_FILE")
+
 android {
     namespace = "io.github.tfar.tohoop.android"
+    if (releaseKeystore.isPresent) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseKeystore.get())
+                storePassword = providers.environmentVariable("TOHOOP_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("TOHOOP_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("TOHOOP_KEY_PASSWORD").get()
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+    }
     defaultConfig {
         // The application ID cannot change after the first release.
         applicationId = "io.github.tfar.tohoop"
