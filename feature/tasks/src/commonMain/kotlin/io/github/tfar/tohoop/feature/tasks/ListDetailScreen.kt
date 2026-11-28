@@ -71,7 +71,7 @@ public fun ListDetailScreen(
                         IconAction(UiRes.drawable.ic_arrow_back, stringResource(UiRes.string.uiBack), onBack)
                     }
                 },
-                actions = { ListActions(state, viewModel.view, viewModel.tasks) },
+                actions = { ListActions(state, viewModel.view, viewModel.tasks, viewModel.notifications) },
             )
         },
         bottomBar = { AddTaskBar(state, header.kind, viewModel.tasks) },
@@ -79,6 +79,7 @@ public fun ListDetailScreen(
         TaskListContent(state, viewModel, onOpenList, Modifier.padding(padding).fillMaxSize())
     }
     state.editor?.let { TaskEditorDialog(it, viewModel.editor) }
+    state.notifications?.let { NotificationDialogView(it, viewModel.notifications) }
 }
 
 @Composable

@@ -61,4 +61,15 @@
     <string name="history_ago_one">Vor %1$d Tag, %2$s</string>
     <string name="history_ago_other">Vor %1$d Tagen, %2$s</string>
     <string name="action_undo">Rückgängig</string>
+    <string name="action_notifications">Benachrichtigungen</string>
+    <string name="notify_title">Tägliche Übersicht</string>
+    <string name="notify_rationale">Tohoop zeigt einmal am Tag eine Übersicht der fälligen Haushaltsaufgaben.</string>
+    <string name="notify_shared">Diese Liste für alle einbeziehen</string>
+    <string name="notify_mine">Für mich</string>
+    <string name="notify_follow">Wie für alle</string>
+    <string name="notify_on">An</string>
+    <string name="notify_off">Aus</string>
+    <string name="notify_time">Meine Uhrzeit für die Übersicht</string>
+    <string name="notify_blocked">Benachrichtigungen für Tohoop sind in den Systemeinstellungen aus.</string>
+    <string name="action_close">Schließen</string>
 </resources>
