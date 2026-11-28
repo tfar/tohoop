@@ -7,10 +7,12 @@ import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.inMemorySession
 import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.TagKind
+import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,20 +44,8 @@ internal class SampleData(
         val c = session.commands
         c.members.register(session.account.userId, session.account.deviceId, "Anna", "Android")
         c.members.updateProfile(session.account.userId, "Anna", "🌻", ColorToken("green"))
-        c.members.registerDevice(
-            session.account.userId,
-            io.github.tfar.tohoop.core.model
-                .DeviceId("laptop"),
-            "macOS",
-        )
-        c.members.register(
-            io.github.tfar.tohoop.core.model
-                .UserId("ben"),
-            io.github.tfar.tohoop.core.model
-                .DeviceId("ben-phone"),
-            "Ben",
-            "Android",
-        )
+        c.members.registerDevice(session.account.userId, DeviceId("laptop"), "macOS")
+        c.members.register(UserId("ben"), DeviceId("ben-phone"), "Ben", "Android")
         household = c.lists.create(ListDraft("Haushalt", "🏠", ColorToken("teal"), ListKind.HOUSEHOLD))
         val kitchen = c.lists.create(ListDraft("Küche", "🍳", ColorToken("orange"), ListKind.HOUSEHOLD), household)
         c.lists.create(ListDraft("Bad", "🛁", ColorToken("blue"), ListKind.HOUSEHOLD), household)
@@ -67,6 +57,8 @@ internal class SampleData(
         c.tasks.create(kitchen, TaskDraft("Kühlschrank abtauen"))
         c.completions.setRecurrence(sink, Recurrence.Floating(2))
         c.completions.setRecurrence(floor, Recurrence.Floating(7))
+        // Older history for the statistics heat map. The newest completions below set the due dates.
+        for (day in HISTORY_DAYS) c.completions.complete(if (day % 2 == 0) sink else floor, clock.now - day.days)
         c.completions.complete(sink, clock.now - 4.days)
         c.completions.complete(floor, clock.now - 1.days)
 
@@ -89,3 +81,6 @@ internal class MemoryViewPreferences : ViewPreferences {
         flatOverrides.value = if (flat == null) flatOverrides.value - list else flatOverrides.value + (list to flat)
     }
 }
+
+// Days before "now" with an older completion: denser in recent weeks.
+private val HISTORY_DAYS = listOf(5, 6, 8, 9, 11, 13, 16, 20, 22, 27, 30, 34, 41, 48, 55, 62, 70, 77, 84)

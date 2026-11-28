@@ -11,4 +11,5 @@
     <string name="scan_title">Scan the code</string>
     <string name="scan_permission">Tohoop uses the camera only to scan the code. You can also type the code.</string>
     <string name="action_allow_camera">Allow camera</string>
+    <string name="stats_action">Statistics</string>
 </resources>

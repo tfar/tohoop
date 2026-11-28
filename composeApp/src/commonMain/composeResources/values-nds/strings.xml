@@ -12,4 +12,5 @@
     <string name="scan_title">Code scannen</string>
     <string name="scan_permission">Tohoop bruukt de Kamera blots för den Code. Du kannst den Code ok intippen.</string>
     <string name="action_allow_camera">Kamera verlööven</string>
+    <string name="stats_action">Statistik</string>
 </resources>

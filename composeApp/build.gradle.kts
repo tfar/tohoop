@@ -14,6 +14,7 @@ kotlin {
             implementation(projects.feature.lists)
             implementation(projects.feature.tasks)
             implementation(projects.feature.people)
+            implementation(projects.feature.stats)
             api(projects.core.ui)
             implementation(libs.androidx.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodel.navigation3)
