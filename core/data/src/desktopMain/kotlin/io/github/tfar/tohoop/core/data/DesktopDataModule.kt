@@ -48,6 +48,7 @@ public fun desktopDataModule(): Module =
                 },
             )
         }
+        single<UpdateCrypto> { JvmUpdateCrypto() }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> { DesktopPowerState(DesktopOs.current) }
         single { PlatformInfo(DesktopOs.current.displayName) }

@@ -66,6 +66,7 @@ public fun androidDataModule(context: Context): Module =
                 },
             )
         }
+        single<UpdateCrypto> { JvmUpdateCrypto() }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> {
             val powerManager = app.getSystemService(PowerManager::class.java)

@@ -33,10 +33,13 @@ kotlin {
             implementation(libs.sqldelight.sqlite.driver)
             implementation(libs.ktor.client.java)
             implementation(libs.java.keyring)
+            // Update signature check (ADR-0014): the JVM artifact of Tink, as on Android.
+            implementation(libs.tink.jvm)
             implementation(libs.zstd.jni)
         }
         getByName("desktopTest").dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            implementation(libs.tink.jvm)
         }
     }
 }
