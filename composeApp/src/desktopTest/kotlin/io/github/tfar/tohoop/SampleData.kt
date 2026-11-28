@@ -25,7 +25,13 @@ internal class SampleData(
     val clock = FakeClock(Instant.parse("2026-11-28T10:00:00Z"))
     private var nextId = 0
     val session: SessionState.Connected =
-        inMemorySession(FakeRemoteStore.withRepository(), clock, dispatcher, { "id${++nextId}" })
+        inMemorySession(
+            FakeRemoteStore.withRepository(),
+            clock,
+            dispatcher,
+            { "id${++nextId}" },
+            repoId = "4f1c2d3e-aaaa-bbbb-cccc-1234567890ab",
+        )
     val preferences = MemoryViewPreferences()
     var household: ListId = ListId("")
         private set
@@ -34,7 +40,22 @@ internal class SampleData(
 
     suspend fun fill() {
         val c = session.commands
-        c.members.register(session.account.userId, session.account.deviceId, "Anna", "Test")
+        c.members.register(session.account.userId, session.account.deviceId, "Anna", "Android")
+        c.members.updateProfile(session.account.userId, "Anna", "🌻", ColorToken("green"))
+        c.members.registerDevice(
+            session.account.userId,
+            io.github.tfar.tohoop.core.model
+                .DeviceId("laptop"),
+            "macOS",
+        )
+        c.members.register(
+            io.github.tfar.tohoop.core.model
+                .UserId("ben"),
+            io.github.tfar.tohoop.core.model
+                .DeviceId("ben-phone"),
+            "Ben",
+            "Android",
+        )
         household = c.lists.create(ListDraft("Haushalt", "🏠", ColorToken("teal"), ListKind.HOUSEHOLD))
         val kitchen = c.lists.create(ListDraft("Küche", "🍳", ColorToken("orange"), ListKind.HOUSEHOLD), household)
         c.lists.create(ListDraft("Bad", "🛁", ColorToken("blue"), ListKind.HOUSEHOLD), household)
