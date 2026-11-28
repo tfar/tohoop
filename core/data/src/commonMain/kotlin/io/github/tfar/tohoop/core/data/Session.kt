@@ -4,10 +4,6 @@ import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.Compressor
-import io.github.tfar.tohoop.core.sync.EntityRef
-import io.github.tfar.tohoop.core.sync.EntityType
-import io.github.tfar.tohoop.core.sync.FieldValues
-import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.SyncEngine
 import io.github.tfar.tohoop.core.webdav.DavCredentials
@@ -108,22 +104,7 @@ public class SessionManager internal constructor(
             credentials.save(settings.credentialKey, account.credentials.password)
             accounts.save(settings)
             val coordinator = coordinator(settings, account.credentials.password)
-            coordinator.change {
-                setFields(
-                    EntityRef(EntityType.USER, settings.userId.value),
-                    mapOf(
-                        Fields.NICKNAME to FieldValues.string(nickname),
-                    ),
-                )
-                setFields(
-                    EntityRef(EntityType.DEVICE, settings.deviceId.value),
-                    mapOf(
-                        Fields.USER_ID to FieldValues.string(settings.userId.value),
-                        Fields.NAME to FieldValues.string(platform.name),
-                        Fields.PLATFORM to FieldValues.string(platform.name),
-                    ),
-                )
-            }
+            MemberCommands(coordinator).register(settings.userId, settings.deviceId, nickname, platform.name)
             stateFlow.value = SessionState.Connected(settings, coordinator)
         }
 
