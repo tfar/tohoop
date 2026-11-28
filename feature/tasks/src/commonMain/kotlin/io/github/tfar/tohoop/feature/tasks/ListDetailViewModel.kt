@@ -7,29 +7,56 @@ import io.github.tfar.tohoop.core.data.TagDraft
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** One list: its tasks, sub-lists or flat view, sort, tag filter and the task editor. */
 public class ListDetailViewModel(
     private val session: SessionState.Connected,
     private val listId: ListId,
     private val preferences: ViewPreferences,
+    private val clock: Clock,
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** Emits the current time. Overdue labels update with it. Tests pass a fixed flow. */
+    ticker: Flow<Instant> = minuteTicker(clock),
 ) : ViewModel() {
     private val local = MutableStateFlow(LocalState())
 
     public val state: StateFlow<ListDetailUiState> =
-        combine(session.coordinator.view, preferences.flatOverrides, local) { view, overrides, localState ->
-            ListDetailBuilder(view, listId, overrides[listId], localState).build()
+        combine(
+            session.coordinator.view,
+            preferences.flatOverrides,
+            local,
+            ticker,
+        ) { view, overrides, localState, now ->
+            ListDetailBuilder(
+                view,
+                listId,
+                overrides[listId],
+                localState,
+                now,
+                timeZone(),
+                session.account.userId,
+            ).build()
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ListDetailUiState())
 
     public val tasks: TaskEvents = TaskEvents()
@@ -56,12 +83,21 @@ public class ListDetailViewModel(
             }
         }
 
+        /** A one-time task flips its done state. A repeating task records a completion (ADR-0011). */
         public fun onToggleDone(row: TaskRow) {
-            viewModelScope.launch { commands.tasks.setDone(row.id, !row.done) }
+            viewModelScope.launch {
+                if (row.schedule !=
+                    null
+                ) {
+                    commands.completions.complete(row.id)
+                } else {
+                    commands.tasks.setDone(row.id, !row.done)
+                }
+            }
         }
 
         public fun onOpen(id: TaskId) {
-            local.update { it.copy(editing = id, editorDraft = null, newTagName = "") }
+            local.update { it.copy(editing = id, editorDraft = null, recurrenceDraft = null, newTagName = "") }
         }
 
         /** Deletes done tasks in the lists shown: this list, and its sub-lists in the flat view. */
@@ -102,11 +138,34 @@ public class ListDetailViewModel(
             }
         }
 
+        public fun onRecurrenceChange(draft: RecurrenceDraft) {
+            local.update { it.copy(recurrenceDraft = draft) }
+        }
+
+        /** Saves text and recurrence. An invalid interval keeps the stored recurrence. */
         public fun onSave() {
             val editor = state.value.editor ?: return
-            local.update { it.copy(editing = null, editorDraft = null) }
-            if (editor.draft.title.isBlank()) return
-            viewModelScope.launch { commands.tasks.update(editor.id, editor.draft) }
+            // Read unsaved edits from the local state: the derived state may not show them yet.
+            val edits = local.value
+            val draft = edits.editorDraft ?: editor.draft
+            val recurrence = edits.recurrenceDraft ?: editor.recurrence
+            local.update { it.copy(editing = null, editorDraft = null, recurrenceDraft = null) }
+            if (draft.title.isBlank()) return
+            val stored =
+                session.coordinator.view.value.tasks[editor.id]
+                    ?.recurrence
+            val today = clock.now().toLocalDateTime(timeZone()).date
+            viewModelScope.launch {
+                commands.tasks.update(editor.id, draft)
+                val wanted = recurrence.toRecurrence(stored, today) ?: return@launch
+                if (wanted.value != stored) commands.completions.setRecurrence(editor.id, wanted.value)
+            }
+        }
+
+        /** Undoes a completion made by mistake. */
+        public fun onUndo(entry: HistoryEntry) {
+            if (!entry.canUndo) return
+            viewModelScope.launch { commands.completions.revoke(entry.id) }
         }
 
         public fun onDelete() {
@@ -116,7 +175,7 @@ public class ListDetailViewModel(
         }
 
         public fun onDismiss() {
-            local.update { it.copy(editing = null, editorDraft = null) }
+            local.update { it.copy(editing = null, editorDraft = null, recurrenceDraft = null) }
         }
     }
 
@@ -157,6 +216,49 @@ internal data class LocalState(
     val editing: TaskId? = null,
     /** Unsaved edits. Null means "show the stored values". */
     val editorDraft: TaskDraft? = null,
+    val recurrenceDraft: RecurrenceDraft? = null,
     val newTagName: String = "",
     val newTagKind: TagKind = TagKind.SHOP,
 )
+
+/** Emits [clock]'s time now and then once a minute. */
+internal fun minuteTicker(clock: Clock): Flow<Instant> =
+    flow {
+        while (true) {
+            emit(clock.now())
+            delay(1.minutes)
+        }
+    }
+
+/** Wrapper so that "no recurrence" (null) differs from "invalid input". */
+internal data class RecurrenceChoice(
+    val value: Recurrence?,
+)
+
+/**
+ * The recurrence for this draft, or null if the input is invalid. An existing fixed schedule
+ * keeps its anchor date; a new one starts [today].
+ */
+internal fun RecurrenceDraft.toRecurrence(
+    stored: Recurrence?,
+    today: LocalDate,
+): RecurrenceChoice? {
+    val interval = days.trim().toIntOrNull()?.takeIf { it in 1..MAX_INTERVAL_DAYS }
+    return when (kind) {
+        RepeatKind.NONE -> RecurrenceChoice(null)
+        RepeatKind.AFTER_DONE -> interval?.let { RecurrenceChoice(Recurrence.Floating(it)) }
+        RepeatKind.EVERY_N_DAYS ->
+            interval?.let {
+                RecurrenceChoice(
+                    Recurrence.EveryNDays(
+                        it,
+                        (stored as? Recurrence.EveryNDays)?.anchor ?: today,
+                    ),
+                )
+            }
+        RepeatKind.WEEKDAYS -> weekdays.takeIf { it.isNotEmpty() }?.let { RecurrenceChoice(Recurrence.Weekdays(it)) }
+    }
+}
+
+/** About ten years. Longer intervals are typing errors. */
+private const val MAX_INTERVAL_DAYS = 3650

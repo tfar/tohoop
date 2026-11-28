@@ -22,6 +22,7 @@ import io.github.tfar.tohoop.feature.tasks.resources.action_sort
 import io.github.tfar.tohoop.feature.tasks.resources.remove_done
 import io.github.tfar.tohoop.feature.tasks.resources.sort_alphabetical
 import io.github.tfar.tohoop.feature.tasks.resources.sort_manual
+import io.github.tfar.tohoop.feature.tasks.resources.sort_most_overdue
 import io.github.tfar.tohoop.feature.tasks.resources.sort_tag
 import io.github.tfar.tohoop.feature.tasks.resources.view_flat
 import io.github.tfar.tohoop.feature.tasks.resources.view_share
@@ -111,7 +112,8 @@ private fun MoreMenu(
 
 private fun SortMode.label(): StringResource =
     when (this) {
+        SortMode.MOST_OVERDUE -> Res.string.sort_most_overdue
         SortMode.ALPHABETICAL -> Res.string.sort_alphabetical
         SortMode.TAG -> Res.string.sort_tag
-        else -> Res.string.sort_manual
+        SortMode.MANUAL -> Res.string.sort_manual
     }

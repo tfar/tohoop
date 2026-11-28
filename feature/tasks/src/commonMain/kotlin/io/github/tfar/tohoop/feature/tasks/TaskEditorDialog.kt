@@ -46,6 +46,8 @@ internal fun TaskEditorDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DraftFields(editor, events)
+                RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
+                HistorySection(editor.history, events::onUndo)
                 TagChoices(editor, events)
             }
         },

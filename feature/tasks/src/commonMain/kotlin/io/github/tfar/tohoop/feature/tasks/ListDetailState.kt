@@ -2,12 +2,14 @@ package io.github.tfar.tohoop.feature.tasks
 
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
+import kotlinx.datetime.DayOfWeek
 
 public data class ListHeader(
     val id: ListId,
@@ -31,6 +33,20 @@ public data class TaskRow(
     val tags: List<TagChip>,
     /** Name of the sub-list the task is in, shown in the flat view. Null for the open list. */
     val listName: String?,
+    /** Schedule of a repeating task (ADR-0011). Null for a one-time task. */
+    val schedule: ScheduleInfo? = null,
+)
+
+/**
+ * Due state of a repeating task, in calendar days of the device time zone. The UI shows
+ * relative text, so no date needs locale formatting.
+ */
+public data class ScheduleInfo(
+    /** Days until due: 0 today, negative when overdue. */
+    val dueInDays: Int,
+    /** Days since the last completion, or null if never done. */
+    val lastDoneDaysAgo: Int?,
+    val lastDoneBy: String?,
 )
 
 public data class SubListRow(
@@ -66,17 +82,48 @@ public data class TagChoice(
     val selected: Boolean,
 )
 
-/** The open task editor. [id] is null for a new task (not used in M3: new tasks come from the input field). */
+/** How a task repeats, as edited in the task editor. */
+public enum class RepeatKind {
+    NONE,
+
+    /** Every N days after the last completion (ADR-0011 rule 1, default). */
+    AFTER_DONE,
+
+    /** Every N days on a fixed schedule. */
+    EVERY_N_DAYS,
+    WEEKDAYS,
+}
+
+public data class RecurrenceDraft(
+    val kind: RepeatKind = RepeatKind.NONE,
+    /** Interval in days as typed. Validated on save. */
+    val days: String = "7",
+    val weekdays: Set<DayOfWeek> = emptySet(),
+)
+
+/** One entry of a task's completion history. */
+public data class HistoryEntry(
+    val id: CompletionId,
+    val by: String,
+    val daysAgo: Int,
+    /** True for the newest completion if the current user made it: it can be undone. */
+    val canUndo: Boolean,
+)
+
+/** The open task editor. */
 public data class TaskEditor(
     val id: TaskId,
     val draft: TaskDraft,
     val tags: List<TagChoice>,
     val newTagName: String = "",
     val newTagKind: TagKind = TagKind.SHOP,
+    val recurrence: RecurrenceDraft = RecurrenceDraft(),
+    val history: List<HistoryEntry> = emptyList(),
 )
 
-/** Sort modes offered in M3. "Most overdue" follows with household tasks in M4. */
-public val OFFERED_SORT_MODES: List<SortMode> = listOf(SortMode.MANUAL, SortMode.ALPHABETICAL, SortMode.TAG)
+/** Sort modes the list menu offers. */
+public val OFFERED_SORT_MODES: List<SortMode> =
+    listOf(SortMode.MOST_OVERDUE, SortMode.MANUAL, SortMode.ALPHABETICAL, SortMode.TAG)
 
 /** Immutable UI state of one list (AGENTS.md §4.2). */
 public data class ListDetailUiState(

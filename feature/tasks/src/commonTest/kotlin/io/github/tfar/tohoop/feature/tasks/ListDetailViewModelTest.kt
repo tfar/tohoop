@@ -7,6 +7,7 @@ import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.inMemorySession
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.testing.FakeClock
@@ -14,18 +15,24 @@ import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 // Dispatchers.setMain is the documented way to test viewModelScope; it is still marked experimental.
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -43,8 +50,9 @@ class ListDetailViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private var nextId = 0
-    private val session =
-        inMemorySession(FakeRemoteStore.withRepository(), FakeClock(), dispatcher, { "id${++nextId}" })
+    private val clock = FakeClock(Instant.parse("2026-11-28T10:00:00Z"))
+    private val berlin = TimeZone.of("Europe/Berlin")
+    private val session = inMemorySession(FakeRemoteStore.withRepository(), clock, dispatcher, { "id${++nextId}" })
     private val preferences = MemoryViewPreferences()
     private val commands = session.commands
 
@@ -59,7 +67,14 @@ class ListDetailViewModelTest {
     }
 
     private fun TestScope.viewModel(list: ListId): ListDetailViewModel =
-        ListDetailViewModel(session, list, preferences).also { advanceUntilIdle() }
+        ListDetailViewModel(
+            session,
+            list,
+            preferences,
+            clock,
+            { berlin },
+            flowOf(clock.now),
+        ).also { advanceUntilIdle() }
 
     private fun ListDetailUiState.titles() = sections.map { section -> section.title to section.tasks.map { it.title } }
 
@@ -227,5 +242,110 @@ class ListDetailViewModelTest {
             commands.lists.delete(list)
             advanceUntilIdle()
             assertTrue(viewModel.state.value.missing)
+        }
+
+    @Test
+    fun householdListSortsByOverdueRatioAndShowsDueState() =
+        runTest(dispatcher) {
+            val bath = commands.lists.create(ListDraft("Bath", kind = ListKind.HOUSEHOLD))
+            val daily = commands.tasks.create(bath, TaskDraft("Wipe sink"))
+            val weekly = commands.tasks.create(bath, TaskDraft("Clean tub"))
+            val oneTime = commands.tasks.create(bath, TaskDraft("Buy mat"))
+            commands.completions.setRecurrence(daily, Recurrence.Floating(1))
+            commands.completions.setRecurrence(weekly, Recurrence.Floating(7))
+            commands.completions.complete(daily, clock.now - 3.days) // 2 days overdue: ratio 2
+            commands.completions.complete(weekly, clock.now - 1.days) // due in 6 days
+            val viewModel = viewModel(bath)
+            val state = viewModel.state.value
+            assertEquals(SortMode.MOST_OVERDUE, state.sortMode)
+            val rows = state.sections.single().tasks
+            assertEquals(listOf("Wipe sink", "Clean tub", "Buy mat"), rows.map { it.title })
+            assertEquals(ScheduleInfo(dueInDays = -2, lastDoneDaysAgo = 3, lastDoneBy = "user-1"), rows[0].schedule)
+            assertEquals(6, rows[1].schedule?.dueInDays)
+            assertNull(rows.single { it.id == oneTime }.schedule)
+        }
+
+    @Test
+    fun doneOnARepeatingTaskRecordsACompletionThatCanBeUndone() =
+        runTest(dispatcher) {
+            val bath = commands.lists.create(ListDraft("Bath", kind = ListKind.HOUSEHOLD))
+            val sink = commands.tasks.create(bath, TaskDraft("Wipe sink"))
+            commands.completions.setRecurrence(sink, Recurrence.Floating(2))
+            val viewModel = viewModel(bath)
+            viewModel.tasks.onToggleDone(
+                viewModel.state.value.sections
+                    .single()
+                    .tasks
+                    .single(),
+            )
+            advanceUntilIdle()
+            val row =
+                viewModel.state.value.sections
+                    .single()
+                    .tasks
+                    .single()
+            assertEquals(2, row.schedule?.dueInDays)
+            assertEquals(false, row.done) // stays open: it repeats
+            assertEquals(1, session.coordinator.view.value.completions.size)
+
+            viewModel.tasks.onOpen(sink)
+            advanceUntilIdle()
+            val entry = checkNotNull(viewModel.state.value.editor).history.single()
+            assertTrue(entry.canUndo)
+            viewModel.editor.onUndo(entry)
+            advanceUntilIdle()
+            assertEquals(emptyList(), session.coordinator.view.value.completions)
+        }
+
+    @Test
+    fun editorSetsAndValidatesRecurrence() =
+        runTest(dispatcher) {
+            val bath = commands.lists.create(ListDraft("Bath", kind = ListKind.HOUSEHOLD))
+            val tub = commands.tasks.create(bath, TaskDraft("Clean tub"))
+            val viewModel = viewModel(bath)
+
+            viewModel.tasks.onOpen(tub)
+            advanceUntilIdle()
+            viewModel.editor.onRecurrenceChange(RecurrenceDraft(RepeatKind.EVERY_N_DAYS, "14"))
+            viewModel.editor.onSave()
+            advanceUntilIdle()
+            val today = LocalDate(2026, 11, 28)
+            assertEquals(
+                Recurrence.EveryNDays(14, today),
+                session.coordinator.view.value.tasks
+                    .getValue(tub)
+                    .recurrence,
+            )
+
+            viewModel.tasks.onOpen(tub)
+            advanceUntilIdle()
+            assertEquals(
+                RecurrenceDraft(RepeatKind.EVERY_N_DAYS, "14"),
+                viewModel.state.value.editor
+                    ?.recurrence,
+            )
+            viewModel.editor.onRecurrenceChange(RecurrenceDraft(RepeatKind.AFTER_DONE, "0")) // invalid
+            viewModel.editor.onSave()
+            advanceUntilIdle()
+            assertEquals(
+                Recurrence.EveryNDays(14, today),
+                session.coordinator.view.value.tasks
+                    .getValue(tub)
+                    .recurrence,
+            )
+
+            viewModel.tasks.onOpen(tub)
+            advanceUntilIdle()
+            viewModel.editor.onRecurrenceChange(
+                RecurrenceDraft(RepeatKind.WEEKDAYS, weekdays = setOf(DayOfWeek.MONDAY)),
+            )
+            viewModel.editor.onSave()
+            advanceUntilIdle()
+            assertEquals(
+                Recurrence.Weekdays(setOf(DayOfWeek.MONDAY)),
+                session.coordinator.view.value.tasks
+                    .getValue(tub)
+                    .recurrence,
+            )
         }
 }
