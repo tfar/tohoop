@@ -18,6 +18,10 @@ kotlin {
         getByName("desktopMain").dependencies {
             implementation(libs.zxing.core)
         }
+        getByName("desktopTest").dependencies {
+            // Renders the QR code with Skia in tests, so it needs the native library of the host OS.
+            implementation(compose.desktop.currentOs)
+        }
     }
 }
 
