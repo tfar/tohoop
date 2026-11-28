@@ -179,7 +179,7 @@ Details: ADR-0006.
 | M0 | Build scaffold | `build-logic`, version catalog, empty Android and desktop apps, CI runs `./gradlew check` |
 | M1 | Sync engine | `core/sync` with HLC, ops, merge and materializer. Property tests prove convergence. |
 | M2 | WebDAV and Nextcloud login | Login Flow v2, credential storage, segment read and write against a real Nextcloud in a manual test |
-| M3 | Lists and tasks UI | Hierarchy, flat view, favorites, tags, shopping use case |
+| M3 | Lists and tasks UI | Hierarchy, flat view (shared default, per-device override), favorites, tags with shop sections, shopping use case. Navigation 3 with one pane on compact screens and two panes from 840 dp. |
 | M4 | Household tasks | Recurrence, overdue sort, completion history |
 | M4b | Notifications | Due reminders for household tasks. Settings are shared per list or task, and each user can override them. A dismissal is a per-user fact in the log, so the same notification closes on that user's other devices. Needs an ADR before work starts (data model, `POST_NOTIFICATIONS` permission, exact alarms or WorkManager). |
 | M5 | Users and devices | QR linking on Android, code entry on desktop |
