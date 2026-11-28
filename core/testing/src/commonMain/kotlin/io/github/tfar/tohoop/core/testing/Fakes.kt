@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.sync.RemoteEntry
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.sync.RemoteStore
 import io.github.tfar.tohoop.core.sync.RepositoryLayout
+import io.github.tfar.tohoop.core.sync.TaggedContent
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -28,14 +29,15 @@ public class FakeRemoteStore : RemoteStore {
     private val files = mutableMapOf<String, Pair<ByteArray, Long>>()
     private var version = 0L
 
+    private val gate = RequestGate()
+
     /** Paths for which every request fails with [RemoteResult.Unavailable]. */
-    public val unavailable: MutableSet<String> = mutableSetOf()
+    public val unavailable: MutableSet<String> get() = gate.unavailable
 
     /** If true, [createNew] stores the file but reports a network error (a lost response). */
     public var loseNextCreateResponse: Boolean = false
 
-    public var requestCount: Int = 0
-        private set
+    public val requestCount: Int get() = gate.count
 
     public fun put(
         path: String,
@@ -44,7 +46,8 @@ public class FakeRemoteStore : RemoteStore {
         files[path] = content to ++version
     }
 
-    public fun delete(path: String) {
+    /** Removes a file without a request, for test setup. */
+    public fun remove(path: String) {
         files.remove(path)
         version++
     }
@@ -54,7 +57,7 @@ public class FakeRemoteStore : RemoteStore {
     public fun content(path: String): ByteArray? = files[path]?.first
 
     override suspend fun folderTag(path: String): RemoteResult<String> =
-        request(path) {
+        gate.request(path) {
             val below = files.filterKeys { isBelow(it, path) }
             if (below.isEmpty() &&
                 path.isNotEmpty()
@@ -66,7 +69,7 @@ public class FakeRemoteStore : RemoteStore {
         }
 
     override suspend fun list(path: String): RemoteResult<List<RemoteEntry>> =
-        request(path) {
+        gate.request(path) {
             val prefix = if (path.isEmpty()) "" else "$path/"
             val children = files.keys.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }
             if (children.isEmpty()) {
@@ -82,7 +85,7 @@ public class FakeRemoteStore : RemoteStore {
         }
 
     override suspend fun read(path: String): RemoteResult<ByteArray> =
-        request(path) {
+        gate.request(path) {
             files[path]?.let { RemoteResult.Ok(it.first.copyOf()) } ?: RemoteResult.NotFound
         }
 
@@ -90,7 +93,7 @@ public class FakeRemoteStore : RemoteStore {
         path: String,
         content: ByteArray,
     ): RemoteResult<Unit> =
-        request(path) {
+        gate.request(path) {
             when {
                 path in files -> RemoteResult.AlreadyExists
                 loseNextCreateResponse -> {
@@ -105,18 +108,37 @@ public class FakeRemoteStore : RemoteStore {
             }
         }
 
-    private fun <T> request(
-        path: String,
-        block: () -> RemoteResult<T>,
-    ): RemoteResult<T> {
-        requestCount++
-        return if (unavailable.any { isBelow(path, it) }) RemoteResult.Unavailable("Offline") else block()
-    }
+    override suspend fun readTagged(path: String): RemoteResult<TaggedContent> =
+        gate.request(path) {
+            files[path]?.let { (content, version) -> RemoteResult.Ok(TaggedContent(content.copyOf(), "\"$version\"")) }
+                ?: RemoteResult.NotFound
+        }
 
-    private fun isBelow(
+    /** Like a WebDAV server: the tag is the file version, so any write changes it. */
+    override suspend fun replace(
         path: String,
-        folder: String,
-    ) = folder.isEmpty() || path == folder || path.startsWith("$folder/")
+        content: ByteArray,
+        ifMatch: String?,
+    ): RemoteResult<Unit> =
+        gate.request(path) {
+            val current = files[path]?.let { "\"${it.second}\"" }
+            if (current == ifMatch) {
+                put(path, content.copyOf())
+                RemoteResult.Ok(Unit)
+            } else {
+                RemoteResult.PreconditionFailed
+            }
+        }
+
+    override suspend fun delete(path: String): RemoteResult<Unit> =
+        gate.request(path) {
+            if (path in files) {
+                remove(path)
+                RemoteResult.Ok(Unit)
+            } else {
+                RemoteResult.NotFound
+            }
+        }
 
     public companion object {
         /** A store that already holds a valid repository marker. */
@@ -126,3 +148,23 @@ public class FakeRemoteStore : RemoteStore {
             }
     }
 }
+
+/** Counts requests and fails those below an [unavailable] path, like an offline server. */
+private class RequestGate {
+    val unavailable = mutableSetOf<String>()
+    var count = 0
+        private set
+
+    fun <T> request(
+        path: String,
+        block: () -> RemoteResult<T>,
+    ): RemoteResult<T> {
+        count++
+        return if (unavailable.any { isBelow(path, it) }) RemoteResult.Unavailable("Offline") else block()
+    }
+}
+
+private fun isBelow(
+    path: String,
+    folder: String,
+) = folder.isEmpty() || path == folder || path.startsWith("$folder/")

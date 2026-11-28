@@ -67,7 +67,7 @@ public class RepositorySetup(
             RemoteResult.NotFound -> FolderState.NotARepository
             is RemoteResult.Ok -> markerState(result.value)
             is RemoteResult.Unavailable -> FolderState.Unavailable(result.message)
-            RemoteResult.AlreadyExists -> FolderState.Unavailable("Unexpected result")
+            RemoteResult.AlreadyExists, RemoteResult.PreconditionFailed -> FolderState.Unavailable("Unexpected result")
         }
 
     /** Writes `tohoop.json` and the `ops` folder. Never overwrites an existing marker. */
@@ -127,6 +127,7 @@ internal fun <T> RemoteResult<*>.mapFailure(): RemoteResult<T> =
     when (this) {
         RemoteResult.NotFound -> RemoteResult.NotFound
         RemoteResult.AlreadyExists -> RemoteResult.AlreadyExists
+        RemoteResult.PreconditionFailed -> RemoteResult.PreconditionFailed
         is RemoteResult.Unavailable -> this
         is RemoteResult.Ok -> error("mapFailure() called on a success result")
     }

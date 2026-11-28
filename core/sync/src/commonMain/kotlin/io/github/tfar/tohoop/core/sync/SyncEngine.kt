@@ -216,5 +216,6 @@ internal fun RemoteResult<*>.toFailure(): SyncFailure =
         is RemoteResult.Unavailable -> SyncFailure.RemoteUnavailable(message)
         RemoteResult.NotFound -> SyncFailure.RemoteUnavailable("Not found")
         RemoteResult.AlreadyExists -> SyncFailure.RemoteUnavailable("Unexpected existing file")
+        RemoteResult.PreconditionFailed -> SyncFailure.RemoteUnavailable("Unexpected file version")
         is RemoteResult.Ok -> error("toFailure() called on a success result")
     }

@@ -13,6 +13,7 @@ import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.RepositoryLayout
 import io.github.tfar.tohoop.core.sync.SyncEngine
 import io.github.tfar.tohoop.core.sync.SyncResult
+import io.github.tfar.tohoop.core.sync.TaggedContent
 import io.github.tfar.tohoop.core.sync.materialize
 import io.github.tfar.tohoop.core.webdav.DavCredentials
 import io.github.tfar.tohoop.core.webdav.NextcloudAccount
@@ -110,6 +111,41 @@ class NextcloudIntegrationTest {
         val segment = (remote.read(RepositoryLayout.segmentPath(DeviceId("dev-anna"), 1)) as RemoteResult.Ok).value
         assertEquals(listOf<Byte>(0x28, 0xB5.toByte(), 0x2F, 0xFD.toByte()), segment.take(4))
     }
+
+    /** ADR-0003 rule 2 needs `If-Match` on `HEAD.json`, so that two compacting devices cannot both win. */
+    @Test
+    fun headUpdatesNeedTheCurrentEntityTag() =
+        runTest {
+            try {
+                assertIs<RemoteResult.Ok<Unit>>(setup.createFolder(account, folder))
+                val remote = setup.repositoryClient(account, folder)
+                val head = RepositoryLayout.HEAD
+                assertEquals(RemoteResult.Ok(Unit), remote.replace(head, "1".encodeToByteArray(), ifMatch = null))
+                assertEquals(
+                    RemoteResult.PreconditionFailed,
+                    remote.replace(head, "x".encodeToByteArray(), ifMatch = null),
+                )
+
+                val first = assertIs<RemoteResult.Ok<TaggedContent>>(remote.readTagged(head)).value
+                val tag = checkNotNull(first.tag) { "Nextcloud must send an ETag" }
+                assertEquals(RemoteResult.Ok(Unit), remote.replace(head, "2".encodeToByteArray(), ifMatch = tag))
+                // The second device still holds the old tag: it must lose.
+                assertEquals(
+                    RemoteResult.PreconditionFailed,
+                    remote.replace(head, "3".encodeToByteArray(), ifMatch = tag),
+                )
+                val second = assertIs<RemoteResult.Ok<TaggedContent>>(remote.readTagged(head)).value
+                assertEquals("2", second.content.decodeToString())
+
+                assertEquals(RemoteResult.Ok(Unit), remote.delete(head))
+                assertEquals(RemoteResult.NotFound, remote.delete(head))
+            } finally {
+                http.request(RepositorySetup.folderUrl(account.filesRoot, folder)) {
+                    method = HttpMethod.Delete
+                    basicAuth(user, password)
+                }
+            }
+        }
 
     @Test
     fun secondDeviceJoinsAPersonWithALinkCode() =
