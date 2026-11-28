@@ -41,3 +41,7 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Manual order | manual order | eigene Reihenfolge | egen Reeg | Sort mode |
 | Without tag | without tag | ohne Schlagwort | ahn Stichwoort | Section title |
 | Top level | top level | oberste Ebene | bövelste Ebene | Move target |
+| Due | due | fällig | fällig | "Due in 2 days" |
+| History (completions) | history | Verlauf | Verloop | Task editor |
+| Undo | undo | rückgängig | trüchnehmen | |
+| Repeat | repeat | wiederholen | wedderhalen | Task editor; same as "Repeat (recurrence)" |

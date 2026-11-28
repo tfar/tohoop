@@ -385,6 +385,11 @@ faster to understand. Do not add them as decoration.
   `Clock` and fake the transport (for example, Ktor `MockEngine`).
 - Write UI tests with the Compose testing APIs. Use screenshot tests for visual
   regressions where they are set up.
+- UI and screenshot tests live in `composeApp/src/desktopTest`
+  (`MainFlowUiTest`, `ScreenshotTest`). They use in-memory data (`SampleData`).
+  Screenshots go to `composeApp/build/screenshots`, and CI uploads them. The
+  experimental test APIs (`runComposeUiTest`, `ImageComposeScene`,
+  `Dispatchers.setMain`) are approved for test code only.
 - **Never** delete, skip (`@Ignore`) or weaken a test to make a build pass.
   Do not change expected values just to match new output without
   understanding why the output changed.
