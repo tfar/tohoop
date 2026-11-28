@@ -7,16 +7,14 @@ kotlin {
         // Compose Multiplatform resources need Android resource processing in this module.
         androidResources { enable = true }
     }
-}
-
-compose.resources {
-    // The app entry modules (androidApp, desktopApp) read strings such as the window title.
-    publicResClass = true
-    packageOfResClass = "io.github.tfar.tohoop.resources"
-}
-
-kotlin {
     sourceSets {
+        commonMain.dependencies {
+            api(projects.core.data)
+            api(projects.feature.onboarding)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.androidx.lifecycle.runtime.compose)
+        }
         // Resource lookup tests run on the desktop JVM, where resources load from the classpath.
         getByName("desktopTest").dependencies {
             implementation(libs.kotlinx.coroutines.test)
@@ -25,4 +23,10 @@ kotlin {
             implementation(compose.desktop.currentOs)
         }
     }
+}
+
+compose.resources {
+    // The app entry modules (androidApp, desktopApp) read strings such as the window title.
+    publicResClass = true
+    packageOfResClass = "io.github.tfar.tohoop.resources"
 }

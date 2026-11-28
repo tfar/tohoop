@@ -2,4 +2,14 @@
 <resources>
     <string name="app_name">Tohoop</string>
     <string name="app_tagline">Gemeinsame Listen für deinen Haushalt</string>
+    <string name="home_connected">Gemeinsamer Ordner: %1$s</string>
+    <string name="action_sync_now">Jetzt synchronisieren</string>
+    <string name="sync_status_never">Noch nicht synchronisiert.</string>
+    <string name="sync_status_ok">Auf dem neuesten Stand.</string>
+    <string name="sync_status_failed">Synchronisierung fehlgeschlagen. Tohoop versucht es später erneut.</string>
+    <string name="sync_status_power_save">Die automatische Synchronisierung ist im Energiesparmodus pausiert. Mit „Jetzt synchronisieren“ synchronisierst du trotzdem.</string>
+    <plurals name="home_lists_count">
+        <item quantity="one">%1$d Liste</item>
+        <item quantity="other">%1$d Listen</item>
+    </plurals>
 </resources>

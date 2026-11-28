@@ -7,6 +7,9 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.runtime)
     implementation(libs.compose.components.resources)
+    implementation(libs.koin.core)
+    // Dispatchers.Main for desktop: ViewModels run their coroutines on it.
+    implementation(libs.kotlinx.coroutines.swing)
 }
 
 compose.desktop {
