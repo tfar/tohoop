@@ -45,3 +45,6 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | History (completions) | history | Verlauf | Verloop | Task editor |
 | Undo | undo | rückgängig | trüchnehmen | |
 | Repeat | repeat | wiederholen | wedderhalen | Task editor; same as "Repeat (recurrence)" |
+| Daily summary | daily summary | tägliche Übersicht | dääglich Översicht | ADR-0013 |
+| Notification | notification | Benachrichtigung | Benarichtigung | |
+| For me / for everyone | for me / for everyone | für mich / für alle | för mi / för all | Personal override and shared setting |
