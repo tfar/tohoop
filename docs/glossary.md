@@ -35,3 +35,9 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Battery saver mode | battery saver mode | Energiesparmodus | Stroomsparmodus | Android name; macOS: Low Power Mode |
 | Sync now | sync now | jetzt synchronisieren | nu synchroniseren | Manual sync |
 | Up to date | up to date | auf dem neuesten Stand | op'n nieesten Stand | Sync status |
+| Item (shopping list entry) | item | Artikel | Artikel | UI word for a task in a shopping list |
+| Open (not done) | open | offen | apen | "3 open" |
+| Sort | sort | sortieren | sorteren | |
+| Manual order | manual order | eigene Reihenfolge | egen Reeg | Sort mode |
+| Without tag | without tag | ohne Schlagwort | ahn Stichwoort | Section title |
+| Top level | top level | oberste Ebene | bövelste Ebene | Move target |

@@ -50,7 +50,10 @@ Module structure: ADR-0001 and ADR-0010.
 ├── core/webdav/              # WebDAV client, Nextcloud Login Flow v2, server URL rules
 ├── core/data/                # SQLite store, credentials, account, sync coordinator, Koin modules
 ├── core/testing/             # test fixtures: in-memory fakes shared by module tests
+├── core/ui/                  # shared UI: Material Symbols icons, list colors, header, countText
 ├── feature/onboarding/       # first-run setup: server, browser login, folder, nickname
+├── feature/lists/            # list tree, favorites, create, edit, move and delete lists
+├── feature/tasks/            # one list: tasks, sub-lists or flat view, tags, sort, task editor
 ├── feature/*/                # more feature modules (planned, ADR-0001)
 └── scripts/                  # developer scripts, for example the Nextcloud integration test
 ```
@@ -321,8 +324,13 @@ The app is fully translated into three languages:
   qualifier, check that the resource system resolves it on every target
   (Android native resources use `values-b+nds/`). Add a test or screenshot
   that proves the language is picked up.
-- Use string templates with placeholders and plurals (`pluralStringResource`).
-  Never join translated pieces in code. Word order differs between languages.
+- Use string templates with placeholders. Never join translated pieces in code.
+  Word order differs between languages.
+- For counts, use `countText(count, one, other)` from `core/ui` with two
+  strings named `<name>_one` and `<name>_other`. Do not use
+  `pluralStringResource` or `<plurals>`: Compose Multiplatform has no plural
+  rules for `nds` and throws at runtime. English, German and Low German share
+  the CLDR rule "one for exactly 1, other otherwise".
 - Format dates, times, numbers and units for the current locale. Never format
   them by hand.
 - German and Low German text is often about 30 % longer than English. Layouts
