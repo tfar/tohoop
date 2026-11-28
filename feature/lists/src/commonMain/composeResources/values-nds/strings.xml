@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
+<resources>
+    <string name="lists_title">Listen</string>
+    <string name="lists_favorites">Favoriten</string>
+    <string name="lists_all">All Listen</string>
+    <string name="lists_empty">Noch keen Listen. Maak dien eerste List.</string>
+    <string name="action_new_list">Nee List</string>
+    <string name="action_new_sub_list">Nee Ünnerlist</string>
+    <string name="action_edit_list">List bearbeiden</string>
+    <string name="action_move_list">List verschuven</string>
+    <string name="action_delete_list">List wegdoon</string>
+    <string name="action_expand">Ünnerlisten vun %1$s wiesen</string>
+    <string name="action_collapse">Ünnerlisten vun %1$s versteken</string>
+    <string name="action_add_favorite">%1$s to de Favoriten dorto doon</string>
+    <string name="action_remove_favorite">%1$s ut de Favoriten rutnehmen</string>
+    <string name="editor_title_new">Nee List</string>
+    <string name="editor_title_edit">List bearbeiden</string>
+    <string name="editor_name">Naam</string>
+    <string name="editor_emoji">Emoji (optschonal)</string>
+    <string name="editor_color">Farv</string>
+    <string name="editor_kind">Oort</string>
+    <string name="kind_plain">Allgemeen</string>
+    <string name="kind_shopping">Inkoop</string>
+    <string name="kind_household">Huushoolt</string>
+    <string name="move_title">%1$s verschuven na</string>
+    <string name="move_top_level">Bövelste Ebene</string>
+    <string name="delete_title">%1$s wegdoon?</string>
+    <string name="sync_never">Noch nich synchroniseert</string>
+    <string name="sync_running">Warrt synchroniseert</string>
+    <string name="sync_up_to_date">Op'n nieesten Stand</string>
+    <string name="sync_failed">Synchroniseren hett nich klappt. Tohoop versöcht dat later noch mal.</string>
+    <string name="sync_power_save">Automaatsch Synchroniseren is in'n Stroomsparmodus anhollen.</string>
+    <string name="open_tasks_one">%1$d apen</string>
+    <string name="open_tasks_other">%1$d apen</string>
+    <string name="delete_text_one">Dormit deist du de List, ehr Ünnerlisten un %1$d Opgaav weg.</string>
+    <string name="delete_text_other">Dormit deist du de List, ehr Ünnerlisten un %1$d Opgaven weg.</string>
+</resources>

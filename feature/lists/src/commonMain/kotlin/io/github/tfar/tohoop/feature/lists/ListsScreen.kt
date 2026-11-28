@@ -1,0 +1,129 @@
+package io.github.tfar.tohoop.feature.lists
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.ScreenHeader
+import io.github.tfar.tohoop.core.ui.resources.ic_add
+import io.github.tfar.tohoop.core.ui.resources.ic_sync
+import io.github.tfar.tohoop.feature.lists.resources.Res
+import io.github.tfar.tohoop.feature.lists.resources.action_new_list
+import io.github.tfar.tohoop.feature.lists.resources.lists_all
+import io.github.tfar.tohoop.feature.lists.resources.lists_empty
+import io.github.tfar.tohoop.feature.lists.resources.lists_favorites
+import io.github.tfar.tohoop.feature.lists.resources.lists_title
+import io.github.tfar.tohoop.feature.lists.resources.sync_failed
+import io.github.tfar.tohoop.feature.lists.resources.sync_never
+import io.github.tfar.tohoop.feature.lists.resources.sync_power_save
+import io.github.tfar.tohoop.feature.lists.resources.sync_running
+import io.github.tfar.tohoop.feature.lists.resources.sync_up_to_date
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
+import io.github.tfar.tohoop.core.ui.resources.action_sync_now as uiSyncNow
+
+/** The list overview. [onOpenList] opens a list; the app decides where (pane or new screen). */
+@Composable
+public fun ListsScreen(
+    viewModel: ListsViewModel,
+    onOpenList: (ListId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    ListsContent(state, viewModel.events, onOpenList, modifier)
+    ListsDialogs(state.dialog, viewModel.events)
+}
+
+@Composable
+private fun ListsContent(
+    state: ListsUiState,
+    events: ListsViewModel.Events,
+    onOpenList: (ListId) -> Unit,
+    modifier: Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            ScreenHeader(
+                title = stringResource(Res.string.lists_title),
+                subtitle = stringResource(state.sync.label()),
+                actions = {
+                    IconAction(
+                        UiRes.drawable.ic_sync,
+                        stringResource(UiRes.string.uiSyncNow),
+                        events::onSync,
+                    )
+                },
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { events.onCreate() },
+                icon = { Icon(painterResource(UiRes.drawable.ic_add), contentDescription = null) },
+                text = { Text(stringResource(Res.string.action_new_list)) },
+            )
+        },
+    ) { padding ->
+        ListsBody(state, events, onOpenList, Modifier.padding(padding))
+    }
+}
+
+@Composable
+private fun ListsBody(
+    state: ListsUiState,
+    events: ListsViewModel.Events,
+    onOpenList: (ListId) -> Unit,
+    modifier: Modifier,
+) {
+    if (state.tree.isEmpty()) {
+        Text(stringResource(Res.string.lists_empty), modifier = modifier.padding(24.dp))
+        return
+    }
+    LazyColumn(modifier = modifier.fillMaxSize()) {
+        if (state.favorites.isNotEmpty()) {
+            item(key = "favorites-header") { SectionHeader(Res.string.lists_favorites) }
+            items(state.favorites, key = { "favorite-" + it.id.value }) { row ->
+                ListRowItem(row, events, onOpenList, showTreeControls = false)
+            }
+            item(key = "all-header") { SectionHeader(Res.string.lists_all) }
+        }
+        items(state.tree, key = {
+            "tree-" + it.id.value
+        }) { row -> ListRowItem(row, events, onOpenList, showTreeControls = true) }
+    }
+}
+
+@Composable
+private fun SectionHeader(text: StringResource) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
+    )
+}
+
+private fun SyncStatus.label(): StringResource =
+    when (this) {
+        SyncStatus.NEVER -> Res.string.sync_never
+        SyncStatus.RUNNING -> Res.string.sync_running
+        SyncStatus.UP_TO_DATE -> Res.string.sync_up_to_date
+        SyncStatus.FAILED -> Res.string.sync_failed
+        SyncStatus.POWER_SAVE -> Res.string.sync_power_save
+    }
