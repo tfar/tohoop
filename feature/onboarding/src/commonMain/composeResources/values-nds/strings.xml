@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
+<resources>
+    <string name="onboarding_title">Tohoop verbinnen</string>
+    <string name="server_label">Adress vun den Nextcloud-Server</string>
+    <string name="server_hint">To'n Bispeel cloud.example.org</string>
+    <string name="action_continue">Wieder</string>
+    <string name="action_cancel">Afbreken</string>
+    <string name="progress">Bitte töven</string>
+    <string name="error_server_empty">Giff de Serveradress in.</string>
+    <string name="error_server_malformed">Dat is keen güllige Serveradress.</string>
+    <string name="error_server_not_https">De Server mutt HTTPS bruken.</string>
+    <string name="error_server_credentials">Schriev keen Brukernaam un keen Passwoort in de Adress.</string>
+    <string name="error_network">De Server is nich to kriegen. Pröv de Adress un dien Verbinnen.</string>
+    <string name="error_server_rejected">De Server hett anners antert as dacht. Pröv, wat dat en Nextcloud-Server is.</string>
+    <string name="error_login_timeout">Dat Anmellen hett to lang duert. Fang noch mal an.</string>
+    <string name="login_title">Meld di in'n Browser an</string>
+    <string name="login_text">Tohoop hett de Anmellsiet vun dien Nextcloud opmaakt. Meld di dor an un verlööv den Togriep. Denn geiht dat hier vun sülvst wieder.</string>
+    <string name="action_open_login_again">Anmellsiet noch mal opmaken</string>
+    <string name="folder_title">Söök den gemeensamen Ordner ut</string>
+    <string name="folder_text">Söök en Ordner ut, den du in Nextcloud mit dien Huushoolt deelst, oder maak en nee'n. Du kannst em ok later in Nextcloud delen.</string>
+    <string name="folder_root">Dien Dateien</string>
+    <string name="folder_up">En Ebene höger</string>
+    <string name="folder_empty">Disse Ordner hett keen Ünnerordners.</string>
+    <string name="folder_open">Ordner %1$s opmaken</string>
+    <string name="action_use_folder">Dissen Ordner bruken</string>
+    <string name="new_folder_label">Naam vun den nee'n Ordner</string>
+    <string name="action_create_folder">Ordner maken</string>
+    <string name="error_folder_unavailable">De Ordner kann nich leest oder maakt warrn.</string>
+    <string name="error_folder_newer">Disse Ordner bruukt en neeger Tohoop-Version. Frisch toeerst de App op.</string>
+    <string name="nickname_title_join">Bi den gemeensamen Ordner mitmaken</string>
+    <string name="nickname_title_create">Nee'n gemeensamen Ordner anleggen</string>
+    <string name="nickname_label">Dien Ökelnaam</string>
+    <string name="nickname_text">De annern in dien Huushoolt seht dissen Naam bi de Opgaven, de du daan hest.</string>
+    <string name="action_finish">Klaar</string>
+    <string name="error_nickname_empty">Giff en Ökelnaam in.</string>
+    <string name="error_setup_failed">De gemeensame Ordner kunn nich inricht warrn. Versöök dat noch mal.</string>
+</resources>

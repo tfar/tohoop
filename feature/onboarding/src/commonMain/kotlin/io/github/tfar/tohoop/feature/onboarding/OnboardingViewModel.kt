@@ -1,0 +1,288 @@
+package io.github.tfar.tohoop.feature.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.tfar.tohoop.core.data.FolderState
+import io.github.tfar.tohoop.core.data.RepositoryConnector
+import io.github.tfar.tohoop.core.data.RepositorySetup
+import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.sync.RemoteResult
+import io.github.tfar.tohoop.core.webdav.LoginResult
+import io.github.tfar.tohoop.core.webdav.LoginSession
+import io.github.tfar.tohoop.core.webdav.NextcloudAccount
+import io.github.tfar.tohoop.core.webdav.NextcloudLogin
+import io.github.tfar.tohoop.core.webdav.ServerUrl
+import io.github.tfar.tohoop.core.webdav.ServerUrlProblem
+import io.github.tfar.tohoop.core.webdav.ServerUrlResult
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/** Opens a web page in the system browser. Platform modules provide it. */
+public fun interface UrlOpener {
+    public fun open(url: String)
+}
+
+/** Errors the onboarding shows. Each one has a localized message. */
+public enum class OnboardingError {
+    SERVER_EMPTY,
+    SERVER_MALFORMED,
+    SERVER_NOT_HTTPS,
+    SERVER_CONTAINS_CREDENTIALS,
+    NETWORK,
+    SERVER_REJECTED,
+    LOGIN_TIMEOUT,
+    FOLDER_UNAVAILABLE,
+    FOLDER_NEWER_FORMAT,
+    NICKNAME_EMPTY,
+    SETUP_FAILED,
+}
+
+/** Immutable UI state of the onboarding (AGENTS.md §4.2). */
+public sealed interface OnboardingUiState {
+    public data class EnterServer(
+        val input: String = "",
+        val error: OnboardingError? = null,
+        val busy: Boolean = false,
+    ) : OnboardingUiState
+
+    public data class WaitingForLogin(
+        val loginUrl: String,
+        val error: OnboardingError? = null,
+    ) : OnboardingUiState
+
+    public data class PickFolder(
+        /** Path relative to the files root. Empty for the root. */
+        val path: String,
+        val folders: List<String>,
+        val newFolderName: String = "",
+        val error: OnboardingError? = null,
+        val busy: Boolean = false,
+    ) : OnboardingUiState
+
+    public data class EnterNickname(
+        val path: String,
+        val createsRepository: Boolean,
+        val nickname: String = "",
+        val error: OnboardingError? = null,
+        val busy: Boolean = false,
+    ) : OnboardingUiState
+}
+
+/**
+ * Connects the app to a shared Nextcloud folder (ADR-0008): server address, browser login,
+ * folder choice, nickname. On success [SessionManager] reports a connected session.
+ * Events are grouped per step: [server], [folder] and [nickname].
+ */
+public class OnboardingViewModel(
+    private val login: NextcloudLogin,
+    private val setup: RepositorySetup,
+    private val connector: RepositoryConnector,
+    private val urlOpener: UrlOpener,
+    private val pollInterval: Duration = 2.seconds,
+    private val loginTimeout: Duration = 20.minutes,
+) : ViewModel() {
+    private val stateFlow = MutableStateFlow<OnboardingUiState>(OnboardingUiState.EnterServer())
+    public val state: StateFlow<OnboardingUiState> = stateFlow.asStateFlow()
+
+    private var account: NextcloudAccount? = null
+
+    public val server: ServerEvents = ServerEvents()
+    public val folder: FolderEvents = FolderEvents()
+    public val nickname: NicknameEvents = NicknameEvents()
+
+    /** Server address and browser login. */
+    public inner class ServerEvents internal constructor() {
+        private var pollJob: Job? = null
+
+        public fun onInputChange(input: String) {
+            stateFlow.update { (it as? OnboardingUiState.EnterServer)?.copy(input = input, error = null) ?: it }
+        }
+
+        public fun onSubmit() {
+            val current = stateFlow.value as? OnboardingUiState.EnterServer ?: return
+            when (val parsed = ServerUrl.parse(current.input)) {
+                is ServerUrlResult.Invalid -> stateFlow.value = current.copy(error = parsed.problem.toError())
+                is ServerUrlResult.Valid -> {
+                    stateFlow.value = current.copy(busy = true, error = null)
+                    viewModelScope.launch {
+                        when (val started = login.start(parsed.url)) {
+                            is LoginResult.Success -> beginPolling(started.value)
+                            is LoginResult.NetworkError ->
+                                stateFlow.value =
+                                    current.copy(error = OnboardingError.NETWORK)
+                            else -> stateFlow.value = current.copy(error = OnboardingError.SERVER_REJECTED)
+                        }
+                    }
+                }
+            }
+        }
+
+        public fun onOpenLoginPageAgain() {
+            (stateFlow.value as? OnboardingUiState.WaitingForLogin)?.let { urlOpener.open(it.loginUrl) }
+        }
+
+        public fun onCancelLogin() {
+            pollJob?.cancel()
+            stateFlow.value = OnboardingUiState.EnterServer()
+        }
+
+        private fun beginPolling(session: LoginSession) {
+            stateFlow.value = OnboardingUiState.WaitingForLogin(session.loginUrl.toString())
+            urlOpener.open(session.loginUrl.toString())
+            pollJob?.cancel()
+            pollJob = viewModelScope.launch { pollUntilDone(session)?.let { stateFlow.value = it } }
+        }
+
+        /** Returns the next state on failure, or null after a successful login. */
+        private suspend fun pollUntilDone(session: LoginSession): OnboardingUiState? {
+            var waited = Duration.ZERO
+            var result: LoginResult<NextcloudAccount> = LoginResult.Pending
+            // Network errors count as "not yet": the phone may switch networks during the login.
+            while (waited < loginTimeout && (result == LoginResult.Pending || result is LoginResult.NetworkError)) {
+                delay(pollInterval)
+                waited += pollInterval
+                result = login.poll(session)
+            }
+            return when (result) {
+                is LoginResult.Success -> {
+                    account = result.value
+                    folder.show("")
+                    null
+                }
+                is LoginResult.Rejected -> OnboardingUiState.EnterServer(error = OnboardingError.SERVER_REJECTED)
+                else -> OnboardingUiState.EnterServer(error = OnboardingError.LOGIN_TIMEOUT)
+            }
+        }
+    }
+
+    /** Folder browsing and choice. */
+    public inner class FolderEvents internal constructor() {
+        public fun onOpen(name: String) {
+            val current = stateFlow.value as? OnboardingUiState.PickFolder ?: return
+            show(join(current.path, name))
+        }
+
+        public fun onUp() {
+            val current = stateFlow.value as? OnboardingUiState.PickFolder ?: return
+            show(current.path.substringBeforeLast('/', ""))
+        }
+
+        public fun onNewNameChange(name: String) {
+            stateFlow.update { (it as? OnboardingUiState.PickFolder)?.copy(newFolderName = name, error = null) ?: it }
+        }
+
+        public fun onCreate() {
+            val current = stateFlow.value as? OnboardingUiState.PickFolder
+            val name = current?.newFolderName?.trim()?.takeIf { it.isNotEmpty() && '/' !in it }
+            val account = account
+            if (current == null || name == null || account == null) return
+            stateFlow.value = current.copy(busy = true)
+            viewModelScope.launch {
+                val path = join(current.path, name)
+                when (setup.createFolder(account, path)) {
+                    is RemoteResult.Ok -> show(path)
+                    else -> stateFlow.value = current.copy(busy = false, error = OnboardingError.FOLDER_UNAVAILABLE)
+                }
+            }
+        }
+
+        public fun onUse() {
+            val current = stateFlow.value as? OnboardingUiState.PickFolder
+            val account = account
+            if (current == null || account == null) return
+            stateFlow.value = current.copy(busy = true, error = null)
+            viewModelScope.launch {
+                stateFlow.value =
+                    when (setup.inspect(account, current.path)) {
+                        FolderState.NotARepository ->
+                            OnboardingUiState.EnterNickname(
+                                current.path,
+                                createsRepository = true,
+                            )
+                        is FolderState.Repository ->
+                            OnboardingUiState.EnterNickname(
+                                current.path,
+                                createsRepository = false,
+                            )
+                        is FolderState.NewerFormat ->
+                            current.copy(
+                                busy = false,
+                                error = OnboardingError.FOLDER_NEWER_FORMAT,
+                            )
+                        is FolderState.Unavailable ->
+                            current.copy(
+                                busy = false,
+                                error = OnboardingError.FOLDER_UNAVAILABLE,
+                            )
+                    }
+            }
+        }
+
+        internal fun show(path: String) {
+            val account = account ?: return
+            val previous = stateFlow.value as? OnboardingUiState.PickFolder
+            stateFlow.value = OnboardingUiState.PickFolder(path, previous?.folders.orEmpty(), busy = true)
+            viewModelScope.launch {
+                stateFlow.value =
+                    when (val result = setup.listFolders(account, path)) {
+                        is RemoteResult.Ok -> OnboardingUiState.PickFolder(path, result.value)
+                        else ->
+                            OnboardingUiState.PickFolder(
+                                path,
+                                emptyList(),
+                                error = OnboardingError.FOLDER_UNAVAILABLE,
+                            )
+                    }
+            }
+        }
+    }
+
+    /** Nickname and the final setup. */
+    public inner class NicknameEvents internal constructor() {
+        public fun onChange(nickname: String) {
+            stateFlow.update { (it as? OnboardingUiState.EnterNickname)?.copy(nickname = nickname, error = null) ?: it }
+        }
+
+        public fun onFinish() {
+            val current = stateFlow.value as? OnboardingUiState.EnterNickname
+            val account = account
+            if (current == null || account == null) return
+            val nickname = current.nickname.trim()
+            if (nickname.isEmpty()) {
+                stateFlow.value = current.copy(error = OnboardingError.NICKNAME_EMPTY)
+            } else {
+                stateFlow.value = current.copy(busy = true, error = null)
+                viewModelScope.launch {
+                    val ready =
+                        !current.createsRepository || setup.createRepository(account, current.path) is RemoteResult.Ok
+                    if (ready) {
+                        connector.connect(account, current.path, nickname)
+                    } else {
+                        stateFlow.value = current.copy(busy = false, error = OnboardingError.SETUP_FAILED)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun join(
+        parent: String,
+        name: String,
+    ) = if (parent.isEmpty()) name else "$parent/$name"
+}
+
+private fun ServerUrlProblem.toError() =
+    when (this) {
+        ServerUrlProblem.EMPTY -> OnboardingError.SERVER_EMPTY
+        ServerUrlProblem.MALFORMED -> OnboardingError.SERVER_MALFORMED
+        ServerUrlProblem.NOT_HTTPS -> OnboardingError.SERVER_NOT_HTTPS
+        ServerUrlProblem.CONTAINS_CREDENTIALS -> OnboardingError.SERVER_CONTAINS_CREDENTIALS
+    }
