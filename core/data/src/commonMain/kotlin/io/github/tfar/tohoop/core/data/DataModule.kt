@@ -1,23 +1,23 @@
 package io.github.tfar.tohoop.core.data
 
+import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.webdav.NextcloudLogin
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import kotlin.uuid.Uuid
 
 /**
  * Shared data bindings. The platform module must provide: `HttpClient`, `SqlDriver`,
- * `CredentialStore`, `AccountStore`, `Compressor`, `PowerState`, `PlatformInfo`, `Clock`
- * and a single-task `CoroutineDispatcher` named [REPLICA_DISPATCHER].
+ * `CredentialStore`, `AccountStore`, `ViewPreferences`, `Compressor`, `PowerState`,
+ * `PlatformInfo`, `Clock` and a single-task `CoroutineDispatcher` named [REPLICA_DISPATCHER].
  */
 public fun dataModule(): Module =
     module {
-        single {
-            io.github.tfar.tohoop.core.data.db
-                .TohoopDatabase(get())
-        }
+        single { TohoopDatabase(get()) }
         single { NextcloudLogin(get()) }
         single { RepositorySetup(get()) }
-        single<RepositoryConnector> { get<SessionManager>() }
+        single<IdGenerator> { IdGenerator { Uuid.random().toString() } }
         single {
             SessionManager(
                 accounts = get(),
@@ -28,13 +28,11 @@ public fun dataModule(): Module =
                 power = get(),
                 platform = get(),
                 clock = get(),
-                replicaDispatcher =
-                    get(
-                        org.koin.core.qualifier
-                            .named(REPLICA_DISPATCHER),
-                    ),
+                replicaDispatcher = get(named(REPLICA_DISPATCHER)),
+                ids = get(),
             )
         }
+        single<RepositoryConnector> { get<SessionManager>() }
     }
 
 /** Koin name of the dispatcher that confines the replica. */

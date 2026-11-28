@@ -46,6 +46,16 @@ public fun androidDataModule(context: Context): Module =
                 Dispatchers.IO,
             )
         }
+        single<ViewPreferences> {
+            DataStoreViewPreferences(
+                PreferenceDataStoreFactory.createWithPath {
+                    app.filesDir
+                        .resolve(VIEW_FILE)
+                        .absolutePath
+                        .toPath()
+                },
+            )
+        }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> {
             val powerManager = app.getSystemService(PowerManager::class.java)
@@ -59,3 +69,4 @@ public fun androidDataModule(context: Context): Module =
 private const val DATABASE_NAME = "tohoop.db"
 private const val ACCOUNT_FILE = "account.preferences_pb"
 private const val CREDENTIALS_FILE = "credentials.preferences_pb"
+private const val VIEW_FILE = "view.preferences_pb"

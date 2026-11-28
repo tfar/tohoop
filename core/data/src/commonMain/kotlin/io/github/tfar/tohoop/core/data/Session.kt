@@ -30,6 +30,8 @@ public sealed interface SessionState {
     public data class Connected(
         val account: AccountSettings,
         val coordinator: SyncCoordinator,
+        /** Typed changes. Feature code uses them instead of raw operations. */
+        val commands: RepositoryCommands,
     ) : SessionState
 
     /** Account settings exist, but the app password is missing from the credential store. */
@@ -61,6 +63,7 @@ public class SessionManager internal constructor(
     private val platform: PlatformInfo,
     private val clock: Clock,
     private val replicaDispatcher: CoroutineDispatcher,
+    private val ids: IdGenerator,
 ) : RepositoryConnector {
     private val mutex = Mutex()
     private val stateFlow = MutableStateFlow<SessionState>(SessionState.Loading)
@@ -77,7 +80,7 @@ public class SessionManager internal constructor(
                 when {
                     account == null -> SessionState.NotConnected
                     secret == null -> SessionState.CredentialsMissing(account)
-                    else -> SessionState.Connected(account, coordinator(account, secret))
+                    else -> connected(account, coordinator(account, secret))
                 }
             stateFlow.value = state
             state
@@ -104,9 +107,15 @@ public class SessionManager internal constructor(
             credentials.save(settings.credentialKey, account.credentials.password)
             accounts.save(settings)
             val coordinator = coordinator(settings, account.credentials.password)
-            MemberCommands(coordinator).register(settings.userId, settings.deviceId, nickname, platform.name)
-            stateFlow.value = SessionState.Connected(settings, coordinator)
+            val session = connected(settings, coordinator)
+            session.commands.members.register(settings.userId, settings.deviceId, nickname, platform.name)
+            stateFlow.value = session
         }
+
+    private fun connected(
+        settings: AccountSettings,
+        coordinator: SyncCoordinator,
+    ) = SessionState.Connected(settings, coordinator, RepositoryCommands(coordinator, ids))
 
     private suspend fun coordinator(
         settings: AccountSettings,
