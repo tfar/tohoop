@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backup rules. Secrets are excluded: the app password is encrypted with an Android
+  Keystore key, and Keystore keys never leave the device. A restored ciphertext could not be
+  decrypted, so after a restore the user logs in again (AGENTS.md §7.4).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="credentials.preferences_pb" />
+        <exclude domain="sharedpref" path="tohoop_credentials_keyset_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="credentials.preferences_pb" />
+        <exclude domain="sharedpref" path="tohoop_credentials_keyset_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>

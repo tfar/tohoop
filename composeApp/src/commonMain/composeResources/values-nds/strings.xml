@@ -3,4 +3,14 @@
 <resources>
     <string name="app_name">Tohoop</string>
     <string name="app_tagline">Gemeensame Listen för dien Huushoolt</string>
+    <string name="home_connected">Gemeensam Ordner: %1$s</string>
+    <string name="action_sync_now">Nu synchroniseren</string>
+    <string name="sync_status_never">Noch nich synchroniseert.</string>
+    <string name="sync_status_ok">Op'n nieesten Stand.</string>
+    <string name="sync_status_failed">Synchroniseren hett nich klappt. Tohoop versöcht dat later noch mal.</string>
+    <string name="sync_status_power_save">Dat automaatsche Synchroniseren is in'n Stroomsparmodus anhollen. Mit „Nu synchroniseren“ geiht dat liekers.</string>
+    <plurals name="home_lists_count">
+        <item quantity="one">%1$d List</item>
+        <item quantity="other">%1$d Listen</item>
+    </plurals>
 </resources>

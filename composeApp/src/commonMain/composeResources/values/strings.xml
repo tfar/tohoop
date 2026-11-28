@@ -2,4 +2,14 @@
 <resources>
     <string name="app_name">Tohoop</string>
     <string name="app_tagline">Shared lists for your household</string>
+    <string name="home_connected">Shared folder: %1$s</string>
+    <string name="action_sync_now">Sync now</string>
+    <string name="sync_status_never">Not synced yet.</string>
+    <string name="sync_status_ok">Up to date.</string>
+    <string name="sync_status_failed">Sync failed. Tohoop tries again later.</string>
+    <string name="sync_status_power_save">Automatic sync is paused in battery saver mode. Use Sync now to sync anyway.</string>
+    <plurals name="home_lists_count">
+        <item quantity="one">%1$d list</item>
+        <item quantity="other">%1$d lists</item>
+    </plurals>
 </resources>

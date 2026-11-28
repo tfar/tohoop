@@ -4,43 +4,72 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.dataModule
+import io.github.tfar.tohoop.feature.onboarding.OnboardingScreen
+import io.github.tfar.tohoop.feature.onboarding.onboardingModule
+import io.github.tfar.tohoop.home.HomeScreen
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
 import io.github.tfar.tohoop.resources.app_tagline
 import io.github.tfar.tohoop.ui.theme.TohoopTheme
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.core.module.Module
 
-/** Root composable of the app. Both app entry modules show it. */
+/** Koin modules shared by all platforms. Entry points add their platform modules. */
+public fun sharedModules(): List<Module> = listOf(dataModule(), onboardingModule())
+
+/** Root composable of the app. Both app entry modules show it. Koin must be started. */
 @Composable
 public fun App() {
     TohoopTheme {
-        Scaffold { innerPadding ->
-            Column(
-                modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(Res.string.app_name),
-                    style = MaterialTheme.typography.displaySmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(Res.string.app_tagline),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        val sessions = koinInject<SessionManager>()
+        val state by sessions.state.collectAsStateWithLifecycle()
+        LaunchedEffect(sessions) { sessions.open() }
+        when (val s = state) {
+            SessionState.Loading -> LoadingScreen()
+            // A missing app password needs a new login (for example after a restore from backup).
+            SessionState.NotConnected, is SessionState.CredentialsMissing -> OnboardingScreen()
+            is SessionState.Connected -> HomeScreen(s)
+        }
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    Scaffold { innerPadding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(Res.string.app_name),
+                style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(Res.string.app_tagline),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            CircularProgressIndicator()
         }
     }
 }
