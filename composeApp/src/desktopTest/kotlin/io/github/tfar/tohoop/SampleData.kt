@@ -1,0 +1,70 @@
+package io.github.tfar.tohoop
+
+import io.github.tfar.tohoop.core.data.ListDraft
+import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.TagDraft
+import io.github.tfar.tohoop.core.data.TaskDraft
+import io.github.tfar.tohoop.core.data.ViewPreferences
+import io.github.tfar.tohoop.core.data.inMemorySession
+import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.Recurrence
+import io.github.tfar.tohoop.core.model.TagKind
+import io.github.tfar.tohoop.core.testing.FakeClock
+import io.github.tfar.tohoop.core.testing.FakeRemoteStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
+/** A repository with lists, a shopping list and household tasks, for screenshot and UI tests. */
+internal class SampleData(
+    dispatcher: CoroutineDispatcher,
+) {
+    val clock = FakeClock(Instant.parse("2026-11-28T10:00:00Z"))
+    private var nextId = 0
+    val session: SessionState.Connected =
+        inMemorySession(FakeRemoteStore.withRepository(), clock, dispatcher, { "id${++nextId}" })
+    val preferences = MemoryViewPreferences()
+    var household: ListId = ListId("")
+        private set
+    var shopping: ListId = ListId("")
+        private set
+
+    suspend fun fill() {
+        val c = session.commands
+        c.members.register(session.account.userId, session.account.deviceId, "Anna", "Test")
+        household = c.lists.create(ListDraft("Haushalt", "🏠", ColorToken("teal"), ListKind.HOUSEHOLD))
+        val kitchen = c.lists.create(ListDraft("Küche", "🍳", ColorToken("orange"), ListKind.HOUSEHOLD), household)
+        c.lists.create(ListDraft("Bad", "🛁", ColorToken("blue"), ListKind.HOUSEHOLD), household)
+        shopping = c.lists.create(ListDraft("Einkauf", "🛒", ColorToken("green"), ListKind.SHOPPING))
+        c.lists.setFavorite(session.account.userId, shopping, true)
+
+        val sink = c.tasks.create(household, TaskDraft("Spüle putzen"))
+        val floor = c.tasks.create(household, TaskDraft("Boden wischen"))
+        c.tasks.create(kitchen, TaskDraft("Kühlschrank abtauen"))
+        c.completions.setRecurrence(sink, Recurrence.Floating(2))
+        c.completions.setRecurrence(floor, Recurrence.Floating(7))
+        c.completions.complete(sink, clock.now - 4.days)
+        c.completions.complete(floor, clock.now - 1.days)
+
+        val bakery = c.tags.create(TagDraft("Bäckerei", TagKind.SHOP))
+        val bread = c.tasks.create(shopping, TaskDraft("Brot"))
+        c.tasks.create(shopping, TaskDraft("Salz"))
+        val milk = c.tasks.create(shopping, TaskDraft("Milch", quantity = "2 l"))
+        c.tasks.setTagged(bread, bakery, true)
+        c.tasks.setDone(milk, true)
+    }
+}
+
+internal class MemoryViewPreferences : ViewPreferences {
+    override val flatOverrides = MutableStateFlow<Map<ListId, Boolean>>(emptyMap())
+
+    override suspend fun setFlatOverride(
+        list: ListId,
+        flat: Boolean?,
+    ) {
+        flatOverrides.value = if (flat == null) flatOverrides.value - list else flatOverrides.value + (list to flat)
+    }
+}

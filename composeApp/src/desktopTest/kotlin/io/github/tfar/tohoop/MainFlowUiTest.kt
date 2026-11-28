@@ -1,0 +1,100 @@
+package io.github.tfar.tohoop
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.tfar.tohoop.core.data.ListDraft
+import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.feature.lists.ListsScreen
+import io.github.tfar.tohoop.feature.lists.ListsViewModel
+import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
+import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
+import io.github.tfar.tohoop.ui.theme.TohoopTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
+import java.util.Locale
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+/**
+ * Main interactions with real screens and in-memory data. Experimental APIs, approved for test
+ * code only on 2026-11-28: runComposeUiTest (ExperimentalTestApi) and Dispatchers.setMain.
+ */
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+class MainFlowUiTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private lateinit var originalLocale: Locale
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.ENGLISH)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Locale.setDefault(originalLocale)
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun createAList() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            setContent { TohoopTheme { ListsScreen(ListsViewModel(data.session), onOpenList = {}) } }
+            onNodeWithText("New list", useUnmergedTree = true).performClick()
+            onNodeWithText("Name").performTextInput("Garten")
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Garten").assertIsDisplayed()
+        }
+
+    @Test
+    fun addAndCheckOffAShoppingItem() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            // runBlocking is fine in tests; it only sets up in-memory data.
+            val list =
+                runBlocking {
+                    data.session.commands.lists
+                        .create(ListDraft("Einkauf", kind = ListKind.SHOPPING))
+                }
+            val viewModel = detail(data, list)
+            setContent { TohoopTheme { ListDetailScreen(viewModel, onBack = {}, onOpenList = {}) } }
+            onNodeWithText("Add an item").performTextInput("Brot")
+            onNodeWithContentDescription("Add").performClick()
+            onNodeWithContentDescription("Mark Brot as done").performClick()
+            onNodeWithText("Done").assertIsDisplayed()
+            onNodeWithContentDescription("Mark Brot as not done").assertIsDisplayed()
+        }
+
+    @Test
+    fun completeARepeatingTask() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            runBlocking { data.fill() }
+            setContent { TohoopTheme { ListDetailScreen(detail(data, data.household), onBack = {}, onOpenList = {}) } }
+            onNodeWithText("2 days overdue").assertIsDisplayed()
+            onNodeWithContentDescription("Mark Spüle putzen as done").performClick()
+            onNodeWithText("Due in 2 days").assertIsDisplayed()
+            onNodeWithText("Last done today by Anna").assertIsDisplayed()
+        }
+
+    private fun detail(
+        data: SampleData,
+        list: io.github.tfar.tohoop.core.model.ListId,
+    ) = ListDetailViewModel(data.session, list, data.preferences, data.clock, {
+        TimeZone.of("Europe/Berlin")
+    }, flowOf(data.clock.now))
+}
