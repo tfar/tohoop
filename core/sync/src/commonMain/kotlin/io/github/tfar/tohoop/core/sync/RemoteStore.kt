@@ -50,7 +50,7 @@ public object RepositoryLayout {
     public const val OPS: String = "ops"
 
     private const val SEQUENCE_DIGITS = 10
-    private const val SEGMENT_SUFFIX = ".jsonl"
+    private const val SEGMENT_SUFFIX = ".jsonl.zst"
 
     public fun deviceFolder(device: DeviceId): String = "$OPS/${device.value}"
 

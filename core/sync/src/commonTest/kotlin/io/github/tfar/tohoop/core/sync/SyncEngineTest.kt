@@ -1,6 +1,8 @@
 package io.github.tfar.tohoop.core.sync
 
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.testing.FakeClock
+import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -29,11 +31,11 @@ class SyncEngineTest {
     fun changesTravelBetweenDevices() =
         runTest {
             alice.nameList("l1", "Einkauf")
-            val aliceEngine = SyncEngine(remote)
+            val aliceEngine = SyncEngine(remote, Compressor.None)
             assertEquals(1, aliceEngine.syncOk(alice).uploadedOps)
-            assertEquals(setOf("tohoop.json", "ops/dev_a/0000000001.jsonl"), remote.paths())
+            assertEquals(setOf("tohoop.json", "ops/dev_a/0000000001.jsonl.zst"), remote.paths())
 
-            val report = SyncEngine(remote).syncOk(bob)
+            val report = SyncEngine(remote, Compressor.None).syncOk(bob)
             assertEquals(1, report.appliedOps)
             assertEquals(
                 "Einkauf",
@@ -49,7 +51,7 @@ class SyncEngineTest {
     @Test
     fun eachSyncWritesOneNewSegment() =
         runTest {
-            val engine = SyncEngine(remote)
+            val engine = SyncEngine(remote, Compressor.None)
             alice.nameList("l1", "A")
             alice.nameList("l2", "B")
             engine.syncOk(alice)
@@ -66,7 +68,7 @@ class SyncEngineTest {
     @Test
     fun unchangedFolderTagSkipsReading() =
         runTest {
-            val engine = SyncEngine(remote)
+            val engine = SyncEngine(remote, Compressor.None)
             engine.syncOk(bob)
             val before = remote.requestCount
             val report = engine.syncOk(bob)
@@ -78,7 +80,7 @@ class SyncEngineTest {
     fun gapStopsReadingThatDevice() =
         runTest {
             alice.nameList("l1", "first")
-            val aliceEngine = SyncEngine(remote)
+            val aliceEngine = SyncEngine(remote, Compressor.None)
             aliceEngine.syncOk(alice)
             alice.nameList("l2", "second")
             aliceEngine.syncOk(alice)
@@ -88,7 +90,7 @@ class SyncEngineTest {
             val content = checkNotNull(remote.content(second))
             remote.delete(second) // for example an upload that is still in progress
 
-            val bobEngine = SyncEngine(remote)
+            val bobEngine = SyncEngine(remote, Compressor.None)
             val report = bobEngine.syncOk(bob)
             assertEquals(mapOf(device("dev_a") to StallReason.MISSING_SEGMENT), report.stalledDevices)
             assertEquals(
@@ -115,7 +117,7 @@ class SyncEngineTest {
         runTest {
             val path = RepositoryLayout.segmentPath(device("dev_a"), 1)
             remote.put(path, "{\"hlc\":".encodeToByteArray()) // partial upload
-            val engine = SyncEngine(remote)
+            val engine = SyncEngine(remote, Compressor.None)
             assertEquals(StallReason.INVALID_SEGMENT, engine.syncOk(bob).stalledDevices[device("dev_a")])
 
             alice.nameList("l1", "fixed")
@@ -128,7 +130,7 @@ class SyncEngineTest {
         runTest {
             alice.nameList("l1", "spoofed")
             remote.put(RepositoryLayout.segmentPath(device("dev_x"), 1), OpCodec.encode(alice.pendingOps))
-            val report = SyncEngine(remote).syncOk(bob)
+            val report = SyncEngine(remote, Compressor.None).syncOk(bob)
             assertEquals(StallReason.FOREIGN_OPERATION, report.stalledDevices[device("dev_x")])
             assertTrue(
                 bob.state
@@ -142,13 +144,16 @@ class SyncEngineTest {
     fun oversizedSegmentIsRejected() =
         runTest {
             remote.put(RepositoryLayout.segmentPath(device("dev_a"), 1), ByteArray(SyncEngine.MAX_SEGMENT_BYTES + 1))
-            assertEquals(StallReason.SEGMENT_TOO_LARGE, SyncEngine(remote).syncOk(bob).stalledDevices[device("dev_a")])
+            assertEquals(
+                StallReason.SEGMENT_TOO_LARGE,
+                SyncEngine(remote, Compressor.None).syncOk(bob).stalledDevices[device("dev_a")],
+            )
         }
 
     @Test
     fun lostUploadResponseDoesNotDuplicateOrSkip() =
         runTest {
-            val engine = SyncEngine(remote)
+            val engine = SyncEngine(remote, Compressor.None)
             alice.nameList("l1", "A")
             remote.loseNextCreateResponse = true
             assertIs<SyncResult.Failure>(engine.sync(alice))
@@ -165,7 +170,7 @@ class SyncEngineTest {
         runTest {
             remote.put(RepositoryLayout.segmentPath(device("dev_a"), 1), "other content\n".encodeToByteArray())
             alice.nameList("l1", "A")
-            SyncEngine(remote).syncOk(alice)
+            SyncEngine(remote, Compressor.None).syncOk(alice)
             assertTrue(RepositoryLayout.segmentPath(device("dev_a"), 2) in remote.paths())
             assertEquals(3L, alice.nextSequence)
         }
@@ -175,7 +180,7 @@ class SyncEngineTest {
         runTest {
             alice.nameList("l1", "A")
             remote.unavailable += ""
-            val result = SyncEngine(remote).sync(alice)
+            val result = SyncEngine(remote, Compressor.None).sync(alice)
             assertIs<SyncResult.Failure>(result)
             assertIs<SyncFailure.RemoteUnavailable>(result.failure)
             assertEquals(1, alice.pendingOps.size)
@@ -184,7 +189,7 @@ class SyncEngineTest {
     @Test
     fun folderWithoutMarkerIsNotARepository() =
         runTest {
-            val result = SyncEngine(FakeRemoteStore()).sync(alice)
+            val result = SyncEngine(FakeRemoteStore(), Compressor.None).sync(alice)
             assertEquals(SyncResult.Failure(SyncFailure.NotARepository), result)
         }
 
@@ -199,14 +204,22 @@ class SyncEngineTest {
                     )
                 }
             alice.nameList("l1", "A")
-            assertEquals(SyncResult.Failure(SyncFailure.UnsupportedFormat("2.0")), SyncEngine(newer).sync(alice))
+            assertEquals(
+                SyncResult.Failure(SyncFailure.UnsupportedFormat("2.0")),
+                SyncEngine(newer, Compressor.None).sync(alice),
+            )
             assertEquals(setOf(RepositoryLayout.MARKER), newer.paths())
         }
 
     @Test
     fun segmentNamesParseStrictly() {
-        assertEquals(42L, RepositoryLayout.parseSegmentName("0000000042.jsonl"))
-        listOf("42.jsonl", "0000000042.json", "000000004x.jsonl", "0000000000.jsonl", "0000000042.jsonl.tmp")
-            .forEach { assertEquals(null, RepositoryLayout.parseSegmentName(it), it) }
+        assertEquals(42L, RepositoryLayout.parseSegmentName("0000000042.jsonl.zst"))
+        listOf(
+            "42.jsonl.zst",
+            "0000000042.jsonl",
+            "000000004x.jsonl.zst",
+            "0000000000.jsonl.zst",
+            "0000000042.jsonl.zst.part",
+        ).forEach { assertEquals(null, RepositoryLayout.parseSegmentName(it), it) }
     }
 }

@@ -41,6 +41,12 @@ public object OpCodec {
             for (op in ops) append(json.encodeToString(OpDto.serializer(), op.toDto())).append('\n')
         }.encodeToByteArray()
 
+    /** Encodes one operation as a JSON line without the newline. Local stores use it. */
+    public fun encodeLine(op: Op): String = json.encodeToString(OpDto.serializer(), op.toDto())
+
+    /** Decodes one line from [encodeLine]. Returns null if the line is not a known, valid operation. */
+    public fun decodeLine(line: String): Op? = (parseLine(line) as? LineResult.Ok)?.op
+
     public fun decode(bytes: ByteArray): SegmentDecodeResult {
         val text =
             try {
@@ -59,7 +65,7 @@ public object OpCodec {
     }
 
     private fun decodeLines(lines: List<String>): SegmentDecodeResult {
-        val results = lines.map(::decodeLine)
+        val results = lines.map(::parseLine)
         val firstProblem = results.withIndex().firstOrNull { it.value !is LineResult.Ok }
         return when (val problem = firstProblem?.value) {
             null -> SegmentDecodeResult.Valid(results.filterIsInstance<LineResult.Ok>().map { it.op })
@@ -83,19 +89,13 @@ public object OpCodec {
         ) : LineResult
     }
 
-    private fun decodeLine(line: String): LineResult =
+    private fun parseLine(line: String): LineResult =
         try {
             json.decodeFromString(OpDto.serializer(), line).toOp()
         } catch (e: IllegalArgumentException) {
             // includes SerializationException
             LineResult.Bad(e.message ?: "Invalid operation")
         }
-
-    private fun DtoReader.entity(): EntityRef {
-        val typeName = required(dto.type, "type")
-        val type = EntityType.fromWireName(typeName) ?: throw UnknownName(typeName)
-        return EntityRef(type, required(dto.id, "id"))
-    }
 
     private fun OpDto.toOp(): LineResult =
         try {
@@ -132,7 +132,7 @@ public object OpCodec {
                             hlc,
                             author,
                             TaskId(reader.required(task, "task")),
-                            parseInstant(reader.required(at, "at")),
+                            reader.instant(reader.required(at, "at")),
                         )
 
                     OP_REVOKE -> Op.Revoke(hlc, author, CompletionId(reader.required(completion, "completion")))
@@ -142,23 +142,6 @@ public object OpCodec {
             LineResult.Ok(parsed)
         } catch (e: UnknownName) {
             LineResult.Unknown(e.name)
-        }
-
-    private fun DtoReader.fields(): JsonObject =
-        required(dto.fields, "fields").also {
-            require(it.isNotEmpty() && Fields.DELETED !in it) { "Invalid fields" }
-        }
-
-    private fun DtoReader.observed(): Set<Hlc> =
-        required(dto.observed, "observed")
-            .map { requireNotNull(Hlc.parse(it)) { "Invalid observed hlc '$it'" } }
-            .toSet()
-
-    private fun parseInstant(text: String): Instant =
-        try {
-            Instant.parse(text)
-        } catch (e: IllegalArgumentException) {
-            throw IllegalArgumentException("Invalid time '$text'", e)
         }
 
     private fun Op.toDto(): OpDto =
@@ -198,6 +181,7 @@ public object OpCodec {
             is Op.Revoke -> OpDto(hlc.encode(), OP_REVOKE, author.value, completion = completion.value)
         }
 
+    /** Reads required values of a [OpDto]. Missing or malformed values throw [IllegalArgumentException]. */
     private class DtoReader(
         val dto: OpDto,
     ) {
@@ -205,6 +189,29 @@ public object OpCodec {
             value: T?,
             name: String,
         ): T = requireNotNull(value) { "Missing '$name'" }
+
+        fun entity(): EntityRef {
+            val typeName = required(dto.type, "type")
+            val type = EntityType.fromWireName(typeName) ?: throw UnknownName(typeName)
+            return EntityRef(type, required(dto.id, "id"))
+        }
+
+        fun fields(): JsonObject =
+            required(dto.fields, "fields").also {
+                require(it.isNotEmpty() && Fields.DELETED !in it) { "Invalid fields" }
+            }
+
+        fun observed(): Set<Hlc> =
+            required(dto.observed, "observed")
+                .map { requireNotNull(Hlc.parse(it)) { "Invalid observed hlc '$it'" } }
+                .toSet()
+
+        fun instant(text: String): Instant =
+            try {
+                Instant.parse(text)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalArgumentException("Invalid time '$text'", e)
+            }
     }
 
     private class UnknownName(

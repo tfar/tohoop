@@ -2,6 +2,8 @@ package io.github.tfar.tohoop.core.sync
 
 import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.testing.FakeClock
+import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
@@ -67,13 +69,16 @@ class ConvergenceTest {
             val replicas = listOf("dev_a", "dev_b", "dev_c").map { Replica(device(it), user("u_$it"), clock) }
             // Devices exchange operations now and then, so later operations build on others.
             val all = mutableListOf<Op>()
+            var exchanges = 0L
             repeat(OPS_PER_SEED) {
                 val replica = replicas.random(random)
                 randomChange(replica, random)
                 clock.advance(random.nextInt(0, 3).milliseconds)
                 if (random.nextInt(5) == 0) {
                     val target = replicas.random(random)
-                    replicas.flatMap { it.pendingOps }.forEach { target.applyRemote(it) }
+                    // Hand over operations directly, as if read from a segment of a helper device.
+                    exchanges++
+                    target.applyRemoteSegment(device("dev_exchange"), exchanges, replicas.flatMap { it.pendingOps })
                 }
             }
             replicas.forEach { all += it.pendingOps }
@@ -97,7 +102,7 @@ class ConvergenceTest {
                 val devices =
                     listOf("dev_a", "dev_b", "dev_c").map {
                         Replica(device(it), user("u_$it"), clock) to
-                            SyncEngine(remote)
+                            SyncEngine(remote, Compressor.None)
                     }
                 repeat(OPS_PER_SEED) {
                     val (replica, engine) = devices.random(random)

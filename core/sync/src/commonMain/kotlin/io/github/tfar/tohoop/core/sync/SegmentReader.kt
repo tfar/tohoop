@@ -8,6 +8,7 @@ import io.github.tfar.tohoop.core.model.DeviceId
  */
 internal class SegmentReader(
     private val remote: RemoteStore,
+    private val compressor: Compressor,
 ) {
     class Download(
         val applied: Int,
@@ -101,8 +102,7 @@ internal class SegmentReader(
         while (stop == null && next in sequences) {
             when (val segment = readSegment(device, next)) {
                 is SegmentRead.Ok -> {
-                    segment.ops.forEach(replica::applyRemote)
-                    replica.advanceCursor(device, next)
+                    replica.applyRemoteSegment(device, next, segment.ops)
                     applied += segment.ops.size
                     next++
                 }
@@ -144,12 +144,22 @@ internal class SegmentReader(
         bytes: ByteArray,
         device: DeviceId,
     ): SegmentRead {
-        if (bytes.size > SyncEngine.MAX_SEGMENT_BYTES) return SegmentRead.Rejected(StallReason.SEGMENT_TOO_LARGE)
-        return when (val decoded = OpCodec.decode(bytes)) {
-            is SegmentDecodeResult.Valid if decoded.ops.all { it.hlc.node == device } -> SegmentRead.Ok(decoded.ops)
-            is SegmentDecodeResult.Valid -> SegmentRead.Rejected(StallReason.FOREIGN_OPERATION)
-            is SegmentDecodeResult.Invalid -> SegmentRead.Rejected(StallReason.INVALID_SEGMENT)
-            is SegmentDecodeResult.Unsupported -> SegmentRead.Rejected(StallReason.UNSUPPORTED_OPERATION)
+        val limit = SyncEngine.MAX_SEGMENT_BYTES
+        val decoded = bytes.takeIf { it.size <= limit }?.let { compressor.decompress(it, limit) }?.let(OpCodec::decode)
+        return when {
+            bytes.size > limit -> SegmentRead.Rejected(StallReason.SEGMENT_TOO_LARGE)
+
+            // Damaged compression, or the content would exceed the limit.
+            decoded == null -> SegmentRead.Rejected(StallReason.INVALID_SEGMENT)
+
+            decoded is SegmentDecodeResult.Valid && decoded.ops.all { it.hlc.node == device } ->
+                SegmentRead.Ok(decoded.ops)
+
+            decoded is SegmentDecodeResult.Valid -> SegmentRead.Rejected(StallReason.FOREIGN_OPERATION)
+
+            decoded is SegmentDecodeResult.Invalid -> SegmentRead.Rejected(StallReason.INVALID_SEGMENT)
+
+            else -> SegmentRead.Rejected(StallReason.UNSUPPORTED_OPERATION)
         }
     }
 }

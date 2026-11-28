@@ -10,6 +10,7 @@ kotlin {
             api(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
+            implementation(projects.core.testing)
             implementation(libs.kotlinx.coroutines.test)
         }
     }

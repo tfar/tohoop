@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.core.sync
 
+import io.github.tfar.tohoop.core.testing.FakeClock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
