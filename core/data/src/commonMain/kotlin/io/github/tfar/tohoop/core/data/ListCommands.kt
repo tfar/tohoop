@@ -47,7 +47,13 @@ public class ListCommands internal constructor(
                     .materialize()
                     .lists.values
                     .filter { it.parentId == parent }
-            val defaultSort = if (draft.kind == ListKind.SHOPPING) SortMode.TAG else SortMode.MANUAL
+            val defaultSort =
+                when (draft.kind) {
+                    ListKind.SHOPPING -> SortMode.TAG
+                    // ADR-0011 rule 4: household lists show the most overdue task first.
+                    ListKind.HOUSEHOLD -> SortMode.MOST_OVERDUE
+                    ListKind.PLAIN -> SortMode.MANUAL
+                }
             setFields(
                 ref(id),
                 draft.fields() +

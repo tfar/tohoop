@@ -19,7 +19,7 @@ public data class TaskDraft(
     val quantity: String? = null,
 )
 
-/** Typed changes to tasks (design §4). Recurrence follows in M4. */
+/** Typed changes to tasks (design §4). Recurrence and completions: [CompletionCommands]. */
 public class TaskCommands internal constructor(
     private val coordinator: SyncCoordinator,
     private val ids: IdGenerator,
@@ -139,4 +139,5 @@ public class RepositoryCommands internal constructor(
     public val tasks: TaskCommands = TaskCommands(coordinator, ids)
     public val tags: TagCommands = TagCommands(coordinator, ids)
     public val members: MemberCommands = MemberCommands(coordinator)
+    public val completions: CompletionCommands = CompletionCommands(coordinator)
 }
