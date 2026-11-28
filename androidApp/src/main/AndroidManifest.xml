@@ -6,6 +6,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Daily summary of due household tasks (ADR-0013). Asked at runtime, in context. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Scan the QR code when linking a device (ADR-0015). Asked at runtime, in context. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Devices without a camera can still install the app and type the code. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
 
     <application
         android:name=".TohoopApplication"
