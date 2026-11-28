@@ -76,7 +76,7 @@ class SessionManagerTest {
         runTest {
             val first = manager()
             assertEquals(SessionState.NotConnected, first.open())
-            first.connect(account, "Familie", "Anna")
+            first.connect(account, "Familie", JoinAs.NewPerson("Anna"))
             val connected = assertIs<SessionState.Connected>(first.state.value)
             assertEquals("app-password", credentials.secrets[connected.account.credentialKey])
             assertEquals("Familie", connected.account.repositoryPath)
@@ -95,7 +95,7 @@ class SessionManagerTest {
     @Test
     fun missingAppPasswordAsksForANewLogin() =
         runTest {
-            manager().connect(account, "Familie", "Anna")
+            manager().connect(account, "Familie", JoinAs.NewPerson("Anna"))
             credentials.secrets.clear()
             assertIs<SessionState.CredentialsMissing>(manager().open())
         }
@@ -103,11 +103,17 @@ class SessionManagerTest {
     @Test
     fun appPasswordIsStoredOnlyInTheCredentialStore() =
         runTest {
-            manager().connect(account, "Familie", "Anna")
+            manager().connect(account, "Familie", JoinAs.NewPerson("Anna"))
             val settings = checkNotNull(accounts.account.value)
             assertEquals(false, "app-password" in settings.toString())
             val storedLines = database.replicaQueries.selectPending().executeAsList()
             assertEquals(2, storedLines.size) // user and device registration
             assertEquals(false, storedLines.any { "app-password" in it })
+        }
+
+    @Test
+    fun findPersonReportsAnUnreachableServer() =
+        runTest {
+            assertIs<PersonLookup.Unavailable>(manager().findPerson(account, "Familie", "K7P2QX"))
         }
 }

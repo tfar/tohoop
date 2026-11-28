@@ -133,4 +133,10 @@ public object Fields {
     public fun notifyOverride(list: String): String = NOTIFY_OVERRIDE_PREFIX + list
 
     public const val NOTIFY_OVERRIDE_PREFIX: String = "notify."
+
+    /** User: active link code (ADR-0015). Empty or null when none. */
+    public const val LINK_CODE: String = "linkCode"
+
+    /** User: link code expiry, ISO instant (ADR-0015). */
+    public const val LINK_CODE_EXPIRES: String = "linkCodeExpires"
 }

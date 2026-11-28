@@ -6,6 +6,8 @@ import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.Compressor
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.SyncEngine
+import io.github.tfar.tohoop.core.sync.SyncResult
+import io.github.tfar.tohoop.core.sync.materialize
 import io.github.tfar.tohoop.core.webdav.DavCredentials
 import io.github.tfar.tohoop.core.webdav.NextcloudAccount
 import io.ktor.http.Url
@@ -40,13 +42,51 @@ public sealed interface SessionState {
     ) : SessionState
 }
 
+/** How this install joins a repository (ADR-0015). */
+public sealed interface JoinAs {
+    /** A new person with this nickname. */
+    public data class NewPerson(
+        val nickname: String,
+    ) : JoinAs
+
+    /** An existing person, found by link code ([RepositoryConnector.findPerson]). */
+    public data class ExistingPerson(
+        val user: UserId,
+    ) : JoinAs
+}
+
+/** Result of looking up a link code in a repository. */
+public sealed interface PersonLookup {
+    public data class Found(
+        val user: UserId,
+        val nickname: String,
+    ) : PersonLookup
+
+    /** No person has this code. The other device may not have synced yet. */
+    public data object NotFound : PersonLookup
+
+    public data object Expired : PersonLookup
+
+    public data class Unavailable(
+        val message: String,
+    ) : PersonLookup
+}
+
 /** Connects this install to a repository. [SessionManager] implements it; tests use a fake. */
-public fun interface RepositoryConnector {
+public interface RepositoryConnector {
     public suspend fun connect(
         account: NextcloudAccount,
         path: String,
-        nickname: String,
+        joinAs: JoinAs,
     )
+
+    /** Finds the person with link [code] (and [expectedUser], from a QR code) in the repository at [path]. */
+    public suspend fun findPerson(
+        account: NextcloudAccount,
+        path: String,
+        code: String,
+        expectedUser: UserId? = null,
+    ): PersonLookup
 }
 
 /**
@@ -93,24 +133,62 @@ public class SessionManager internal constructor(
     override suspend fun connect(
         account: NextcloudAccount,
         path: String,
-        nickname: String,
+        joinAs: JoinAs,
     ): Unit =
         mutex.withLock {
+            val user = (joinAs as? JoinAs.ExistingPerson)?.user ?: UserId("usr-" + Uuid.random())
             val settings =
                 AccountSettings(
                     serverUrl = account.server.toString(),
                     loginName = account.credentials.loginName,
                     repositoryPath = path,
-                    userId = UserId("usr-" + Uuid.random()),
+                    userId = user,
                     deviceId = DeviceId("dev-" + Uuid.random()),
                 )
             credentials.save(settings.credentialKey, account.credentials.password)
             accounts.save(settings)
             val coordinator = coordinator(settings, account.credentials.password)
             val session = connected(settings, coordinator)
-            session.commands.members.register(settings.userId, settings.deviceId, nickname, platform.name)
+            val members = session.commands.members
+            when (joinAs) {
+                is JoinAs.NewPerson ->
+                    members.register(
+                        settings.userId,
+                        settings.deviceId,
+                        joinAs.nickname,
+                        platform.name,
+                    )
+                is JoinAs.ExistingPerson -> {
+                    // Never overwrite the person's profile; only add this device and use up the code.
+                    members.registerDevice(settings.userId, settings.deviceId, platform.name)
+                    members.clearLinkCode(settings.userId)
+                }
+            }
             stateFlow.value = session
         }
+
+    override suspend fun findPerson(
+        account: NextcloudAccount,
+        path: String,
+        code: String,
+        expectedUser: UserId?,
+    ): PersonLookup {
+        // A throwaway in-memory replica reads the repository. It uploads nothing.
+        val probe = Replica(DeviceId("probe-" + Uuid.random()), UserId("probe"), clock)
+        val result = SyncEngine(setup.repositoryClient(account, path), compressor).sync(probe)
+        if (result is SyncResult.Failure) return PersonLookup.Unavailable(result.failure.toString())
+        val view = probe.state.materialize()
+        val match =
+            view.linkOffers.entries.firstOrNull { (user, offer) ->
+                offer.code == code &&
+                    (expectedUser == null || user == expectedUser)
+            }
+        return when {
+            match == null -> PersonLookup.NotFound
+            !match.value.isValidAt(clock.now()) -> PersonLookup.Expired
+            else -> PersonLookup.Found(match.key, view.users[match.key]?.nickname.orEmpty())
+        }
+    }
 
     private fun connected(
         settings: AccountSettings,

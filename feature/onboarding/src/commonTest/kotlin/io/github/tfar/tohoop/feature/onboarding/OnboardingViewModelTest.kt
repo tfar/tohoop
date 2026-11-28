@@ -1,7 +1,11 @@
 package io.github.tfar.tohoop.feature.onboarding
 
+import io.github.tfar.tohoop.core.data.JoinAs
+import io.github.tfar.tohoop.core.data.PersonLookup
 import io.github.tfar.tohoop.core.data.RepositoryConnector
 import io.github.tfar.tohoop.core.data.RepositorySetup
+import io.github.tfar.tohoop.core.model.UserId
+import io.github.tfar.tohoop.core.webdav.NextcloudAccount
 import io.github.tfar.tohoop.core.webdav.NextcloudLogin
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -72,7 +76,22 @@ class OnboardingViewModelTest {
         OnboardingViewModel(
             NextcloudLogin(http),
             RepositorySetup(http),
-            RepositoryConnector { _, path, nickname -> connected += path to nickname },
+            object : RepositoryConnector {
+                override suspend fun connect(
+                    account: NextcloudAccount,
+                    path: String,
+                    joinAs: JoinAs,
+                ) {
+                    connected += path to (joinAs as JoinAs.NewPerson).nickname
+                }
+
+                override suspend fun findPerson(
+                    account: NextcloudAccount,
+                    path: String,
+                    code: String,
+                    expectedUser: UserId?,
+                ) = PersonLookup.NotFound
+            },
             UrlOpener { opened += it },
         )
 
