@@ -22,6 +22,7 @@ class SchedulerTest {
         id: String,
         recurrence: Recurrence?,
         title: String = id,
+        createdAt: Instant = created,
     ) = Task(
         id = TaskId(id),
         listId = ListId("l"),
@@ -32,7 +33,7 @@ class SchedulerTest {
         recurrence = recurrence,
         done = false,
         tags = emptySet(),
-        createdAt = created,
+        createdAt = createdAt,
     )
 
     private fun done(
@@ -124,6 +125,66 @@ class SchedulerTest {
             )
         assertEquals(local("2026-11-30T00:00"), schedule.due)
         assertEquals(3.5.days, Scheduler.interval(recurrence))
+    }
+
+    private val everyMonday = Recurrence.Weekdays(setOf(DayOfWeek.MONDAY))
+
+    @Test
+    fun fixedNeverDoneIsDueAtFirstScheduledDateAfterCreation() {
+        // 2026-11-24 is a Tuesday. ADR-0011 rule 2: not overdue at once.
+        val created = local("2026-11-24T15:00")
+        val schedule = Scheduler.schedule(task("t", everyMonday, createdAt = created), emptyList(), created, berlin)
+        assertEquals(local("2026-11-30T00:00"), schedule.due)
+        assertTrue(checkNotNull(schedule.overdueRatio) < 0)
+    }
+
+    @Test
+    fun fixedNeverDoneCreatedOnScheduledDayIsDueThatDay() {
+        val created = local("2026-11-23T10:00") // a Monday
+        val schedule = Scheduler.schedule(task("t", everyMonday, createdAt = created), emptyList(), created, berlin)
+        assertEquals(local("2026-11-23T00:00"), schedule.due)
+    }
+
+    @Test
+    fun everyNDaysNeverDoneCreatedBeforeAnchorIsDueAtAnchor() {
+        val recurrence = Recurrence.EveryNDays(14, LocalDate(2026, 12, 7))
+        val created = local("2026-11-24T15:00")
+        val schedule = Scheduler.schedule(task("t", recurrence, createdAt = created), emptyList(), created, berlin)
+        assertEquals(local("2026-12-07T00:00"), schedule.due)
+    }
+
+    @Test
+    fun completionOneDayEarlyCoversTheNextDate() {
+        // Done on Sunday 2026-11-29: covers Monday 2026-11-30, so next due is 2026-12-07.
+        val sunday = local("2026-11-29T20:00")
+        val schedule = Scheduler.schedule(task("t", everyMonday), listOf(done("t", sunday)), sunday, berlin)
+        assertEquals(local("2026-12-07T00:00"), schedule.due)
+    }
+
+    @Test
+    fun completionTwoDaysLateCoversThePreviousDate() {
+        // Done on Wednesday 2026-11-25: covers Monday 2026-11-23, so next due is 2026-11-30.
+        val wednesday = local("2026-11-25T09:00")
+        val schedule = Scheduler.schedule(task("t", everyMonday), listOf(done("t", wednesday)), wednesday, berlin)
+        assertEquals(local("2026-11-30T00:00"), schedule.due)
+    }
+
+    @Test
+    fun tieBetweenTwoDatesCoversTheLaterDate() {
+        // Dates 23, 25, 27 Nov. Done on the 26th: one day from the 25th and from the 27th.
+        val recurrence = Recurrence.EveryNDays(2, LocalDate(2026, 11, 23))
+        val doneAt = local("2026-11-26T12:00")
+        val schedule = Scheduler.schedule(task("t", recurrence), listOf(done("t", doneAt)), doneAt, berlin)
+        assertEquals(local("2026-11-29T00:00"), schedule.due)
+    }
+
+    @Test
+    fun fixedDueDateStaysAtLocalMidnightAcrossDaylightSavingEnd() {
+        // Europe/Berlin returns to standard time on 2026-10-25.
+        val monday = local("2026-10-19T08:00")
+        val due =
+            checkNotNull(Scheduler.schedule(task("t", everyMonday), listOf(done("t", monday)), monday, berlin).due)
+        assertEquals(LocalDateTime.parse("2026-10-26T00:00"), due.toLocalDateTime(berlin))
     }
 
     @Test

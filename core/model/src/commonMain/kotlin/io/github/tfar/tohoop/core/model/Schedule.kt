@@ -4,6 +4,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
@@ -11,7 +12,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
- * Derived schedule state of one task (ADR-0005). It is calculated from completion facts
+ * Derived schedule state of one task (ADR-0011). It is calculated from completion facts
  * and never stored.
  *
  * @property lastDone the newest completion, or null if the task was never done.
@@ -38,8 +39,14 @@ public object Scheduler {
     ): TaskSchedule {
         val lastDone = completions.asSequence().filter { it.taskId == task.id }.maxOfOrNull { it.at }
         val recurrence = task.recurrence ?: return TaskSchedule(lastDone, due = null, overdueRatio = null)
-        // ADR-0005 rule 2: a repeating task that was never done is due at its creation time.
-        val due = if (lastDone == null) task.createdAt else nextDue(recurrence, lastDone, timeZone)
+        val due =
+            if (lastDone ==
+                null
+            ) {
+                firstDue(recurrence, task.createdAt, timeZone)
+            } else {
+                nextDue(recurrence, lastDone, timeZone)
+            }
         val ratio = (now - due) / interval(recurrence)
         return TaskSchedule(lastDone, due, ratio)
     }
@@ -52,40 +59,91 @@ public object Scheduler {
             is Recurrence.Weekdays -> (DAYS_PER_WEEK.toDouble() / recurrence.days.size).days
         }
 
+    /** ADR-0011 rule 2: due time of a task that was never done. */
+    private fun firstDue(
+        recurrence: Recurrence,
+        createdAt: Instant,
+        timeZone: TimeZone,
+    ): Instant =
+        when (recurrence) {
+            is Recurrence.Floating -> createdAt
+
+            is Recurrence.Fixed -> {
+                val created = createdAt.toLocalDateTime(timeZone).date
+                val onCreationDay = onOrBefore(recurrence, created)?.takeIf { it == created }
+                (onCreationDay ?: after(recurrence, created)).atStartOfDayIn(timeZone)
+            }
+        }
+
     private fun nextDue(
         recurrence: Recurrence,
         lastDone: Instant,
         timeZone: TimeZone,
-    ): Instant {
-        val lastDoneDate = lastDone.toLocalDateTime(timeZone).date
-        return when (recurrence) {
+    ): Instant =
+        when (recurrence) {
             is Recurrence.Floating -> lastDone.plus(recurrence.days, DateTimeUnit.DAY, timeZone)
 
-            is Recurrence.EveryNDays -> firstOccurrenceAfter(recurrence, lastDoneDate).atStartOfDayIn(timeZone)
+            is Recurrence.Fixed -> {
+                val covered = coveredDate(recurrence, lastDone.toLocalDateTime(timeZone).date)
+                after(recurrence, covered).atStartOfDayIn(timeZone)
+            }
+        }
+
+    /** ADR-0011 rule 7: the scheduled date nearest to [doneOn]. A tie goes to the later date. */
+    private fun coveredDate(
+        recurrence: Recurrence.Fixed,
+        doneOn: LocalDate,
+    ): LocalDate {
+        val previous = onOrBefore(recurrence, doneOn)
+        val next = after(recurrence, doneOn)
+        return if (previous != null && previous.daysUntil(doneOn) < doneOn.daysUntil(next)) previous else next
+    }
+
+    /** The latest scheduled date on or before [date], or null if the schedule starts later. */
+    private fun onOrBefore(
+        recurrence: Recurrence.Fixed,
+        date: LocalDate,
+    ): LocalDate? =
+        when (recurrence) {
+            is Recurrence.EveryNDays -> {
+                val sinceAnchor = recurrence.anchor.daysUntil(date)
+                if (sinceAnchor < 0) {
+                    null
+                } else {
+                    recurrence.anchor.plus(sinceAnchor / recurrence.days * recurrence.days, DateTimeUnit.DAY)
+                }
+            }
 
             is Recurrence.Weekdays ->
-                generateSequence(lastDoneDate.plus(1, DateTimeUnit.DAY)) { it.plus(1, DateTimeUnit.DAY) }
+                (0 until DAYS_PER_WEEK)
+                    .map { date.minus(it, DateTimeUnit.DAY) }
                     .first { it.dayOfWeek in recurrence.days }
-                    .atStartOfDayIn(timeZone)
         }
-    }
 
-    /** The first date on the schedule that is later than [date]. */
-    private fun firstOccurrenceAfter(
-        recurrence: Recurrence.EveryNDays,
+    /** The earliest scheduled date after [date]. */
+    private fun after(
+        recurrence: Recurrence.Fixed,
         date: LocalDate,
-    ): LocalDate {
-        val daysSinceAnchor = recurrence.anchor.daysUntil(date)
-        val steps = if (daysSinceAnchor < 0) 0 else daysSinceAnchor / recurrence.days + 1
-        return recurrence.anchor.plus(steps * recurrence.days, DateTimeUnit.DAY)
-    }
+    ): LocalDate =
+        when (recurrence) {
+            is Recurrence.EveryNDays -> {
+                val sinceAnchor = recurrence.anchor.daysUntil(date)
+                val steps = if (sinceAnchor < 0) 0 else sinceAnchor / recurrence.days + 1
+                recurrence.anchor.plus(steps * recurrence.days, DateTimeUnit.DAY)
+            }
+
+            is Recurrence.Weekdays ->
+                (1..DAYS_PER_WEEK)
+                    .map { date.plus(it, DateTimeUnit.DAY) }
+                    .first { it.dayOfWeek in recurrence.days }
+        }
 
     private const val DAYS_PER_WEEK = 7
 }
 
 private fun LocalDate.daysUntil(other: LocalDate): Int = (other.toEpochDays() - toEpochDays()).toInt()
 
-/** Orders tasks for display by a list's [SortMode] (ADR-0005). */
+/** Orders tasks for display by a list's [SortMode] (ADR-0011). */
 public object TaskOrdering {
     private val byTitle: Comparator<Task> =
         compareBy<Task, String>(String.CASE_INSENSITIVE_ORDER) { it.title }.thenBy { it.id.value }

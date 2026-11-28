@@ -4,7 +4,7 @@ import kotlin.time.Instant
 
 public enum class ListKind { PLAIN, SHOPPING, HOUSEHOLD }
 
-/** Shared default order of a list (ADR-0005). */
+/** Shared default order of a list (ADR-0011). */
 public enum class SortMode { MANUAL, MOST_OVERDUE, ALPHABETICAL, TAG }
 
 public enum class TagKind { GENERAL, SHOP }
