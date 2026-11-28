@@ -43,6 +43,10 @@ import io.github.tfar.tohoop.feature.onboarding.resources.action_create_folder
 import io.github.tfar.tohoop.feature.onboarding.resources.action_finish
 import io.github.tfar.tohoop.feature.onboarding.resources.action_open_login_again
 import io.github.tfar.tohoop.feature.onboarding.resources.action_use_folder
+import io.github.tfar.tohoop.feature.onboarding.resources.error_code_expired
+import io.github.tfar.tohoop.feature.onboarding.resources.error_code_invalid
+import io.github.tfar.tohoop.feature.onboarding.resources.error_code_not_found
+import io.github.tfar.tohoop.feature.onboarding.resources.error_code_other_folder
 import io.github.tfar.tohoop.feature.onboarding.resources.error_folder_newer
 import io.github.tfar.tohoop.feature.onboarding.resources.error_folder_unavailable
 import io.github.tfar.tohoop.feature.onboarding.resources.error_login_timeout
@@ -106,6 +110,8 @@ public fun OnboardingScreen(viewModel: OnboardingViewModel = koinViewModel()) {
                             viewModel.server::onCancelLogin,
                         )
                     is OnboardingUiState.PickFolder -> FolderStep(s, viewModel.folder)
+                    is OnboardingUiState.ChoosePerson -> ChoosePersonStep(viewModel.join)
+                    is OnboardingUiState.JoinPerson -> JoinPersonStep(s, viewModel.join)
                     is OnboardingUiState.EnterNickname ->
                         NicknameStep(
                             s,
@@ -119,7 +125,7 @@ public fun OnboardingScreen(viewModel: OnboardingViewModel = koinViewModel()) {
 }
 
 @Composable
-private fun Title(text: StringResource) {
+internal fun Title(text: StringResource) {
     Text(
         stringResource(text),
         style = MaterialTheme.typography.headlineMedium,
@@ -128,7 +134,7 @@ private fun Title(text: StringResource) {
 }
 
 @Composable
-private fun ErrorText(error: OnboardingError?) {
+internal fun ErrorText(error: OnboardingError?) {
     if (error == null) return
     Text(
         stringResource(error.message()),
@@ -139,7 +145,7 @@ private fun ErrorText(error: OnboardingError?) {
 }
 
 @Composable
-private fun Busy() {
+internal fun Busy() {
     val label = stringResource(Res.string.progress)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -252,17 +258,24 @@ private fun NicknameStep(
     if (state.busy) Busy() else Button(onClick = onFinish) { Text(stringResource(Res.string.action_finish)) }
 }
 
-private fun OnboardingError.message(): StringResource =
-    when (this) {
-        OnboardingError.SERVER_EMPTY -> Res.string.error_server_empty
-        OnboardingError.SERVER_MALFORMED -> Res.string.error_server_malformed
-        OnboardingError.SERVER_NOT_HTTPS -> Res.string.error_server_not_https
-        OnboardingError.SERVER_CONTAINS_CREDENTIALS -> Res.string.error_server_credentials
-        OnboardingError.NETWORK -> Res.string.error_network
-        OnboardingError.SERVER_REJECTED -> Res.string.error_server_rejected
-        OnboardingError.LOGIN_TIMEOUT -> Res.string.error_login_timeout
-        OnboardingError.FOLDER_UNAVAILABLE -> Res.string.error_folder_unavailable
-        OnboardingError.FOLDER_NEWER_FORMAT -> Res.string.error_folder_newer
-        OnboardingError.NICKNAME_EMPTY -> Res.string.error_nickname_empty
-        OnboardingError.SETUP_FAILED -> Res.string.error_setup_failed
-    }
+internal fun OnboardingError.message(): StringResource = ERROR_MESSAGES.getValue(this)
+
+/** Message per error. OnboardingErrorMessagesTest checks that every error has one. */
+internal val ERROR_MESSAGES: Map<OnboardingError, StringResource> =
+    mapOf(
+        OnboardingError.SERVER_EMPTY to Res.string.error_server_empty,
+        OnboardingError.SERVER_MALFORMED to Res.string.error_server_malformed,
+        OnboardingError.SERVER_NOT_HTTPS to Res.string.error_server_not_https,
+        OnboardingError.SERVER_CONTAINS_CREDENTIALS to Res.string.error_server_credentials,
+        OnboardingError.NETWORK to Res.string.error_network,
+        OnboardingError.SERVER_REJECTED to Res.string.error_server_rejected,
+        OnboardingError.LOGIN_TIMEOUT to Res.string.error_login_timeout,
+        OnboardingError.FOLDER_UNAVAILABLE to Res.string.error_folder_unavailable,
+        OnboardingError.FOLDER_NEWER_FORMAT to Res.string.error_folder_newer,
+        OnboardingError.NICKNAME_EMPTY to Res.string.error_nickname_empty,
+        OnboardingError.SETUP_FAILED to Res.string.error_setup_failed,
+        OnboardingError.CODE_INVALID to Res.string.error_code_invalid,
+        OnboardingError.CODE_NOT_FOUND to Res.string.error_code_not_found,
+        OnboardingError.CODE_EXPIRED to Res.string.error_code_expired,
+        OnboardingError.CODE_OTHER_FOLDER to Res.string.error_code_other_folder,
+    )

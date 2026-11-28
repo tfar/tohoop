@@ -11,6 +11,13 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.model)
         }
+        // QR encoding with zxing (ADR-0007). zxing runs on the JVM, so both targets share it.
+        androidMain.dependencies {
+            implementation(libs.zxing.core)
+        }
+        getByName("desktopMain").dependencies {
+            implementation(libs.zxing.core)
+        }
     }
 }
 

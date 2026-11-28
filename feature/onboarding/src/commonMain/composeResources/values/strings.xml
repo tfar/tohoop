@@ -34,4 +34,19 @@
     <string name="action_finish">Finish</string>
     <string name="error_nickname_empty">Enter a nickname.</string>
     <string name="error_setup_failed">The shared folder could not be set up. Try again.</string>
+    <string name="choose_title">Who are you?</string>
+    <string name="choose_text">This shared folder is already in use.</string>
+    <string name="action_new_person">I'm new here</string>
+    <string name="action_existing_person">I already use Tohoop on another device</string>
+    <string name="join_title">Join as an existing person</string>
+    <string name="join_text">On your other device, open People and devices, tap Add a device, and enter the code shown there.</string>
+    <string name="join_code_label">Code</string>
+    <string name="action_scan">Scan QR code</string>
+    <string name="action_find">Find</string>
+    <string name="join_found">Join as %1$s?</string>
+    <string name="action_join">Join</string>
+    <string name="error_code_invalid">Enter the 6-character code.</string>
+    <string name="error_code_not_found">No person has this code. Check that the other device synced, then try again.</string>
+    <string name="error_code_expired">This code expired. Create a new one on the other device.</string>
+    <string name="error_code_other_folder">This QR code belongs to another shared folder.</string>
 </resources>

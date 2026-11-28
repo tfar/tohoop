@@ -18,6 +18,8 @@ public data class AccountSettings(
     val repositoryPath: String,
     val userId: UserId,
     val deviceId: DeviceId,
+    /** Id from `tohoop.json`. Null for installs from before M5 until it is fetched once. */
+    val repoId: String? = null,
 ) {
     /** Key of the app password in the [CredentialStore]. */
     val credentialKey: String get() = "$serverUrl|$loginName"
@@ -44,7 +46,7 @@ internal class DataStoreAccountStore(
             val path = prefs[PATH] ?: return@map null
             val user = prefs[USER] ?: return@map null
             val device = prefs[DEVICE] ?: return@map null
-            AccountSettings(server, login, path, UserId(user), DeviceId(device))
+            AccountSettings(server, login, path, UserId(user), DeviceId(device), prefs[REPO])
         }
 
     override suspend fun save(settings: AccountSettings) {
@@ -54,6 +56,7 @@ internal class DataStoreAccountStore(
             it[PATH] = settings.repositoryPath
             it[USER] = settings.userId.value
             it[DEVICE] = settings.deviceId.value
+            settings.repoId?.let { id -> it[REPO] = id }
         }
     }
 
@@ -67,6 +70,7 @@ internal class DataStoreAccountStore(
         val PATH = stringPreferencesKey("repository_path")
         val USER = stringPreferencesKey("user_id")
         val DEVICE = stringPreferencesKey("device_id")
-        val KEYS = listOf(SERVER, LOGIN, PATH, USER, DEVICE)
+        val REPO = stringPreferencesKey("repo_id")
+        val KEYS = listOf(SERVER, LOGIN, PATH, USER, DEVICE, REPO)
     }
 }

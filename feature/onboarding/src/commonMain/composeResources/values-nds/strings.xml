@@ -35,4 +35,19 @@
     <string name="action_finish">Klaar</string>
     <string name="error_nickname_empty">Giff en Ökelnaam in.</string>
     <string name="error_setup_failed">De gemeensame Ordner kunn nich inricht warrn. Versöök dat noch mal.</string>
+    <string name="choose_title">Wokeen büst du?</string>
+    <string name="choose_text">Disse gemeensame Ordner warrt al bruukt.</string>
+    <string name="action_new_person">Ik bün nee hier</string>
+    <string name="action_existing_person">Ik bruuk Tohoop al op en anner Reedschop</string>
+    <string name="join_title">As Person mitmaken, de dat al gifft</string>
+    <string name="join_text">Maak op dien anner Reedschop „Personen un Reedschoppen“ op, tipp op „Reedschop dortodoon“ un giff den Code in, de dor wiest warrt.</string>
+    <string name="join_code_label">Code</string>
+    <string name="action_scan">QR-Code scannen</string>
+    <string name="action_find">Söken</string>
+    <string name="join_found">As %1$s mitmaken?</string>
+    <string name="action_join">Mitmaken</string>
+    <string name="error_code_invalid">Giff den 6-stelligen Code in.</string>
+    <string name="error_code_not_found">Keen Person hett dissen Code. Pröv, wat dat anner Reedschop synchroniseert hett, un versöök dat noch mal.</string>
+    <string name="error_code_expired">Disse Code is aflopen. Maak op dat anner Reedschop en nee'n.</string>
+    <string name="error_code_other_folder">Disse QR-Code höört to en annern gemeensamen Ordner.</string>
 </resources>
