@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs review by the maintainer (ADR-0009). -->
+<resources>
+    <string name="lists_title">Listen</string>
+    <string name="lists_favorites">Favoriten</string>
+    <string name="lists_all">Alle Listen</string>
+    <string name="lists_empty">Noch keine Listen. Erstelle deine erste Liste.</string>
+    <string name="action_new_list">Neue Liste</string>
+    <string name="action_new_sub_list">Neue Unterliste</string>
+    <string name="action_edit_list">Liste bearbeiten</string>
+    <string name="action_move_list">Liste verschieben</string>
+    <string name="action_delete_list">Liste löschen</string>
+    <string name="action_expand">Unterlisten von %1$s anzeigen</string>
+    <string name="action_collapse">Unterlisten von %1$s ausblenden</string>
+    <string name="action_add_favorite">%1$s zu Favoriten hinzufügen</string>
+    <string name="action_remove_favorite">%1$s aus Favoriten entfernen</string>
+    <string name="editor_title_new">Neue Liste</string>
+    <string name="editor_title_edit">Liste bearbeiten</string>
+    <string name="editor_name">Name</string>
+    <string name="editor_emoji">Emoji (optional)</string>
+    <string name="editor_color">Farbe</string>
+    <string name="editor_kind">Art</string>
+    <string name="kind_plain">Allgemein</string>
+    <string name="kind_shopping">Einkauf</string>
+    <string name="kind_household">Haushalt</string>
+    <string name="move_title">%1$s verschieben nach</string>
+    <string name="move_top_level">Oberste Ebene</string>
+    <string name="delete_title">%1$s löschen?</string>
+    <string name="sync_never">Noch nicht synchronisiert</string>
+    <string name="sync_running">Wird synchronisiert</string>
+    <string name="sync_up_to_date">Auf dem neuesten Stand</string>
+    <string name="sync_failed">Synchronisierung fehlgeschlagen. Tohoop versucht es später erneut.</string>
+    <string name="sync_power_save">Automatische Synchronisierung ist im Energiesparmodus pausiert.</string>
+    <string name="open_tasks_one">%1$d offen</string>
+    <string name="open_tasks_other">%1$d offen</string>
+    <string name="delete_text_one">Damit löschst du die Liste, ihre Unterlisten und %1$d Aufgabe.</string>
+    <string name="delete_text_other">Damit löschst du die Liste, ihre Unterlisten und %1$d Aufgaben.</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lists_title">Lists</string>
+    <string name="lists_favorites">Favorites</string>
+    <string name="lists_all">All lists</string>
+    <string name="lists_empty">No lists yet. Create your first list.</string>
+    <string name="action_new_list">New list</string>
+    <string name="action_new_sub_list">New sub-list</string>
+    <string name="action_edit_list">Edit list</string>
+    <string name="action_move_list">Move list</string>
+    <string name="action_delete_list">Delete list</string>
+    <string name="action_expand">Show sub-lists of %1$s</string>
+    <string name="action_collapse">Hide sub-lists of %1$s</string>
+    <string name="action_add_favorite">Add %1$s to favorites</string>
+    <string name="action_remove_favorite">Remove %1$s from favorites</string>
+    <string name="editor_title_new">New list</string>
+    <string name="editor_title_edit">Edit list</string>
+    <string name="editor_name">Name</string>
+    <string name="editor_emoji">Emoji (optional)</string>
+    <string name="editor_color">Color</string>
+    <string name="editor_kind">Type</string>
+    <string name="kind_plain">General</string>
+    <string name="kind_shopping">Shopping</string>
+    <string name="kind_household">Household</string>
+    <string name="move_title">Move %1$s to</string>
+    <string name="move_top_level">Top level</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="sync_never">Not synced yet</string>
+    <string name="sync_running">Syncing</string>
+    <string name="sync_up_to_date">Up to date</string>
+    <string name="sync_failed">Sync failed. Tohoop tries again later.</string>
+    <string name="sync_power_save">Automatic sync is paused in battery saver mode.</string>
+    <string name="open_tasks_one">%1$d open</string>
+    <string name="open_tasks_other">%1$d open</string>
+    <string name="delete_text_one">This deletes the list, its sub-lists and %1$d task.</string>
+    <string name="delete_text_other">This deletes the list, its sub-lists and %1$d tasks.</string>
+</resources>
