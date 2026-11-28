@@ -37,6 +37,7 @@ public data class RepositoryView(
  * - If concurrent moves create a cycle, the `parentId` write with the highest HLC in the
  *   cycle is ignored (ADR-0002). Every device gets the same tree.
  * - A task whose list is missing or deleted is hidden.
+ * - A task shows only tags that exist and are not deleted.
  */
 public fun CrdtState.materialize(): RepositoryView {
     val users = live(EntityType.USER).mapValues { (id, r) -> r.toUser(UserId(id)) }.mapKeys { UserId(it.key) }
@@ -50,6 +51,8 @@ public fun CrdtState.materialize(): RepositoryView {
     val tasks =
         live(EntityType.TASK)
             .mapNotNull { (id, r) -> r.toTask(TaskId(id))?.takeIf { it.listId in lists } }
+            // Deleted or unknown tags stay in the set field but are not shown.
+            .map { task -> task.copy(tags = task.tags.filterTo(mutableSetOf()) { it in tags }) }
             .associateBy { it.id }
     val completions =
         activeCompletions()

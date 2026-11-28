@@ -63,6 +63,8 @@ class CrdtStateTest {
         val ops =
             arrayOf(
                 set(hlc(2), task, Fields.LIST_ID to "l"),
+                // Tasks show only tags that exist as entities.
+                set(hlc(2), EntityRef(EntityType.TAG, "shop"), Fields.NAME to "Shop"),
                 Op.AddToSet(hlc(3, node = "dev_a"), u, task, Fields.TAGS, "shop"),
                 // dev_b saw only the first add and removed it; dev_c added the same tag concurrently.
                 Op.RemoveFromSet(hlc(5, node = "dev_b"), u, task, Fields.TAGS, "shop", setOf(hlc(3, node = "dev_a"))),
