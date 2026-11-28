@@ -78,7 +78,11 @@ class ConvergenceTest {
                     val target = replicas.random(random)
                     // Hand over operations directly, as if read from a segment of a helper device.
                     exchanges++
-                    target.applyRemoteSegment(device("dev_exchange"), exchanges, replicas.flatMap { it.pendingOps })
+                    target.sync.applyRemoteSegment(
+                        device("dev_exchange"),
+                        exchanges,
+                        replicas.flatMap { it.pendingOps },
+                    )
                 }
             }
             replicas.forEach { all += it.pendingOps }

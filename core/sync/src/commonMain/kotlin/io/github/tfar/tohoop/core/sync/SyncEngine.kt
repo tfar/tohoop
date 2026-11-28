@@ -63,7 +63,8 @@ public sealed interface SyncResult {
  * 1. Check `tohoop.json` once per engine. Refuse a newer major format.
  * 2. Upload the outbox as one new, immutable segment.
  * 3. Stop if the repository folder tag did not change since the last read.
- * 4. Read new segments of every other device in sequence order. Stop at a gap.
+ * 4. Merge a newer snapshot from `HEAD.json`, if any (ADR-0003). It moves the cursors.
+ * 5. Read new segments of every other device in sequence order. Stop at a gap.
  *
  * Do not call [sync] concurrently for the same replica.
  */
@@ -72,6 +73,7 @@ public class SyncEngine(
     private val compressor: Compressor,
 ) {
     private val reader = SegmentReader(remote, compressor)
+    private val snapshots = SnapshotReader(remote, compressor)
     private var checkedRepoId: String? = null
 
     public suspend fun sync(replica: Replica): SyncResult =
@@ -145,7 +147,7 @@ public class SyncEngine(
         replica: Replica,
         count: Int,
     ): Step<Int> {
-        replica.markUploaded(count)
+        replica.sync.markUploaded(count)
         return Step.Done(count)
     }
 
@@ -168,9 +170,9 @@ public class SyncEngine(
             if (uploaded == 0 && tag == replica.lastRepositoryTag) {
                 Step.Done(SyncReport(uploaded, appliedOps = 0, remoteUnchanged = true, stalledDevices = emptyMap()))
             } else {
-                reader.download(replica).map { download ->
+                snapshots.mergeCurrent(replica).then { reader.download(replica) }.map { download ->
                     // Store the tag read before the listing: changes made during the read show up next time.
-                    replica.completeRead(tag)
+                    replica.sync.completeRead(tag)
                     SyncReport(uploaded, download.applied, remoteUnchanged = false, stalledDevices = download.stalled)
                 }
             }

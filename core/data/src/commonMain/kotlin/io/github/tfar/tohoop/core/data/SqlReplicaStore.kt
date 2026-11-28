@@ -24,6 +24,7 @@ internal class SqlReplicaStore(
             cursors = queries.selectCursors().executeAsList().associate { DeviceId(it.device) to it.sequence },
             nextSequence = queries.getMeta(KEY_NEXT_SEQUENCE).executeAsOneOrNull()?.toLongOrNull() ?: 1,
             lastRepositoryTag = queries.getMeta(KEY_REPOSITORY_TAG).executeAsOneOrNull(),
+            base = queries.getMeta(KEY_BASE_SNAPSHOT).executeAsOneOrNull(),
         )
 
     override fun onLocalOp(op: Op) {
@@ -55,8 +56,20 @@ internal class SqlReplicaStore(
         queries.putMeta(KEY_REPOSITORY_TAG, tag)
     }
 
+    /** The merged snapshot replaces the old base. Operations stay: applying them again changes nothing. */
+    override fun onSnapshot(
+        encoded: String,
+        cursors: Map<DeviceId, Long>,
+    ) {
+        db.transaction {
+            queries.putMeta(KEY_BASE_SNAPSHOT, encoded)
+            cursors.forEach { (device, sequence) -> queries.upsertCursor(device.value, sequence) }
+        }
+    }
+
     private companion object {
         const val KEY_NEXT_SEQUENCE = "next_sequence"
         const val KEY_REPOSITORY_TAG = "repository_tag"
+        const val KEY_BASE_SNAPSHOT = "base_snapshot"
     }
 }

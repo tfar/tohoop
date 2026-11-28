@@ -32,6 +32,15 @@ public interface ReplicaJournal {
     /** A read completed at repository folder tag [tag]. */
     public fun onRepositoryTag(tag: String)
 
+    /**
+     * A snapshot was merged (ADR-0003). Store [encoded] as the new base, replacing the old
+     * one, together with the [cursors] it moved.
+     */
+    public fun onSnapshot(
+        encoded: String,
+        cursors: Map<DeviceId, Long>,
+    )
+
     /** A journal that keeps nothing. For tests and previews. */
     public object None : ReplicaJournal {
         override fun onLocalOp(op: Op): Unit = Unit
@@ -48,6 +57,11 @@ public interface ReplicaJournal {
         ): Unit = Unit
 
         override fun onRepositoryTag(tag: String): Unit = Unit
+
+        override fun onSnapshot(
+            encoded: String,
+            cursors: Map<DeviceId, Long>,
+        ): Unit = Unit
     }
 }
 
@@ -60,6 +74,8 @@ public data class ReplicaSnapshot(
     val cursors: Map<DeviceId, Long>,
     val nextSequence: Long,
     val lastRepositoryTag: String?,
+    /** The last merged snapshot file as text (ADR-0003), or null. It applies before the operations. */
+    val base: String? = null,
 ) {
     public companion object {
         public val EMPTY: ReplicaSnapshot = ReplicaSnapshot(emptyList(), emptyList(), emptyMap(), 1, null)
@@ -100,7 +116,12 @@ public class Replica(
         private set
 
     init {
-        // Rebuild the state, and move the clock past every known operation.
+        // Rebuild the state, and move the clock past every known operation. A base that does
+        // not decode (written by a newer app version) is skipped; the next sync reads it again.
+        snapshot.base?.let(SnapshotCodec::decodeText)?.let { base ->
+            hlcClock.observe(Hlc.parse(base.id) ?: return@let)
+            state.merge(base)
+        }
         (snapshot.appliedOps + snapshot.pendingOps).forEach {
             hlcClock.observe(it.hlc)
             state.apply(it)
@@ -151,32 +172,8 @@ public class Replica(
 
     public fun revoke(completion: CompletionId): Op = record { Op.Revoke(it, userId, completion) }
 
-    /** Applies a segment read from another device and moves that device's cursor. */
-    internal fun applyRemoteSegment(
-        device: DeviceId,
-        sequence: Long,
-        ops: List<Op>,
-    ) {
-        ops.forEach {
-            hlcClock.observe(it.hlc)
-            state.apply(it)
-        }
-        cursors[device] = sequence
-        journal.onRemoteSegment(device, sequence, ops)
-    }
-
-    internal fun markUploaded(count: Int) {
-        repeat(count) { outbox.removeAt(0) }
-        val sequence = nextSequence
-        cursors[deviceId] = sequence
-        nextSequence++
-        journal.onUploaded(sequence, count)
-    }
-
-    internal fun completeRead(tag: String) {
-        lastRepositoryTag = tag
-        journal.onRepositoryTag(tag)
-    }
+    /** Calls of [SyncEngine], [SnapshotReader] and [Compactor]. Kept apart from the local change API. */
+    internal val sync: SyncSide = SyncSide()
 
     private fun <T : Op> record(build: (Hlc) -> T): T {
         val op = build(hlcClock.now())
@@ -184,5 +181,53 @@ public class Replica(
         outbox += op
         journal.onLocalOp(op)
         return op
+    }
+
+    internal inner class SyncSide {
+        /** Applies a segment read from another device and moves that device's cursor. */
+        fun applyRemoteSegment(
+            device: DeviceId,
+            sequence: Long,
+            ops: List<Op>,
+        ) {
+            ops.forEach {
+                hlcClock.observe(it.hlc)
+                state.apply(it)
+            }
+            cursors[device] = sequence
+            journal.onRemoteSegment(device, sequence, ops)
+        }
+
+        /** Merges a snapshot and moves every cursor to at least its frontier. */
+        fun mergeSnapshot(snapshot: SnapshotDto) {
+            Hlc.parse(snapshot.id)?.let(hlcClock::observe)
+            state.merge(snapshot)
+            snapshot.frontierByDevice().forEach { (device, sequence) ->
+                if (sequence > cursor(device)) cursors[device] = sequence
+            }
+            // A frontier past this device's own segments means the folder was restored from
+            // elsewhere. Never reuse a sequence number that a snapshot already covers.
+            nextSequence = maxOf(nextSequence, cursor(deviceId) + 1)
+            journal.onSnapshot(SnapshotCodec.encodeText(snapshot), cursors.toMap())
+        }
+
+        /** The current state as snapshot content. [Compactor] writes it. */
+        fun exportSnapshot(
+            foldBefore: Instant,
+            gcBefore: Instant,
+        ): SnapshotDto = state.export(hlcClock.now(), cursors.toMap(), foldBefore, gcBefore)
+
+        fun markUploaded(count: Int) {
+            repeat(count) { outbox.removeAt(0) }
+            val sequence = nextSequence
+            cursors[deviceId] = sequence
+            nextSequence++
+            journal.onUploaded(sequence, count)
+        }
+
+        fun completeRead(tag: String) {
+            lastRepositoryTag = tag
+            journal.onRepositoryTag(tag)
+        }
     }
 }
