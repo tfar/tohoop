@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs review by the maintainer (ADR-0009). -->
+<resources>
+    <string name="color_teal">Petrol</string>
+    <string name="color_blue">Blau</string>
+    <string name="color_green">Grün</string>
+    <string name="color_yellow">Gelb</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_red">Rot</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_purple">Lila</string>
+    <string name="color_grey">Grau</string>
+    <string name="color_none">Keine Farbe</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_more">Weitere Optionen</string>
+    <string name="action_sync_now">Jetzt synchronisieren</string>
+</resources>
