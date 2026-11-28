@@ -192,6 +192,5 @@ Details: ADR-0006.
 
 - GitHub owner for the update URL (ADR-0006).
 - Low German reviewer (ADR-0009).
-- Plain HTTP or private certificates for home servers (ADR-0012, proposed).
 - Notification data model and permissions (M4b, ADR needed).
 - Latest stable Android version, to set `compileSdk`, `targetSdk` and `minSdk`.

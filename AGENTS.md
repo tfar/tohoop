@@ -525,9 +525,9 @@ Ask the maintainer before you:
 
 - Treat all external input (network responses, deep links, intents, files,
   clipboard) as untrusted. Validate it at the boundary.
-- Use HTTPS only and do not disable certificate validation. One exception:
-  a user-supplied WebDAV server on a private network may use plain HTTP
-  after a warning (ADR-0008). Keep
+- Use HTTPS only and do not disable certificate validation. Android also
+  trusts CAs that the user installs, for home servers with their own CA
+  (ADR-0012). Keep
   `android:exported` set explicitly and minimal.
 - Keep logs free of tokens and personal data. Strip debug logging from release
   builds.

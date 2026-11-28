@@ -1,9 +1,9 @@
 # ADR-0012: Plain HTTP and private certificates for home servers
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
-- **Would supersede:** ADR-0008 rule 3 (transport security)
+- **Supersedes:** ADR-0008 rule 3 (transport security)
 
 ## Context
 
@@ -36,11 +36,18 @@ home server's CA on the phone. Revisit C only if users need plain HTTP.
 
 ## Decision
 
-Open. Do not build on this ADR until a human accepts it.
+We will use option **B** (accepted by the maintainer on 2026-11-28):
+
+1. HTTPS is required for every server. Plain `http://` stays blocked everywhere.
+2. Android trusts the system CAs and the CAs that the user installs on the device
+   (`<certificates src="user" />`). Certificate validation stays on.
+3. Desktop uses the trust store of the Java runtime. Changes for desktop need a new decision.
+4. The onboarding network error tells the user to install the server's CA
+   certificate if the server uses its own CA.
 
 ## Consequences
 
-- If accepted, ADR-0008 rule 3 is superseded, and `network_security_config.xml` gets the
-  `user` trust anchor.
+- ADR-0008 rule 3 is superseded. `network_security_config.xml` has the `user` trust
+  anchor.
 - Desktop (Java engine) trusts the JVM trust store. Option B on desktop means the user adds
   the CA to the OS or JVM trust store; this needs its own help text.
