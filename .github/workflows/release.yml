@@ -1,0 +1,126 @@
+name: Release
+
+# ADR-0014: a tag vX.Y.Z on main builds the APK, DMG and MSI, signs SHA256SUMS with Ed25519
+# and publishes everything to the public binaries-only repository tfar/tohoop-releases.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: version
+        name: Check the tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must be vX.Y.Z"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Tag must be on main"; exit 1; }
+          echo "name=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-37.0 build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build the signed APK
+        env:
+          TOHOOP_KEYSTORE_BASE64: ${{ secrets.TOHOOP_KEYSTORE_BASE64 }}
+          TOHOOP_KEYSTORE_PASSWORD: ${{ secrets.TOHOOP_KEYSTORE_PASSWORD }}
+          TOHOOP_KEY_ALIAS: ${{ secrets.TOHOOP_KEY_ALIAS }}
+          TOHOOP_KEY_PASSWORD: ${{ secrets.TOHOOP_KEY_PASSWORD }}
+        run: |
+          export TOHOOP_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$TOHOOP_KEYSTORE_BASE64" | base64 --decode > "$TOHOOP_KEYSTORE_FILE"
+          ./gradlew :androidApp:assembleRelease -Ptohoop.versionName=${{ needs.version.outputs.name }}
+          mkdir -p out
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "out/Tohoop-${{ needs.version.outputs.name }}.apk"
+          rm -f "$TOHOOP_KEYSTORE_FILE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: out/
+
+  desktop:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            task: packageDmg
+            dir: dmg
+            ext: dmg
+          - os: windows-latest
+            task: packageMsi
+            dir: msi
+            ext: msi
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build the installer
+        shell: bash
+        run: |
+          ./gradlew :desktopApp:${{ matrix.task }} -Ptohoop.versionName=${{ needs.version.outputs.name }}
+          mkdir -p out
+          # macOS package versions start at 1 (desktopApp/build.gradle.kts); name the file by the app version.
+          cp desktopApp/build/compose/binaries/main/${{ matrix.dir }}/*.${{ matrix.ext }} "out/Tohoop-${{ needs.version.outputs.name }}.${{ matrix.ext }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.ext }}
+          path: out/
+
+  publish:
+    needs: [version, android, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          merge-multiple: true
+      - name: Write and sign SHA256SUMS
+        env:
+          TOHOOP_UPDATE_SIGNING_KEY: ${{ secrets.TOHOOP_UPDATE_SIGNING_KEY }}
+        run: |
+          cd out
+          sha256sum Tohoop-* > SHA256SUMS
+          key="$RUNNER_TEMP/update-signing.pem"
+          printf '%s\n' "$TOHOOP_UPDATE_SIGNING_KEY" > "$key"
+          openssl pkeyutl -sign -inkey "$key" -rawin -in SHA256SUMS -out SHA256SUMS.sig
+          rm -f "$key"
+          cat SHA256SUMS
+      - name: Publish to tfar/tohoop-releases
+        env:
+          GH_TOKEN: ${{ secrets.TOHOOP_RELEASES_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" out/* \
+            --repo tfar/tohoop-releases \
+            --title "Tohoop ${{ needs.version.outputs.name }}" \
+            --notes "Built from ${GITHUB_SHA::7}. Verify files with SHA256SUMS and SHA256SUMS.sig."
