@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.UserId
@@ -19,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class RepositoryCommandsTest {
     private val anna = UserId("anna")
@@ -48,7 +50,7 @@ class RepositoryCommandsTest {
             assertEquals("Einkauf", list.name)
             assertEquals("🛒", list.emoji)
             assertEquals(SortMode.TAG, list.defaultSort) // shopping lists group by shop
-            assertEquals(SortMode.MANUAL, lists.getValue(household).defaultSort)
+            assertEquals(SortMode.MOST_OVERDUE, lists.getValue(household).defaultSort)
             assertTrue(list.sortKey < lists.getValue(household).sortKey, "new lists go last")
         }
 
@@ -127,6 +129,33 @@ class RepositoryCommandsTest {
                 coordinator.view.value.tasks
                     .getValue(bread)
                     .tags,
+            )
+        }
+
+    @Test
+    fun completionsRecordWhoAndWhenAndCanBeRevoked() =
+        runTest {
+            val (coordinator, commands) = setUp()
+            val list = commands.lists.create(ListDraft("Bath", kind = ListKind.HOUSEHOLD))
+            val task = commands.tasks.create(list, TaskDraft("Clean sink"))
+            commands.completions.setRecurrence(task, Recurrence.Floating(3))
+            val at = Instant.parse("2026-11-27T18:00:00Z")
+            val first = commands.completions.complete(task, at)
+            commands.completions.complete(task)
+
+            val view = coordinator.view.value
+            assertEquals(Recurrence.Floating(3), view.tasks.getValue(task).recurrence)
+            assertEquals(2, view.completions.size)
+            assertEquals(anna, view.completions.first().userId)
+            assertEquals(at, view.completions.first { it.id == first }.at)
+
+            commands.completions.revoke(first)
+            assertEquals(1, coordinator.view.value.completions.size)
+            commands.completions.setRecurrence(task, null)
+            assertNull(
+                coordinator.view.value.tasks
+                    .getValue(task)
+                    .recurrence,
             )
         }
 }
