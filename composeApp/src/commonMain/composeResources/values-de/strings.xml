@@ -13,5 +13,5 @@
     <string name="action_allow_camera">Kamera erlauben</string>
     <string name="stats_action">Statistik</string>
     <string name="settings_action">Einstellungen</string>
-    <string name="settings_action_update">Einstellungen: Update verfügbar</string>
+    <string name="settings_action_update">Einstellungen: Aktualisierung verfügbar</string>
 </resources>
