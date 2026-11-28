@@ -64,6 +64,10 @@ class ScreenshotTest {
                     "shopping" to { ListDetailScreen(detail(data, data.shopping.value), onBack = {}, onOpenList = {}) },
                     "household" to
                         { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },
+                    "notifications" to {
+                        val viewModel = detail(data, data.household.value).also { it.notifications.onOpen() }
+                        ListDetailScreen(viewModel, onBack = {}, onOpenList = {})
+                    },
                 )
             for (language in listOf("en", "de", "nds")) {
                 Locale.setDefault(Locale.forLanguageTag(language))
