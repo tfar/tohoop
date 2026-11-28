@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
+import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.UserId
 import kotlinx.datetime.DayOfWeek
@@ -164,5 +165,21 @@ class MaterializerTest {
                 Op.Delete(hlc(5), u, listRef("b")),
             )
         assertEquals(mapOf(UserId("u") to setOf(ListId("a"))), result.favorites)
+    }
+
+    @Test
+    fun deletedTagsAreNotShownOnTasks() {
+        val result =
+            view(
+                list("l"),
+                set(hlc(2), taskRef("t"), Fields.LIST_ID to str("l")),
+                set(hlc(3), EntityRef(EntityType.TAG, "shop"), Fields.NAME to str("Shop")),
+                set(hlc(3), EntityRef(EntityType.TAG, "gone"), Fields.NAME to str("Gone")),
+                Op.AddToSet(hlc(4), u, taskRef("t"), Fields.TAGS, "shop"),
+                Op.AddToSet(hlc(5), u, taskRef("t"), Fields.TAGS, "gone"),
+                Op.AddToSet(hlc(6), u, taskRef("t"), Fields.TAGS, "never-created"),
+                Op.Delete(hlc(7), u, EntityRef(EntityType.TAG, "gone")),
+            )
+        assertEquals(setOf(TagId("shop")), result.tasks.getValue(TaskId("t")).tags)
     }
 }
