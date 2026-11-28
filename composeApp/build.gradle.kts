@@ -15,6 +15,7 @@ kotlin {
             implementation(projects.feature.tasks)
             implementation(projects.core.ui)
             implementation(libs.androidx.navigation3.ui)
+            implementation(libs.androidx.lifecycle.viewmodel.navigation3)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
