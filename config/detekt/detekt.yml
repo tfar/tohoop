@@ -7,3 +7,17 @@ style:
   UnusedPrivateFunction:
     # Preview functions are private and used only by tooling.
     ignoreAnnotated: ['Preview']
+  MagicNumber:
+    # The detekt default excludes test folders by name. Add the KMP test folders of this
+    # project (desktopTest, androidHostTest) to the same list. Production code is unchanged.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/desktopTest/**'
+      - '**/androidHostTest/**'
+      - '**/desktopIntegrationTest/**'
+      - '**/*.kts'
