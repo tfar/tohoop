@@ -1,0 +1,25 @@
+plugins {
+    alias(libs.plugins.tohoop.android.application)
+}
+
+val appVersionName = providers.gradleProperty("tohoop.versionName").get()
+
+android {
+    namespace = "io.github.tfar.tohoop.android"
+    defaultConfig {
+        // The application ID cannot change after the first release.
+        applicationId = "io.github.tfar.tohoop"
+        versionName = appVersionName
+        // ADR-0006: versionCode = major * 10000 + minor * 100 + patch.
+        versionCode =
+            appVersionName.split('.').map(String::toInt).let { (major, minor, patch) ->
+                major * 10_000 + minor * 100 + patch
+            }
+    }
+}
+
+dependencies {
+    implementation(projects.composeApp)
+    implementation(libs.compose.runtime)
+    implementation(libs.androidx.activity.compose)
+}

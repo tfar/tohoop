@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
+<resources>
+    <string name="app_name">Tohoop</string>
+    <string name="app_tagline">Gemeensame Listen för dien Huushoolt</string>
+</resources>
