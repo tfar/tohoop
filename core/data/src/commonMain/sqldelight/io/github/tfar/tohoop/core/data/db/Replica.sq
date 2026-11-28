@@ -1,0 +1,44 @@
+-- Local copy of the operation log (ADR-0002). The merged state is rebuilt from it on start.
+
+CREATE TABLE op (
+    -- Text form of the HLC. It sorts in clock order.
+    hlc TEXT NOT NULL PRIMARY KEY,
+    -- The operation as one JSON line (OpCodec.encodeLine).
+    line TEXT NOT NULL,
+    -- 1 while the operation waits in the outbox, 0 after upload or for remote operations.
+    pending INTEGER NOT NULL
+);
+
+CREATE TABLE device_cursor (
+    device TEXT NOT NULL PRIMARY KEY,
+    sequence INTEGER NOT NULL
+);
+
+CREATE TABLE replica_meta (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+insertOp:
+INSERT OR IGNORE INTO op(hlc, line, pending) VALUES (?, ?, ?);
+
+markOldestUploaded:
+UPDATE op SET pending = 0 WHERE hlc IN (SELECT hlc FROM op WHERE pending = 1 ORDER BY hlc LIMIT :count);
+
+selectApplied:
+SELECT line FROM op WHERE pending = 0 ORDER BY hlc;
+
+selectPending:
+SELECT line FROM op WHERE pending = 1 ORDER BY hlc;
+
+upsertCursor:
+INSERT OR REPLACE INTO device_cursor(device, sequence) VALUES (?, ?);
+
+selectCursors:
+SELECT device, sequence FROM device_cursor;
+
+putMeta:
+INSERT OR REPLACE INTO replica_meta(key, value) VALUES (?, ?);
+
+getMeta:
+SELECT value FROM replica_meta WHERE key = ?;

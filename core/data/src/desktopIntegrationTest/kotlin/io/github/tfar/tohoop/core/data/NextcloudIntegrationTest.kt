@@ -1,0 +1,118 @@
+package io.github.tfar.tohoop.core.data
+
+import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.model.UserId
+import io.github.tfar.tohoop.core.sync.EntityRef
+import io.github.tfar.tohoop.core.sync.EntityType
+import io.github.tfar.tohoop.core.sync.FieldValues
+import io.github.tfar.tohoop.core.sync.Fields
+import io.github.tfar.tohoop.core.sync.RemoteResult
+import io.github.tfar.tohoop.core.sync.Replica
+import io.github.tfar.tohoop.core.sync.RepositoryLayout
+import io.github.tfar.tohoop.core.sync.SyncEngine
+import io.github.tfar.tohoop.core.sync.SyncResult
+import io.github.tfar.tohoop.core.sync.materialize
+import io.github.tfar.tohoop.core.webdav.DavCredentials
+import io.github.tfar.tohoop.core.webdav.NextcloudAccount
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.java.Java
+import io.ktor.client.request.basicAuth
+import io.ktor.client.request.request
+import io.ktor.http.HttpMethod
+import io.ktor.http.Url
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+
+/**
+ * Checks the server behavior that the sync design relies on (ADR-0002, ADR-0003, ADR-0007):
+ * `If-None-Match: *` refuses overwrites, folder ETags change when files below change, and
+ * zstd segments travel between two devices. Runs against a throwaway server only.
+ */
+class NextcloudIntegrationTest {
+    private val url = requireEnv("TOHOOP_IT_URL")
+    private val user = requireEnv("TOHOOP_IT_USER")
+    private val password = requireEnv("TOHOOP_IT_PASSWORD")
+
+    private val http = HttpClient(Java) { installTimeouts() }
+    private val account = NextcloudAccount(Url(url), DavCredentials(user, password))
+    private val folder = "tohoop-it-" + Uuid.random()
+    private val setup = RepositorySetup(http)
+
+    @Test
+    fun twoDevicesSyncThroughNextcloud() =
+        runTest {
+            try {
+                syncThroughNextcloud()
+            } finally {
+                http.request(RepositorySetup.folderUrl(account.filesRoot, folder)) {
+                    method = HttpMethod.Delete
+                    basicAuth(user, password)
+                }
+            }
+        }
+
+    private suspend fun syncThroughNextcloud() {
+        assertIs<RemoteResult.Ok<Unit>>(setup.createFolder(account, folder))
+        assertIs<RemoteResult.Ok<*>>(setup.createRepository(account, folder))
+        // If-None-Match: * must refuse a second marker.
+        assertEquals(RemoteResult.AlreadyExists, setup.createRepository(account, folder))
+        assertIs<FolderState.Repository>(setup.inspect(account, folder))
+
+        val remote = setup.repositoryClient(account, folder)
+        val anna = Replica(DeviceId("dev-anna"), UserId("anna"), Clock.System)
+        val ben = Replica(DeviceId("dev-ben"), UserId("ben"), Clock.System)
+        val annaEngine = SyncEngine(remote, ZstdCompressor())
+        val benEngine = SyncEngine(setup.repositoryClient(account, folder), ZstdCompressor())
+
+        val tagBefore = (remote.folderTag(RepositoryLayout.ROOT) as RemoteResult.Ok).value
+        anna.setFields(EntityRef(EntityType.LIST, "kitchen"), mapOf(Fields.NAME to FieldValues.string("Küche 🍳")))
+        anna.setFields(
+            EntityRef(EntityType.TASK, "sink"),
+            mapOf(Fields.LIST_ID to FieldValues.string("kitchen"), Fields.TITLE to FieldValues.string("Spüle")),
+        )
+        assertEquals(2, (annaEngine.sync(anna) as SyncResult.Success).report.uploadedOps)
+        val tagAfter = (remote.folderTag(RepositoryLayout.ROOT) as RemoteResult.Ok).value
+        assertNotEquals(tagBefore, tagAfter, "folder ETag must change when a file below changes")
+
+        assertEquals(2, (benEngine.sync(ben) as SyncResult.Success).report.appliedOps)
+        assertEquals(
+            "Küche 🍳",
+            ben.state
+                .materialize()
+                .lists
+                .getValue(ListId("kitchen"))
+                .name,
+        )
+
+        // Nothing changed: Ben's next sync stops after the folder ETag check.
+        assertTrue((benEngine.sync(ben) as SyncResult.Success).report.remoteUnchanged)
+
+        ben.complete(TaskId("sink"))
+        benEngine.sync(ben)
+        annaEngine.sync(anna)
+        assertEquals(
+            listOf(UserId("ben")),
+            anna.state
+                .materialize()
+                .completions
+                .map { it.userId },
+        )
+
+        // Segments on the server are zstd frames, not plain JSON.
+        val segment = (remote.read(RepositoryLayout.segmentPath(DeviceId("dev-anna"), 1)) as RemoteResult.Ok).value
+        assertEquals(listOf<Byte>(0x28, 0xB5.toByte(), 0x2F, 0xFD.toByte()), segment.take(4))
+    }
+
+    private companion object {
+        fun requireEnv(name: String): String =
+            checkNotNull(System.getenv(name)) { "Set $name. Run scripts/nextcloud-integration-test.sh." }
+    }
+}
