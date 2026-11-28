@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
+import io.github.tfar.tohoop.feature.people.PeopleScreen
+import io.github.tfar.tohoop.feature.people.PeopleViewModel
 import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.ui.theme.TohoopTheme
@@ -22,6 +24,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
 import java.util.Locale
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -64,6 +67,23 @@ class ScreenshotTest {
                     "shopping" to { ListDetailScreen(detail(data, data.shopping.value), onBack = {}, onOpenList = {}) },
                     "household" to
                         { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },
+                    "people" to
+                        {
+                            PeopleScreen(
+                                PeopleViewModel(data.session, data.clock, Random(1), flowOf(data.clock.now)),
+                                onBack = {},
+                            )
+                        },
+                    "add-device" to {
+                        val viewModel =
+                            PeopleViewModel(
+                                data.session,
+                                data.clock,
+                                Random(1),
+                                flowOf(data.clock.now),
+                            ).also { it.onAddDevice() }
+                        PeopleScreen(viewModel, onBack = {})
+                    },
                     "notifications" to {
                         val viewModel = detail(data, data.household.value).also { it.notifications.onOpen() }
                         ListDetailScreen(viewModel, onBack = {}, onOpenList = {})

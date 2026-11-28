@@ -21,9 +21,10 @@ public fun inMemorySession(
     user: UserId = UserId("user-1"),
     device: DeviceId = DeviceId("device-1"),
     power: PowerState = PowerState { false },
+    repoId: String? = null,
 ): SessionState.Connected {
     val coordinator =
         SyncCoordinator(Replica(device, user, clock), SyncEngine(remote, Compressor.None), dispatcher, power, clock)
-    val account = AccountSettings("https://example.invalid", "test", "Tohoop", user, device)
+    val account = AccountSettings("https://example.invalid", "test", "Tohoop", user, device, repoId)
     return SessionState.Connected(account, coordinator, RepositoryCommands(coordinator, ids, user))
 }
