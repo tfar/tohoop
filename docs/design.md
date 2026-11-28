@@ -180,7 +180,7 @@ Details: ADR-0006.
 | M1 | Sync engine | `core/sync` with HLC, ops, merge and materializer. Property tests prove convergence. |
 | M2 | WebDAV and Nextcloud login | Login Flow v2, credential storage, segment read and write against a real Nextcloud in a manual test |
 | M3 | Lists and tasks UI | Hierarchy, flat view (shared default, per-device override), favorites, tags with shop sections, shopping use case. Navigation 3 with one pane on compact screens and two panes from 840 dp. |
-| M4 | Household tasks | Recurrence, overdue sort, completion history |
+| M4 | Household tasks | Recurrence editor (after last done, every N days, weekdays), "done" records a completion, overdue sort as default for household lists, due and last-done text, history with undo of the user's own newest completion |
 | M4b | Notifications | Due reminders for household tasks. Settings are shared per list or task, and each user can override them. A dismissal is a per-user fact in the log, so the same notification closes on that user's other devices. Needs an ADR before work starts (data model, `POST_NOTIFICATIONS` permission, exact alarms or WorkManager). |
 | M5 | Users and devices | QR linking on Android, code entry on desktop |
 | M6 | Statistics | Per user, per task and per list, with accessible text summaries |
