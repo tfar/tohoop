@@ -77,8 +77,8 @@ public class StatsViewModel(
     ): StatsUiState {
         val today = clock.now().toLocalDateTime(zone).date
         val from = Statistics.periodStart(selected, today)
-        // Compaction adds folded monthly counts here in M7 (ADR-0003 rule 3).
-        val input = StatsInput(view.completions, emptyList())
+        // Completions older than 90 days come as monthly counts after compaction (ADR-0003 rule 3).
+        val input = StatsInput(view.completions, view.folded)
         val nickname = { user: UserId -> view.users[user]?.nickname }
         val people =
             Statistics.countByUser(input, from, zone).map { (id, count) ->
