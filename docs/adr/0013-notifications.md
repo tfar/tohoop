@@ -1,6 +1,6 @@
 # ADR-0013: Notifications for due household tasks
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 
@@ -85,12 +85,25 @@ sequenceDiagram
 
 ## Decision
 
-Open. Do not build on this ADR until a human accepts it.
+We will use **A1 + B1 + C1 + D1 + E1** (accepted by the maintainer on 2026-11-28):
 
-## Consequences (if the recommendation is accepted)
+1. **Trigger (A1):** one daily summary of the repeating tasks that are due or overdue in
+   lists with notifications on.
+2. **Settings (B1):** each list has a shared on/off setting (`notify`). Each user can override
+   it per list with fields on the user entity (`notify.<listId>`: on, off or not set). The
+   summary time is a personal setting on the user entity (`notifyTime`, default 18:00): one
+   summary has one time.
+3. **Dismissal (C1):** dismissing the summary sets `dismissed.summary` on the user entity to
+   the local date. Each device of the user cancels a shown summary whose date is at or before
+   it. Completing a task updates or closes the summary on all devices.
+4. **Android (D1):** WorkManager one-time work at the summary time. `POST_NOTIFICATIONS` is
+   requested in context, with a rationale, when the user turns notifications on.
+5. **Desktop (E1):** tray notifications only while the app runs.
+
+## Consequences
 
 - New Android permission `POST_NOTIFICATIONS`, requested in context when the user turns on
   notifications for a list, with a rationale (AGENTS.md §7.4).
-- New fields: list `notify`, `notifyTime`; user `notify.<listId>`, `dismissed.summary`.
+- New fields: list `notify`; user `notifyTime`, `notify.<listId>`, `dismissed.summary`.
 - Dismissals arrive on other devices with the next sync. In battery saver mode they wait
   until a manual sync or the end of battery saver mode.
