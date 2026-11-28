@@ -6,10 +6,10 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 |---|---|---|
 | [0001](0001-platform-scope-and-modules.md) | Platform scope and module structure | Superseded by ADR-0010 |
 | [0002](0002-sync-append-only-op-log-on-webdav.md) | Sync with an append-only operation log on WebDAV | Accepted |
-| [0003](0003-snapshots-compaction-and-cleanup.md) | Snapshots, compaction and cleanup | Accepted |
-| [0004](0004-identity-device-linking-and-trust.md) | Identity, device linking and trust model | Accepted |
+| [0003](0003-snapshots-compaction-and-cleanup.md) | Snapshots, compaction and cleanup | Accepted (cleanup rollout amended by ADR-0016) |
+| [0004](0004-identity-device-linking-and-trust.md) | Identity, device linking and trust model | Accepted (linking flow amended by ADR-0015) |
 | [0005](0005-recurrence-and-overdue-order.md) | Recurrence and overdue order | Superseded by ADR-0011 |
-| [0006](0006-release-pipeline-and-self-update.md) | Release pipeline and self-update | Accepted |
+| [0006](0006-release-pipeline-and-self-update.md) | Release pipeline and self-update | Superseded by ADR-0014 |
 | [0007](0007-library-stack.md) | Library stack | Accepted |
 | [0008](0008-nextcloud-login-and-repository-setup.md) | Nextcloud login and repository setup | Accepted (rule 3 superseded by ADR-0012) |
 | [0009](0009-tone-of-address-and-low-german-spelling.md) | Tone of address and Low German spelling | Accepted |
@@ -17,3 +17,6 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0011](0011-recurrence-due-dates-for-fixed-schedules.md) | Recurrence and overdue order, with due dates for fixed schedules | Accepted |
 | [0012](0012-plain-http-for-lan-servers.md) | Plain HTTP and private certificates for home servers | Accepted |
 | [0013](0013-notifications.md) | Notifications for due household tasks | Accepted |
+| [0014](0014-release-channel-and-self-update.md) | Release channel and self-update for a private repository | Accepted |
+| [0015](0015-device-link-codes.md) | Link codes in the shared folder | Accepted |
+| [0016](0016-compaction-rollout.md) | Compaction rollout in two steps | Accepted |

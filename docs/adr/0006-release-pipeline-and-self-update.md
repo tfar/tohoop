@@ -1,6 +1,6 @@
 # ADR-0006: Release pipeline and self-update
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0014
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 
