@@ -10,6 +10,7 @@ import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 
 public data class ListHeader(
     val id: ListId,
@@ -141,4 +142,15 @@ public data class ListDetailUiState(
     val doneCount: Int = 0,
     val newTaskTitle: String = "",
     val editor: TaskEditor? = null,
+    val notifications: NotificationDialog? = null,
+)
+
+/** The open notification dialog of this list (ADR-0013). */
+public data class NotificationDialog(
+    /** Shared setting for everyone. */
+    val listNotify: Boolean,
+    /** My override: null follows the shared setting. */
+    val myOverride: Boolean?,
+    /** My daily summary time, for all lists. */
+    val summaryTime: LocalTime,
 )

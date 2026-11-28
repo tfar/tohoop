@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -347,5 +348,30 @@ class ListDetailViewModelTest {
                     .getValue(tub)
                     .recurrence,
             )
+        }
+
+    @Test
+    fun notificationDialogChangesSharedAndPersonalSettings() =
+        runTest(dispatcher) {
+            val bath = commands.lists.create(ListDraft("Bath", kind = ListKind.HOUSEHOLD))
+            val viewModel = viewModel(bath)
+            viewModel.notifications.onOpen()
+            advanceUntilIdle()
+            assertEquals(NotificationDialog(false, null, LocalTime(18, 0)), viewModel.state.value.notifications)
+
+            viewModel.notifications.onSetShared(true)
+            viewModel.notifications.onSetMine(false)
+            viewModel.notifications.onSetTime(LocalTime(7, 0))
+            advanceUntilIdle()
+            assertEquals(NotificationDialog(true, false, LocalTime(7, 0)), viewModel.state.value.notifications)
+
+            viewModel.notifications.onSetMine(null)
+            viewModel.notifications.onClose()
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.notifications)
+            val settings =
+                session.coordinator.view.value.notificationSettings
+                    .getValue(session.account.userId)
+            assertEquals(emptyMap(), settings.listOverrides)
         }
 }

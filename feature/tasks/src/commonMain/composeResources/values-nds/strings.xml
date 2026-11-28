@@ -61,4 +61,15 @@
     <string name="history_ago_one">Vör %1$d Dag, %2$s</string>
     <string name="history_ago_other">Vör %1$d Daag, %2$s</string>
     <string name="action_undo">Trüchnehmen</string>
+    <string name="action_notifications">Benarichtigungen</string>
+    <string name="notify_title">Dääglich Översicht</string>
+    <string name="notify_rationale">Tohoop wiest eenmal an'n Dag en Översicht vun de fälligen Huushooltopgaven.</string>
+    <string name="notify_shared">Disse List för all mitnehmen</string>
+    <string name="notify_mine">För mi</string>
+    <string name="notify_follow">As för all</string>
+    <string name="notify_on">An</string>
+    <string name="notify_off">Ut</string>
+    <string name="notify_time">Mien Klocktiet för de Översicht</string>
+    <string name="notify_blocked">Benarichtigungen för Tohoop sünd in de Systeeminstellungen ut.</string>
+    <string name="action_close">Tomaken</string>
 </resources>

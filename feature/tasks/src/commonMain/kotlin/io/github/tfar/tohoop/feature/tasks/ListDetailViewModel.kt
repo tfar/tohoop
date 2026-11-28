@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -62,6 +63,7 @@ public class ListDetailViewModel(
     public val tasks: TaskEvents = TaskEvents()
     public val editor: EditorEvents = EditorEvents()
     public val view: ViewEvents = ViewEvents()
+    public val notifications: NotificationEvents = NotificationEvents()
 
     private val commands get() = session.commands
 
@@ -207,6 +209,31 @@ public class ListDetailViewModel(
             local.update { it.copy(tagFilter = tag) }
         }
     }
+
+    /** The daily summary settings of this list (ADR-0013). */
+    public inner class NotificationEvents internal constructor() {
+        public fun onOpen() {
+            local.update { it.copy(notificationsOpen = true) }
+        }
+
+        public fun onClose() {
+            local.update { it.copy(notificationsOpen = false) }
+        }
+
+        /** The shared setting for everyone. */
+        public fun onSetShared(notify: Boolean) {
+            viewModelScope.launch { commands.notifications.setListNotify(listId, notify) }
+        }
+
+        /** My override. Null follows the shared setting. */
+        public fun onSetMine(notify: Boolean?) {
+            viewModelScope.launch { commands.notifications.setMyOverride(listId, notify) }
+        }
+
+        public fun onSetTime(time: LocalTime) {
+            viewModelScope.launch { commands.notifications.setMySummaryTime(time) }
+        }
+    }
 }
 
 /** UI-only state of the screen. */
@@ -219,6 +246,7 @@ internal data class LocalState(
     val recurrenceDraft: RecurrenceDraft? = null,
     val newTagName: String = "",
     val newTagKind: TagKind = TagKind.SHOP,
+    val notificationsOpen: Boolean = false,
 )
 
 /** Emits [clock]'s time now and then once a minute. */

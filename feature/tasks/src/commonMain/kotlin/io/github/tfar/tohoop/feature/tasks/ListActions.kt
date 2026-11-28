@@ -18,6 +18,7 @@ import io.github.tfar.tohoop.core.ui.resources.ic_more_vert
 import io.github.tfar.tohoop.core.ui.resources.ic_sort
 import io.github.tfar.tohoop.core.ui.resources.ic_view_agenda
 import io.github.tfar.tohoop.feature.tasks.resources.Res
+import io.github.tfar.tohoop.feature.tasks.resources.action_notifications
 import io.github.tfar.tohoop.feature.tasks.resources.action_sort
 import io.github.tfar.tohoop.feature.tasks.resources.remove_done
 import io.github.tfar.tohoop.feature.tasks.resources.sort_alphabetical
@@ -39,6 +40,7 @@ internal fun ListActions(
     state: ListDetailUiState,
     view: ListDetailViewModel.ViewEvents,
     tasks: ListDetailViewModel.TaskEvents,
+    notifications: ListDetailViewModel.NotificationEvents,
 ) {
     IconAction(
         icon = if (state.flat) UiRes.drawable.ic_account_tree else UiRes.drawable.ic_view_agenda,
@@ -46,7 +48,7 @@ internal fun ListActions(
         onClick = view::onToggleFlat,
     )
     SortMenu(state.sortMode, view::onSortMode)
-    MoreMenu(state, view, tasks)
+    MoreMenu(state, view, tasks, notifications)
 }
 
 @Composable
@@ -84,6 +86,7 @@ private fun MoreMenu(
     state: ListDetailUiState,
     view: ListDetailViewModel.ViewEvents,
     tasks: ListDetailViewModel.TaskEvents,
+    notifications: ListDetailViewModel.NotificationEvents,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -98,6 +101,13 @@ private fun MoreMenu(
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.action_notifications)) },
+                onClick = {
+                    open = false
+                    notifications.onOpen()
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.remove_done)) },
                 enabled = state.doneCount > 0,

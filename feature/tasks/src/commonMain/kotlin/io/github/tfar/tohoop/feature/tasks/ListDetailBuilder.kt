@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.feature.tasks
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.SortMode
@@ -60,6 +61,7 @@ internal class ListDetailBuilder(
             doneCount = done.size,
             newTaskTitle = local.newTaskTitle,
             editor = editor(),
+            notifications = notificationDialog(view, list, local, me),
         )
     }
 
@@ -211,4 +213,16 @@ internal fun subtreeOf(
                 .any { it }
     }
     return result
+}
+
+/** The notification dialog for [list], or null if it is closed (ADR-0013). */
+internal fun notificationDialog(
+    view: RepositoryView,
+    list: TaskList,
+    local: LocalState,
+    me: UserId,
+): NotificationDialog? {
+    if (!local.notificationsOpen) return null
+    val settings = view.notificationSettings[me] ?: NotificationSettings()
+    return NotificationDialog(list.notify, settings.listOverrides[list.id], settings.summaryTime)
 }
