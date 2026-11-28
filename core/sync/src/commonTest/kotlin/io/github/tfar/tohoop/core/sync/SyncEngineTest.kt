@@ -88,7 +88,7 @@ class SyncEngineTest {
             aliceEngine.syncOk(alice)
             val second = RepositoryLayout.segmentPath(device("dev_a"), 2)
             val content = checkNotNull(remote.content(second))
-            remote.delete(second) // for example an upload that is still in progress
+            remote.remove(second) // for example an upload that is still in progress
 
             val bobEngine = SyncEngine(remote, Compressor.None)
             val report = bobEngine.syncOk(bob)

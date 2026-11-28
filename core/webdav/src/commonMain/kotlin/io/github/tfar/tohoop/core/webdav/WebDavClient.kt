@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.webdav
 import io.github.tfar.tohoop.core.sync.RemoteEntry
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.sync.RemoteStore
+import io.github.tfar.tohoop.core.sync.TaggedContent
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
@@ -40,8 +41,7 @@ public class WebDavClient(
     private val root: Url,
     credentials: DavCredentials,
 ) : RemoteStore {
-    private val authorization =
-        "Basic " + Base64.Default.encode("${credentials.loginName}:${credentials.password}".encodeToByteArray())
+    private val requests = DavRequests(http, root, credentials)
 
     override suspend fun folderTag(path: String): RemoteResult<String> =
         propfind(path, depth = "0", PROPFIND_ETAG).then { entries ->
@@ -50,7 +50,7 @@ public class WebDavClient(
 
     override suspend fun list(path: String): RemoteResult<List<RemoteEntry>> =
         propfind(path, depth = "1", PROPFIND_TYPE).then { entries ->
-            val self = DavPath.fromHref(url(path).encodedPath)
+            val self = DavPath.fromHref(requests.url(path).encodedPath)
             RemoteResult.Ok(
                 entries
                     .filter { it.path != self }
@@ -59,7 +59,7 @@ public class WebDavClient(
         }
 
     override suspend fun read(path: String): RemoteResult<ByteArray> =
-        call(HttpMethod.Get, path) { response ->
+        requests.call(HttpMethod.Get, path) { response ->
             when (response.status) {
                 HttpStatusCode.OK -> response.limitedBody(MAX_FILE_BYTES)
                 HttpStatusCode.NotFound -> RemoteResult.NotFound
@@ -77,9 +77,46 @@ public class WebDavClient(
             else -> first.toResult()
         }
 
+    override suspend fun readTagged(path: String): RemoteResult<TaggedContent> =
+        requests.call(HttpMethod.Get, path) { response ->
+            when (response.status) {
+                HttpStatusCode.OK ->
+                    response.limitedBody(MAX_FILE_BYTES).then {
+                        RemoteResult.Ok(TaggedContent(it, response.headers[HttpHeaders.ETag]))
+                    }
+                HttpStatusCode.NotFound -> RemoteResult.NotFound
+                else -> unavailable(response)
+            }
+        }
+
+    override suspend fun replace(
+        path: String,
+        content: ByteArray,
+        ifMatch: String?,
+    ): RemoteResult<Unit> =
+        requests.call(HttpMethod.Put, path, {
+            if (ifMatch == null) header(HttpHeaders.IfNoneMatch, "*") else header(HttpHeaders.IfMatch, ifMatch)
+            setBody(ByteArrayContent(content, ContentType.Application.OctetStream))
+        }) { response ->
+            when (response.status) {
+                HttpStatusCode.Created, HttpStatusCode.NoContent, HttpStatusCode.OK -> RemoteResult.Ok(Unit)
+                HttpStatusCode.PreconditionFailed -> RemoteResult.PreconditionFailed
+                else -> unavailable(response)
+            }
+        }
+
+    override suspend fun delete(path: String): RemoteResult<Unit> =
+        requests.call(HttpMethod.Delete, path) { response ->
+            when (response.status) {
+                HttpStatusCode.NoContent, HttpStatusCode.OK -> RemoteResult.Ok(Unit)
+                HttpStatusCode.NotFound -> RemoteResult.NotFound
+                else -> unavailable(response)
+            }
+        }
+
     /** Creates the folder [path]. An existing folder counts as success. */
     public suspend fun createFolder(path: String): RemoteResult<Unit> =
-        call(HttpMethod(METHOD_MKCOL), path) { response ->
+        requests.call(HttpMethod(METHOD_MKCOL), path) { response ->
             when (response.status) {
                 HttpStatusCode.Created, HttpStatusCode.MethodNotAllowed -> RemoteResult.Ok(Unit)
                 else -> unavailable(response)
@@ -91,7 +128,7 @@ public class WebDavClient(
         content: ByteArray,
     ): PutOutcome {
         val result =
-            call(HttpMethod.Put, path, {
+            requests.call(HttpMethod.Put, path, {
                 // Never overwrite: segments are immutable (ADR-0002).
                 header(HttpHeaders.IfNoneMatch, "*")
                 setBody(ByteArrayContent(content, ContentType.Application.OctetStream))
@@ -127,7 +164,7 @@ public class WebDavClient(
         depth: String,
         body: String,
     ): RemoteResult<List<DavEntry>> =
-        call(HttpMethod(METHOD_PROPFIND), path, {
+        requests.call(HttpMethod(METHOD_PROPFIND), path, {
             header(HEADER_DEPTH, depth)
             setBody(TextContent(body, ContentType.Application.Xml))
         }) { response ->
@@ -144,7 +181,32 @@ public class WebDavClient(
             }
         }
 
-    private suspend fun <T> call(
+    private companion object {
+        const val METHOD_PROPFIND = "PROPFIND"
+        const val METHOD_MKCOL = "MKCOL"
+        const val HEADER_DEPTH = "Depth"
+
+        /** Compressed segments and snapshots are at most 8 MiB (SyncEngine.MAX_SEGMENT_BYTES). */
+        const val MAX_FILE_BYTES = 8 * 1024 * 1024
+        const val MAX_LISTING_BYTES = 4 * 1024 * 1024
+
+        const val PROPFIND_ETAG =
+            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>"""
+        const val PROPFIND_TYPE =
+            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
+    }
+}
+
+/** Sends authorized requests below [root]. Network errors become [RemoteResult.Unavailable]. */
+private class DavRequests(
+    private val http: HttpClient,
+    private val root: Url,
+    credentials: DavCredentials,
+) {
+    private val authorization =
+        "Basic " + Base64.Default.encode("${credentials.loginName}:${credentials.password}".encodeToByteArray())
+
+    suspend fun <T> call(
         method: HttpMethod,
         path: String,
         configure: HttpRequestBuilder.() -> Unit = {},
@@ -163,23 +225,8 @@ public class WebDavClient(
             RemoteResult.Unavailable("Network error: ${e::class.simpleName}")
         }
 
-    private fun url(path: String): Url =
+    fun url(path: String): Url =
         URLBuilder(root)
             .apply { if (path.isNotEmpty()) appendPathSegments(path.split('/')) }
             .build()
-
-    private companion object {
-        const val METHOD_PROPFIND = "PROPFIND"
-        const val METHOD_MKCOL = "MKCOL"
-        const val HEADER_DEPTH = "Depth"
-
-        /** Segments are at most 8 MiB (SyncEngine.MAX_SEGMENT_BYTES). */
-        const val MAX_FILE_BYTES = 8 * 1024 * 1024
-        const val MAX_LISTING_BYTES = 4 * 1024 * 1024
-
-        const val PROPFIND_ETAG =
-            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>"""
-        const val PROPFIND_TYPE =
-            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
-    }
 }

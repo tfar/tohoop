@@ -2,6 +2,7 @@ package io.github.tfar.tohoop.core.webdav
 
 import io.github.tfar.tohoop.core.sync.RemoteEntry
 import io.github.tfar.tohoop.core.sync.RemoteResult
+import io.github.tfar.tohoop.core.sync.TaggedContent
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -167,5 +168,75 @@ class WebDavClientTest {
             assertIs<RemoteResult.Unavailable>(result)
             assertFalse("cloud.example.org" in result.message)
             assertTrue(result.message.startsWith("Network error"))
+        }
+
+    @Test
+    fun readTaggedReturnsTheEntityTag() =
+        runTest {
+            val webDav =
+                client { respond(ByteReadChannel("head"), HttpStatusCode.OK, headersOf(HttpHeaders.ETag, "\"e1\"")) }
+            val result = assertIs<RemoteResult.Ok<TaggedContent>>(webDav.readTagged("HEAD.json"))
+            assertEquals("\"e1\"", result.value.tag)
+            assertContentEquals("head".encodeToByteArray(), result.value.content)
+        }
+
+    @Test
+    fun replaceSendsIfMatchAndReportsAConflict() =
+        runTest {
+            val webDav =
+                client { request ->
+                    respond(
+                        "",
+                        if (request.headers[HttpHeaders.IfMatch] ==
+                            "\"e1\""
+                        ) {
+                            HttpStatusCode.NoContent
+                        } else {
+                            HttpStatusCode.PreconditionFailed
+                        },
+                    )
+                }
+            assertEquals(
+                RemoteResult.Ok(Unit),
+                webDav.replace("HEAD.json", "a".encodeToByteArray(), ifMatch = "\"e1\""),
+            )
+            assertEquals(
+                RemoteResult.PreconditionFailed,
+                webDav.replace("HEAD.json", "b".encodeToByteArray(), ifMatch = "\"e0\""),
+            )
+            assertEquals("PUT", requests.first().method.value)
+        }
+
+    @Test
+    fun replaceWithoutTagOnlyCreates() =
+        runTest {
+            val webDav =
+                client { request ->
+                    respond(
+                        "",
+                        if (request.headers[HttpHeaders.IfNoneMatch] ==
+                            "*"
+                        ) {
+                            HttpStatusCode.Created
+                        } else {
+                            HttpStatusCode.BadRequest
+                        },
+                    )
+                }
+            assertEquals(RemoteResult.Ok(Unit), webDav.replace("HEAD.json", "a".encodeToByteArray(), ifMatch = null))
+            assertEquals(null, requests.single().headers[HttpHeaders.IfMatch])
+        }
+
+    @Test
+    fun deleteMapsMissingFiles() =
+        runTest {
+            val webDav =
+                client { request ->
+                    val missing = request.url.encodedPath.endsWith("gone")
+                    respond("", if (missing) HttpStatusCode.NotFound else HttpStatusCode.NoContent)
+                }
+            assertEquals(RemoteResult.Ok(Unit), webDav.delete("ops/dev/0000000001.jsonl.zst"))
+            assertEquals(RemoteResult.NotFound, webDav.delete("gone"))
+            assertEquals("DELETE", requests.first().method.value)
         }
 }

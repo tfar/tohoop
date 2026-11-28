@@ -13,11 +13,20 @@ public sealed interface RemoteResult<out T> {
     /** [RemoteStore.createNew] found an existing file. */
     public data object AlreadyExists : RemoteResult<Nothing>
 
+    /** [RemoteStore.replace] found another version of the file than expected (HTTP 412). */
+    public data object PreconditionFailed : RemoteResult<Nothing>
+
     /** Network error, server error or missing permission. The caller may retry later. */
     public data class Unavailable(
         val message: String,
     ) : RemoteResult<Nothing>
 }
+
+/** File content with its entity tag. [tag] is null if the server sent none. */
+public class TaggedContent(
+    public val content: ByteArray,
+    public val tag: String?,
+)
 
 public data class RemoteEntry(
     val name: String,
@@ -41,6 +50,23 @@ public interface RemoteStore {
         path: String,
         content: ByteArray,
     ): RemoteResult<Unit>
+
+    /** Reads a file and its entity tag, for a later [replace]. */
+    public suspend fun readTagged(path: String): RemoteResult<TaggedContent>
+
+    /**
+     * Writes [path] only if it still has the tag [ifMatch] (`If-Match`). With [ifMatch] null,
+     * it writes only if the file does not exist (`If-None-Match: *`). Otherwise the result is
+     * [RemoteResult.PreconditionFailed]. ADR-0003 uses it for `HEAD.json`.
+     */
+    public suspend fun replace(
+        path: String,
+        content: ByteArray,
+        ifMatch: String?,
+    ): RemoteResult<Unit>
+
+    /** Deletes a file. A missing file gives [RemoteResult.NotFound]. */
+    public suspend fun delete(path: String): RemoteResult<Unit>
 }
 
 /** File names in the repository (ADR-0002). */
@@ -48,9 +74,14 @@ public object RepositoryLayout {
     public const val ROOT: String = ""
     public const val MARKER: String = "tohoop.json"
     public const val OPS: String = "ops"
+    public const val SNAPSHOTS: String = "snapshots"
+
+    /** Points to the current snapshot (ADR-0003). */
+    public const val HEAD: String = "HEAD.json"
 
     private const val SEQUENCE_DIGITS = 10
     private const val SEGMENT_SUFFIX = ".jsonl.zst"
+    private const val SNAPSHOT_SUFFIX = ".json.zst"
 
     public fun deviceFolder(device: DeviceId): String = "$OPS/${device.value}"
 
@@ -60,6 +91,12 @@ public object RepositoryLayout {
     ): String = "${deviceFolder(device)}/${segmentName(sequence)}"
 
     public fun segmentName(sequence: Long): String = sequence.toString().padStart(SEQUENCE_DIGITS, '0') + SEGMENT_SUFFIX
+
+    /** `snapshots/<hlc>-<deviceId>.json.zst`. The HLC sorts the names in clock order. */
+    public fun snapshotPath(
+        hlc: Hlc,
+        device: DeviceId,
+    ): String = "$SNAPSHOTS/${hlc.encode()}-${device.value}$SNAPSHOT_SUFFIX"
 
     /** Parses a segment file name. Returns null for other files. */
     public fun parseSegmentName(name: String): Long? {

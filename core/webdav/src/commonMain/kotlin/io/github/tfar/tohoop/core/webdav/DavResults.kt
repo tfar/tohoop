@@ -39,5 +39,6 @@ internal inline fun <A, B> RemoteResult<A>.then(next: (A) -> RemoteResult<B>): R
         is RemoteResult.Ok -> next(value)
         RemoteResult.NotFound -> RemoteResult.NotFound
         RemoteResult.AlreadyExists -> RemoteResult.AlreadyExists
+        RemoteResult.PreconditionFailed -> RemoteResult.PreconditionFailed
         is RemoteResult.Unavailable -> this
     }
