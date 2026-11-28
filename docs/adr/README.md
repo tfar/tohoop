@@ -15,3 +15,4 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0009](0009-tone-of-address-and-low-german-spelling.md) | Tone of address and Low German spelling | Accepted |
 | [0010](0010-split-app-modules-for-agp-9.md) | Split app modules for AGP 9 | Accepted |
 | [0011](0011-recurrence-due-dates-for-fixed-schedules.md) | Recurrence and overdue order, with due dates for fixed schedules | Accepted |
+| [0012](0012-plain-http-for-lan-servers.md) | Plain HTTP and private certificates for home servers | Proposed |
