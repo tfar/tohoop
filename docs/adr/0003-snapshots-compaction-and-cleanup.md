@@ -1,6 +1,7 @@
 # ADR-0003: Snapshots, compaction and cleanup
 
 - **Status:** Accepted
+- **Partly amended:** cleanup rollout by ADR-0016.
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 

@@ -1,6 +1,7 @@
 # ADR-0004: Identity, device linking and trust model
 
 - **Status:** Accepted
+- **Partly amended:** linking flow by ADR-0015.
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 
