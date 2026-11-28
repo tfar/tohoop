@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_title">People and devices</string>
+    <string name="people_me">%1$s (you)</string>
+    <string name="this_device">This device</string>
+    <string name="action_edit_profile">Edit my profile</string>
+    <string name="action_add_device">Add a device</string>
+    <string name="action_remove_device">Remove %1$s</string>
+    <string name="profile_title">My profile</string>
+    <string name="profile_nickname">Nickname</string>
+    <string name="profile_emoji">Emoji (optional)</string>
+    <string name="profile_color">Color</string>
+    <string name="offer_title">Add a device</string>
+    <string name="offer_text">On the new device, sign in to Nextcloud, choose this shared folder, then tap “I already use Tohoop”. Scan this code or type it.</string>
+    <string name="offer_valid_until">Valid until %1$s</string>
+    <string name="offer_expired">This code expired. Close and create a new one.</string>
+    <string name="offer_qr_description">QR code to add a device for %1$s</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_text">The device disappears from this list. It keeps access to the shared folder until you revoke its app password in Nextcloud.</string>
+    <string name="action_close">Close</string>
+</resources>

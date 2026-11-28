@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.feature.lists
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,9 +45,11 @@ public fun ListsScreen(
     viewModel: ListsViewModel,
     onOpenList: (ListId) -> Unit,
     modifier: Modifier = Modifier,
+    /** Extra header actions from the app, for example "People" (feature modules do not know each other). */
+    headerActions: @Composable RowScope.() -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ListsContent(state, viewModel.events, onOpenList, modifier)
+    ListsContent(state, viewModel.events, onOpenList, modifier, headerActions)
     ListsDialogs(state.dialog, viewModel.events)
 }
 
@@ -56,6 +59,7 @@ private fun ListsContent(
     events: ListsViewModel.Events,
     onOpenList: (ListId) -> Unit,
     modifier: Modifier,
+    headerActions: @Composable RowScope.() -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
@@ -64,6 +68,7 @@ private fun ListsContent(
                 title = stringResource(Res.string.lists_title),
                 subtitle = stringResource(state.sync.label()),
                 actions = {
+                    headerActions()
                     IconAction(
                         UiRes.drawable.ic_sync,
                         stringResource(UiRes.string.uiSyncNow),

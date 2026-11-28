@@ -120,7 +120,7 @@ public class SessionManager internal constructor(
                 when {
                     account == null -> SessionState.NotConnected
                     secret == null -> SessionState.CredentialsMissing(account)
-                    else -> connected(account, coordinator(account, secret))
+                    else -> connected(withRepoId(account, secret), coordinator(account, secret))
                 }
             stateFlow.value = state
             state
@@ -144,6 +144,7 @@ public class SessionManager internal constructor(
                     repositoryPath = path,
                     userId = user,
                     deviceId = DeviceId("dev-" + Uuid.random()),
+                    repoId = (setup.inspect(account, path) as? FolderState.Repository)?.marker?.repoId,
                 )
             credentials.save(settings.credentialKey, account.credentials.password)
             accounts.save(settings)
@@ -188,6 +189,17 @@ public class SessionManager internal constructor(
             !match.value.isValidAt(clock.now()) -> PersonLookup.Expired
             else -> PersonLookup.Found(match.key, view.users[match.key]?.nickname.orEmpty())
         }
+    }
+
+    /** Fills in the repository id for installs from before M5, once. Offline: try again next start. */
+    private suspend fun withRepoId(
+        settings: AccountSettings,
+        secret: String,
+    ): AccountSettings {
+        if (settings.repoId != null) return settings
+        val account = NextcloudAccount(Url(settings.serverUrl), DavCredentials(settings.loginName, secret))
+        val repoId = (setup.inspect(account, settings.repositoryPath) as? FolderState.Repository)?.marker?.repoId
+        return settings.copy(repoId = repoId).also { if (repoId != null) accounts.save(it) }
     }
 
     private fun connected(

@@ -4,9 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.FolderState
 import io.github.tfar.tohoop.core.data.JoinAs
+import io.github.tfar.tohoop.core.data.PersonLookup
 import io.github.tfar.tohoop.core.data.RepositoryConnector
 import io.github.tfar.tohoop.core.data.RepositorySetup
 import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.model.LinkCodes
+import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.webdav.LoginResult
 import io.github.tfar.tohoop.core.webdav.LoginSession
@@ -44,10 +47,34 @@ public enum class OnboardingError {
     FOLDER_NEWER_FORMAT,
     NICKNAME_EMPTY,
     SETUP_FAILED,
+    CODE_INVALID,
+    CODE_NOT_FOUND,
+    CODE_EXPIRED,
+
+    /** The scanned QR code belongs to another shared folder. */
+    CODE_OTHER_FOLDER,
 }
 
 /** Immutable UI state of the onboarding (AGENTS.md §4.2). */
 public sealed interface OnboardingUiState {
+    /** An existing repository: new person or join an existing one (ADR-0015). */
+    public data class ChoosePerson(
+        val path: String,
+        val repoId: String,
+    ) : OnboardingUiState
+
+    public data class JoinPerson(
+        val path: String,
+        val repoId: String,
+        val code: String = "",
+        /** Set from a scanned QR code: only this person may match. */
+        val expectedUser: UserId? = null,
+        val scanning: Boolean = false,
+        val found: PersonLookup.Found? = null,
+        val error: OnboardingError? = null,
+        val busy: Boolean = false,
+    ) : OnboardingUiState
+
     public data class EnterServer(
         val input: String = "",
         val error: OnboardingError? = null,
@@ -98,6 +125,7 @@ public class OnboardingViewModel(
     public val server: ServerEvents = ServerEvents()
     public val folder: FolderEvents = FolderEvents()
     public val nickname: NicknameEvents = NicknameEvents()
+    public val join: JoinEvents = JoinEvents()
 
     /** Server address and browser login. */
     public inner class ServerEvents internal constructor() {
@@ -202,17 +230,13 @@ public class OnboardingViewModel(
             stateFlow.value = current.copy(busy = true, error = null)
             viewModelScope.launch {
                 stateFlow.value =
-                    when (setup.inspect(account, current.path)) {
+                    when (val folder = setup.inspect(account, current.path)) {
                         FolderState.NotARepository ->
                             OnboardingUiState.EnterNickname(
                                 current.path,
                                 createsRepository = true,
                             )
-                        is FolderState.Repository ->
-                            OnboardingUiState.EnterNickname(
-                                current.path,
-                                createsRepository = false,
-                            )
+                        is FolderState.Repository -> OnboardingUiState.ChoosePerson(current.path, folder.marker.repoId)
                         is FolderState.NewerFormat ->
                             current.copy(
                                 busy = false,
@@ -243,6 +267,87 @@ public class OnboardingViewModel(
                             )
                     }
             }
+        }
+    }
+
+    /** New person or join an existing one with a code or QR code (ADR-0015). */
+    public inner class JoinEvents internal constructor() {
+        public fun onNewPerson() {
+            val current = stateFlow.value as? OnboardingUiState.ChoosePerson ?: return
+            stateFlow.value = OnboardingUiState.EnterNickname(current.path, createsRepository = false)
+        }
+
+        public fun onExistingPerson() {
+            val current = stateFlow.value as? OnboardingUiState.ChoosePerson ?: return
+            stateFlow.value = OnboardingUiState.JoinPerson(current.path, current.repoId)
+        }
+
+        public fun onCodeChange(code: String) {
+            stateFlow.update {
+                (it as? OnboardingUiState.JoinPerson)?.copy(
+                    code = code,
+                    expectedUser = null,
+                    found = null,
+                    error = null,
+                )
+                    ?: it
+            }
+        }
+
+        public fun onStartScan() {
+            stateFlow.update { (it as? OnboardingUiState.JoinPerson)?.copy(scanning = true, error = null) ?: it }
+        }
+
+        public fun onCancelScan() {
+            stateFlow.update { (it as? OnboardingUiState.JoinPerson)?.copy(scanning = false) ?: it }
+        }
+
+        /** A scanned QR code: it must be a Tohoop link for this folder. */
+        public fun onScanned(text: String) {
+            val current = stateFlow.value as? OnboardingUiState.JoinPerson ?: return
+            val request = LinkCodes.parseUri(text)
+            stateFlow.value =
+                when {
+                    request == null -> current.copy(scanning = false, error = OnboardingError.CODE_INVALID)
+                    request.repoId != current.repoId ->
+                        current.copy(
+                            scanning = false,
+                            error = OnboardingError.CODE_OTHER_FOLDER,
+                        )
+                    else -> current.copy(scanning = false, code = request.code, expectedUser = request.user)
+                }
+            if (request != null && request.repoId == current.repoId) onFind()
+        }
+
+        public fun onFind() {
+            val current = stateFlow.value as? OnboardingUiState.JoinPerson
+            val account = account
+            if (current == null || account == null) return
+            val code = LinkCodes.normalize(current.code)
+            if (code == null) {
+                stateFlow.value = current.copy(error = OnboardingError.CODE_INVALID)
+                return
+            }
+            stateFlow.value = current.copy(busy = true, error = null, found = null)
+            viewModelScope.launch {
+                val lookup = connector.findPerson(account, current.path, code, current.expectedUser)
+                stateFlow.value =
+                    when (lookup) {
+                        is PersonLookup.Found -> current.copy(busy = false, found = lookup)
+                        PersonLookup.NotFound -> current.copy(busy = false, error = OnboardingError.CODE_NOT_FOUND)
+                        PersonLookup.Expired -> current.copy(busy = false, error = OnboardingError.CODE_EXPIRED)
+                        is PersonLookup.Unavailable -> current.copy(busy = false, error = OnboardingError.NETWORK)
+                    }
+            }
+        }
+
+        public fun onConfirm() {
+            val current = stateFlow.value as? OnboardingUiState.JoinPerson
+            val found = current?.found
+            val account = account
+            if (current == null || found == null || account == null) return
+            stateFlow.value = current.copy(busy = true)
+            viewModelScope.launch { connector.connect(account, current.path, JoinAs.ExistingPerson(found.user)) }
         }
     }
 

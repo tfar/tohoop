@@ -7,4 +7,5 @@
     <string name="summary_title_other">%1$d Haushaltsaufgaben sind fällig</string>
     <string name="summary_channel_name">Tägliche Übersicht</string>
     <string name="summary_channel_description">Eine Benachrichtigung pro Tag mit den fälligen Haushaltsaufgaben.</string>
+    <string name="people_action">Personen und Geräte</string>
 </resources>

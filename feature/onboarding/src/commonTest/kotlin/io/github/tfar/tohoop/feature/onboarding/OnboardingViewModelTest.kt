@@ -37,7 +37,26 @@ import kotlin.time.Duration.Companion.seconds
 class OnboardingViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val opened = mutableListOf<String>()
-    private val connected = mutableListOf<Pair<String, String>>()
+    private val connected = mutableListOf<Pair<String, JoinAs>>()
+    private var lookup: PersonLookup = PersonLookup.NotFound
+
+    private val connector =
+        object : RepositoryConnector {
+            override suspend fun connect(
+                account: NextcloudAccount,
+                path: String,
+                joinAs: JoinAs,
+            ) {
+                connected += path to joinAs
+            }
+
+            override suspend fun findPerson(
+                account: NextcloudAccount,
+                path: String,
+                code: String,
+                expectedUser: UserId?,
+            ): PersonLookup = lookup
+        }
     private val requests = mutableListOf<HttpRequestData>()
     private var loginFinished = false
     private var markerExists = false
@@ -76,22 +95,7 @@ class OnboardingViewModelTest {
         OnboardingViewModel(
             NextcloudLogin(http),
             RepositorySetup(http),
-            object : RepositoryConnector {
-                override suspend fun connect(
-                    account: NextcloudAccount,
-                    path: String,
-                    joinAs: JoinAs,
-                ) {
-                    connected += path to (joinAs as JoinAs.NewPerson).nickname
-                }
-
-                override suspend fun findPerson(
-                    account: NextcloudAccount,
-                    path: String,
-                    code: String,
-                    expectedUser: UserId?,
-                ) = PersonLookup.NotFound
-            },
+            connector,
             UrlOpener { opened += it },
         )
 
@@ -160,7 +164,7 @@ class OnboardingViewModelTest {
             viewModel.nickname.onChange("  Anna ")
             viewModel.nickname.onFinish()
             advanceUntilIdle()
-            assertEquals(listOf("Familie" to "Anna"), connected)
+            assertEquals(listOf<Pair<String, JoinAs>>("Familie" to JoinAs.NewPerson("Anna")), connected)
             val marker = requests.single { it.method.value == "PUT" }
             assertEquals("/remote.php/dav/files/anna/Familie/tohoop.json", marker.url.encodedPath)
         }
@@ -174,11 +178,13 @@ class OnboardingViewModelTest {
             finishLogin()
             viewModel.folder.onUse()
             advanceUntilIdle()
+            assertIs<OnboardingUiState.ChoosePerson>(viewModel.state.value)
+            viewModel.join.onNewPerson()
             assertEquals(false, (viewModel.state.value as OnboardingUiState.EnterNickname).createsRepository)
             viewModel.nickname.onChange("Ben")
             viewModel.nickname.onFinish()
             advanceUntilIdle()
-            assertEquals(listOf("" to "Ben"), connected)
+            assertEquals(listOf<Pair<String, JoinAs>>("" to JoinAs.NewPerson("Ben")), connected)
             assertEquals(0, requests.count { it.method.value == "PUT" })
         }
 
@@ -190,6 +196,49 @@ class OnboardingViewModelTest {
             viewModel.server.onCancelLogin()
             advanceUntilIdle()
             assertEquals(OnboardingUiState.EnterServer(), viewModel.state.value)
+        }
+
+    @Test
+    fun joinsAnExistingPersonWithACode() =
+        runTest(dispatcher) {
+            markerExists = true
+            val viewModel = viewModel()
+            submitServer(viewModel)
+            finishLogin()
+            viewModel.folder.onUse()
+            advanceUntilIdle()
+            viewModel.join.onExistingPerson()
+            viewModel.join.onCodeChange("k7p")
+            viewModel.join.onFind()
+            assertEquals(OnboardingError.CODE_INVALID, (viewModel.state.value as OnboardingUiState.JoinPerson).error)
+
+            lookup = PersonLookup.Found(UserId("usr-anna"), "Anna")
+            viewModel.join.onCodeChange("k7p 2qx")
+            viewModel.join.onFind()
+            advanceUntilIdle()
+            assertEquals("Anna", (viewModel.state.value as OnboardingUiState.JoinPerson).found?.nickname)
+            viewModel.join.onConfirm()
+            advanceUntilIdle()
+            assertEquals(listOf<Pair<String, JoinAs>>("" to JoinAs.ExistingPerson(UserId("usr-anna"))), connected)
+        }
+
+    @Test
+    fun scannedCodeOfAnotherFolderIsRefused() =
+        runTest(dispatcher) {
+            markerExists = true
+            val viewModel = viewModel()
+            submitServer(viewModel)
+            finishLogin()
+            viewModel.folder.onUse()
+            advanceUntilIdle()
+            viewModel.join.onExistingPerson()
+            viewModel.join.onStartScan()
+            viewModel.join.onScanned("tohoop://link?v=1&repo=other&user=usr-anna&code=K7P2QX")
+            val state = viewModel.state.value as OnboardingUiState.JoinPerson
+            assertEquals(OnboardingError.CODE_OTHER_FOLDER, state.error)
+            assertEquals(false, state.scanning)
+            viewModel.join.onScanned("not a link")
+            assertEquals(OnboardingError.CODE_INVALID, (viewModel.state.value as OnboardingUiState.JoinPerson).error)
         }
 
     private companion object {

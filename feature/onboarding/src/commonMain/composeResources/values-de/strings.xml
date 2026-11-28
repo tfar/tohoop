@@ -35,4 +35,19 @@
     <string name="action_finish">Fertig</string>
     <string name="error_nickname_empty">Gib einen Spitznamen ein.</string>
     <string name="error_setup_failed">Der gemeinsame Ordner konnte nicht eingerichtet werden. Versuche es noch einmal.</string>
+    <string name="choose_title">Wer bist du?</string>
+    <string name="choose_text">Dieser gemeinsame Ordner wird schon verwendet.</string>
+    <string name="action_new_person">Ich bin neu hier</string>
+    <string name="action_existing_person">Ich nutze Tohoop schon auf einem anderen Gerät</string>
+    <string name="join_title">Als bestehende Person beitreten</string>
+    <string name="join_text">Öffne auf deinem anderen Gerät „Personen und Geräte“, tippe auf „Gerät hinzufügen“ und gib den angezeigten Code ein.</string>
+    <string name="join_code_label">Code</string>
+    <string name="action_scan">QR-Code scannen</string>
+    <string name="action_find">Suchen</string>
+    <string name="join_found">Als %1$s beitreten?</string>
+    <string name="action_join">Beitreten</string>
+    <string name="error_code_invalid">Gib den 6-stelligen Code ein.</string>
+    <string name="error_code_not_found">Keine Person hat diesen Code. Prüfe, ob das andere Gerät synchronisiert hat, und versuche es noch einmal.</string>
+    <string name="error_code_expired">Dieser Code ist abgelaufen. Erstelle auf dem anderen Gerät einen neuen.</string>
+    <string name="error_code_other_folder">Dieser QR-Code gehört zu einem anderen gemeinsamen Ordner.</string>
 </resources>

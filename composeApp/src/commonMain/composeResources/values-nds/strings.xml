@@ -8,4 +8,5 @@
     <string name="summary_title_other">%1$d Huushooltopgaven sünd fällig</string>
     <string name="summary_channel_name">Dääglich Översicht</string>
     <string name="summary_channel_description">Een Benarichtigung per Dag mit de fälligen Huushooltopgaven.</string>
+    <string name="people_action">Personen un Reedschoppen</string>
 </resources>
