@@ -37,6 +37,15 @@ jobs:
       - name: Assemble Android debug app
         run: ./gradlew :androidApp:assembleDebug
 
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: composeApp/build/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
