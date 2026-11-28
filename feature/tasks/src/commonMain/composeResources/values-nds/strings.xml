@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
+<resources>
+    <string name="add_task_hint">Nee Opgaav</string>
+    <string name="add_item_hint">Nee Artikel</string>
+    <string name="action_add">Dortodoon</string>
+    <string name="action_sort">Sorteren</string>
+    <string name="sort_manual">Egen Reeg</string>
+    <string name="sort_alphabetical">Alphabeetsch</string>
+    <string name="sort_tag">Na Stichwoort</string>
+    <string name="view_flat">All Opgaven vun de Ünnerlisten wiesen</string>
+    <string name="view_tree">Ünnerlisten wiesen</string>
+    <string name="view_share">Disse Ansicht op all Reedschoppen bruken</string>
+    <string name="remove_done">Daane Opgaven wegdoon</string>
+    <string name="filter_all">All</string>
+    <string name="section_no_tag">Ahn Stichwoort</string>
+    <string name="section_sub_lists">Ünnerlisten</string>
+    <string name="section_done">Daan</string>
+    <string name="empty_list">Hier is nix to doon.</string>
+    <string name="list_missing">Disse List is wegdaan worrn.</string>
+    <string name="task_mark_done">%1$s as daan markeren</string>
+    <string name="task_mark_open">%1$s as nich daan markeren</string>
+    <string name="task_in_list">in %1$s</string>
+    <string name="editor_title">Opgaav bearbeiden</string>
+    <string name="editor_task_title">Titel</string>
+    <string name="editor_quantity">Mengde (optschonal)</string>
+    <string name="editor_notes">Notizen</string>
+    <string name="editor_tags">Stichwöör</string>
+    <string name="new_tag">Nee Stichwoort</string>
+    <string name="tag_kind_shop">Laden</string>
+    <string name="tag_kind_general">Allgemeen</string>
+    <string name="action_add_tag">Stichwoort dortodoon</string>
+    <string name="open_tasks_one">%1$d apen</string>
+    <string name="open_tasks_other">%1$d apen</string>
+</resources>

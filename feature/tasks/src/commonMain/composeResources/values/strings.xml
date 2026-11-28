@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_task_hint">Add a task</string>
+    <string name="add_item_hint">Add an item</string>
+    <string name="action_add">Add</string>
+    <string name="action_sort">Sort</string>
+    <string name="sort_manual">Manual order</string>
+    <string name="sort_alphabetical">Alphabetical</string>
+    <string name="sort_tag">By tag</string>
+    <string name="view_flat">Show all tasks of sub-lists</string>
+    <string name="view_tree">Show sub-lists</string>
+    <string name="view_share">Use this view on all devices</string>
+    <string name="remove_done">Remove done tasks</string>
+    <string name="filter_all">All</string>
+    <string name="section_no_tag">Without tag</string>
+    <string name="section_sub_lists">Sub-lists</string>
+    <string name="section_done">Done</string>
+    <string name="empty_list">Nothing to do here.</string>
+    <string name="list_missing">This list was deleted.</string>
+    <string name="task_mark_done">Mark %1$s as done</string>
+    <string name="task_mark_open">Mark %1$s as not done</string>
+    <string name="task_in_list">in %1$s</string>
+    <string name="editor_title">Edit task</string>
+    <string name="editor_task_title">Title</string>
+    <string name="editor_quantity">Quantity (optional)</string>
+    <string name="editor_notes">Notes</string>
+    <string name="editor_tags">Tags</string>
+    <string name="new_tag">New tag</string>
+    <string name="tag_kind_shop">Shop</string>
+    <string name="tag_kind_general">General</string>
+    <string name="action_add_tag">Add tag</string>
+    <string name="open_tasks_one">%1$d open</string>
+    <string name="open_tasks_other">%1$d open</string>
+</resources>
