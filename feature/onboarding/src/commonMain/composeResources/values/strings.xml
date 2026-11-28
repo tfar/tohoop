@@ -10,7 +10,7 @@
     <string name="error_server_malformed">This is not a valid server address.</string>
     <string name="error_server_not_https">The server must use HTTPS.</string>
     <string name="error_server_credentials">Do not put a user name or password in the address.</string>
-    <string name="error_network">The server cannot be reached. Check the address and your connection.</string>
+    <string name="error_network">The server cannot be reached. Check the address and your connection. If your server uses its own certificate authority, install its CA certificate on this device.</string>
     <string name="error_server_rejected">The server answered in an unexpected way. Check that it is a Nextcloud server.</string>
     <string name="error_login_timeout">The login took too long. Start again.</string>
     <string name="login_title">Log in in your browser</string>

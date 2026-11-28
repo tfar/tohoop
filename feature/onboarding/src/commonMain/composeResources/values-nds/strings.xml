@@ -11,7 +11,7 @@
     <string name="error_server_malformed">Dat is keen güllige Serveradress.</string>
     <string name="error_server_not_https">De Server mutt HTTPS bruken.</string>
     <string name="error_server_credentials">Schriev keen Brukernaam un keen Passwoort in de Adress.</string>
-    <string name="error_network">De Server is nich to kriegen. Pröv de Adress un dien Verbinnen.</string>
+    <string name="error_network">De Server is nich to kriegen. Pröv de Adress un dien Verbinnen. Wenn dien Server en egen Zertifizeerstell bruukt, installeer ehr CA-Zertifikat op dit Reedschop.</string>
     <string name="error_server_rejected">De Server hett anners antert as dacht. Pröv, wat dat en Nextcloud-Server is.</string>
     <string name="error_login_timeout">Dat Anmellen hett to lang duert. Fang noch mal an.</string>
     <string name="login_title">Meld di in'n Browser an</string>
