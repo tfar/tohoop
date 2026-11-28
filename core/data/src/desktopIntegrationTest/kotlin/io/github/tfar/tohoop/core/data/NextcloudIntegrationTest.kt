@@ -111,6 +111,100 @@ class NextcloudIntegrationTest {
         assertEquals(listOf<Byte>(0x28, 0xB5.toByte(), 0x2F, 0xFD.toByte()), segment.take(4))
     }
 
+    @Test
+    fun secondDeviceJoinsAPersonWithALinkCode() =
+        runTest {
+            try {
+                assertIs<RemoteResult.Ok<Unit>>(setup.createFolder(account, folder))
+                assertIs<RemoteResult.Ok<*>>(setup.createRepository(account, folder))
+                val phone = sessionManager()
+                phone.connect(account, folder, JoinAs.NewPerson("Anna"))
+                val anna = phone.state.value as SessionState.Connected
+                val offer =
+                    anna.commands.members.createLinkCode(
+                        anna.account.userId,
+                        Clock.System.now(),
+                        kotlin.random.Random,
+                    )
+                val upload = assertIs<SyncOutcome.Completed>(anna.coordinator.sync(SyncTrigger.MANUAL))
+                assertIs<SyncResult.Success>(upload.result)
+
+                val laptop = sessionManager()
+                assertEquals(PersonLookup.NotFound, laptop.findPerson(account, folder, "AAAAAA"))
+                val found = laptop.findPerson(account, folder, offer.code, expectedUser = anna.account.userId)
+                assertEquals(PersonLookup.Found(anna.account.userId, "Anna"), found)
+                laptop.connect(account, folder, JoinAs.ExistingPerson(anna.account.userId))
+                val joined = laptop.state.value as SessionState.Connected
+                joined.coordinator.sync(SyncTrigger.MANUAL)
+
+                val view = joined.coordinator.view.value
+                assertEquals(anna.account.userId, joined.account.userId)
+                assertEquals("Anna", view.users.getValue(anna.account.userId).nickname)
+                assertEquals(2, view.devices.values.count { it.userId == anna.account.userId })
+                assertEquals(null, view.linkOffers[anna.account.userId], "the code is used up")
+            } finally {
+                http.request(RepositorySetup.folderUrl(account.filesRoot, folder)) {
+                    method = HttpMethod.Delete
+                    basicAuth(user, password)
+                }
+            }
+        }
+
+    /** A session manager with its own in-memory database and stores, like a separate device. */
+    private fun sessionManager(): SessionManager {
+        val driver =
+            app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver(
+                app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver.IN_MEMORY,
+            )
+        io.github.tfar.tohoop.core.data.db.TohoopDatabase.Schema
+            .create(driver)
+        val accounts =
+            object : AccountStore {
+                override val account = kotlinx.coroutines.flow.MutableStateFlow<AccountSettings?>(null)
+
+                override suspend fun save(settings: AccountSettings) {
+                    account.value = settings
+                }
+
+                override suspend fun clear() {
+                    account.value = null
+                }
+            }
+        val secrets = mutableMapOf<String, String>()
+        val credentials =
+            object : CredentialStore {
+                override suspend fun save(
+                    key: String,
+                    secret: String,
+                ) {
+                    secrets[key] = secret
+                }
+
+                override suspend fun load(key: String): String? = secrets[key]
+
+                override suspend fun delete(key: String) {
+                    secrets.remove(key)
+                }
+            }
+        return SessionManager(
+            accounts,
+            credentials,
+            setup,
+            io.github.tfar.tohoop.core.data.db
+                .TohoopDatabase(driver),
+            ZstdCompressor(),
+            PowerState { false },
+            PlatformInfo("Integration test"),
+            Clock.System,
+            kotlinx.coroutines.Dispatchers.IO,
+            {
+                kotlin.uuid.Uuid
+                    .random()
+                    .toString()
+            },
+        )
+    }
+
     private companion object {
         fun requireEnv(name: String): String =
             checkNotNull(System.getenv(name)) { "Set $name. Run scripts/nextcloud-integration-test.sh." }

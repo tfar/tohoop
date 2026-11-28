@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.Device
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.LinkOffer
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.NotificationSettings
@@ -29,7 +30,9 @@ public data class RepositoryView(
     val completions: List<Completion>,
     val favorites: Map<UserId, Set<ListId>>,
     /** Notification settings per user (ADR-0013). Users without settings use the defaults. */
-    val notificationSettings: Map<UserId, NotificationSettings> = emptyMap(),
+    val notificationSettings: Map<UserId, NotificationSettings>,
+    /** Link codes per user (ADR-0015), including expired ones. */
+    val linkOffers: Map<UserId, LinkOffer>,
 )
 
 /**
@@ -71,6 +74,7 @@ public fun CrdtState.materialize(): RepositoryView {
         completions,
         members.favorites,
         members.notificationSettings,
+        members.linkOffers,
     )
 }
 

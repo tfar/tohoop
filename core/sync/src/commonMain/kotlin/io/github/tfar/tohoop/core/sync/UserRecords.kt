@@ -1,11 +1,14 @@
 package io.github.tfar.tohoop.core.sync
 
+import io.github.tfar.tohoop.core.model.LinkCodes
+import io.github.tfar.tohoop.core.model.LinkOffer
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.User
 import io.github.tfar.tohoop.core.model.UserId
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlin.time.Instant
 
 /** Reads user entities: profile and per-user settings such as favorites. */
 internal class UserRecords(
@@ -43,6 +46,19 @@ internal class UserRecords(
         records
             .map { (id, record) -> UserId(id) to record.notificationSettings() }
             .toMap()
+
+    /** Active and expired link codes per user (ADR-0015). Callers check the expiry. */
+    val linkOffers: Map<UserId, LinkOffer> =
+        records
+            .mapNotNull { (id, record) ->
+                val code = record.string(Fields.LINK_CODE)?.let(LinkCodes::normalize)
+                val expires =
+                    record
+                        .string(
+                            Fields.LINK_CODE_EXPIRES,
+                        )?.let { runCatching { Instant.parse(it) }.getOrNull() }
+                if (code != null && expires != null) UserId(id) to LinkOffer(code, expires) else null
+            }.toMap()
 
     private fun EntityRecord.notificationSettings(): NotificationSettings {
         val time = string(Fields.NOTIFY_TIME)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }

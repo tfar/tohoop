@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.feature.onboarding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.FolderState
+import io.github.tfar.tohoop.core.data.JoinAs
 import io.github.tfar.tohoop.core.data.RepositoryConnector
 import io.github.tfar.tohoop.core.data.RepositorySetup
 import io.github.tfar.tohoop.core.data.SessionManager
@@ -264,7 +265,7 @@ public class OnboardingViewModel(
                     val ready =
                         !current.createsRepository || setup.createRepository(account, current.path) is RemoteResult.Ok
                     if (ready) {
-                        connector.connect(account, current.path, nickname)
+                        connector.connect(account, current.path, JoinAs.NewPerson(nickname))
                     } else {
                         stateFlow.value = current.copy(busy = false, error = OnboardingError.SETUP_FAILED)
                     }
