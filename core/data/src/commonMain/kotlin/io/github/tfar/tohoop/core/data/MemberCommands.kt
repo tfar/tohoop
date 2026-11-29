@@ -15,6 +15,7 @@ import kotlin.time.Instant
 /**
  * Typed changes to users and devices. Feature code uses commands like this one and never
  * builds operation field maps itself, so the file format stays inside the data layer.
+ * Registration and link codes are setup: undo does not reverse them (ADR-0019).
  */
 public class MemberCommands internal constructor(
     private val coordinator: SyncCoordinator,
@@ -26,7 +27,7 @@ public class MemberCommands internal constructor(
         profile: Profile,
         platformName: String,
     ): Unit =
-        coordinator.change {
+        coordinator.change(kind = null) {
             setFields(
                 EntityRef(EntityType.USER, user.value),
                 mapOf(
@@ -50,7 +51,7 @@ public class MemberCommands internal constructor(
         device: DeviceId,
         platformName: String,
     ): Unit =
-        coordinator.change {
+        coordinator.change(kind = null) {
             setFields(
                 EntityRef(EntityType.DEVICE, device.value),
                 mapOf(
@@ -86,7 +87,7 @@ public class MemberCommands internal constructor(
         random: Random,
     ): LinkOffer {
         val offer = LinkOffer(LinkCodes.generate(random), now + LinkCodes.VALIDITY)
-        coordinator.change {
+        coordinator.change(kind = null) {
             setFields(
                 EntityRef(EntityType.USER, user.value),
                 mapOf(
@@ -99,7 +100,7 @@ public class MemberCommands internal constructor(
     }
 
     public suspend fun clearLinkCode(user: UserId): Unit =
-        coordinator.change {
+        coordinator.change(kind = null) {
             setFields(
                 EntityRef(EntityType.USER, user.value),
                 mapOf(
