@@ -1,0 +1,220 @@
+package io.github.tfar.tohoop.main
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.feature.lists.ListsScreen
+import io.github.tfar.tohoop.feature.lists.ListsViewModel
+import io.github.tfar.tohoop.feature.people.PeopleScreen
+import io.github.tfar.tohoop.feature.settings.SettingsScreen
+import io.github.tfar.tohoop.feature.stats.StatsScreen
+import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
+import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
+import io.github.tfar.tohoop.resources.Res
+import io.github.tfar.tohoop.resources.choose_list
+import io.github.tfar.tohoop.resources.folders_action
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/** Width from which lists and the open list show side by side (Material window size class "expanded"). */
+private val TWO_PANE_WIDTH = 840.dp
+
+private const val LIST_PANE_WEIGHT = 0.4f
+
+/** One pane on compact screens, two panes from [TWO_PANE_WIDTH]. */
+@Composable
+internal fun Panes(
+    session: SessionState.Connected,
+    backStack: SnapshotStateList<Route>,
+    open: (ListId) -> Unit,
+    back: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= TWO_PANE_WIDTH) {
+            TwoPanes(session, backStack, open, back)
+        } else {
+            OnePane(session, backStack, open, back)
+        }
+    }
+}
+
+/** The lists on the left, the chosen screen on the right. */
+@Composable
+private fun TwoPanes(
+    session: SessionState.Connected,
+    backStack: SnapshotStateList<Route>,
+    open: (ListId) -> Unit,
+    back: () -> Unit,
+) {
+    Row(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(LIST_PANE_WEIGHT).fillMaxHeight()) {
+            ListsPane(session, onOpenList = { id ->
+                replaceDetail(backStack, id)
+            }) { route -> showOnly(backStack, route) }
+        }
+        VerticalDivider()
+        Box(Modifier.weight(1f - LIST_PANE_WEIGHT).fillMaxHeight()) {
+            Pane(backStack, back) { route ->
+                when (route) {
+                    Route.Lists -> {
+                        ChooseListHint()
+                    }
+
+                    Route.People -> {
+                        PeopleScreen(koinViewModel { parametersOf(session) }, onBack = null)
+                    }
+
+                    Route.Stats -> {
+                        StatsScreen(koinViewModel { parametersOf(session) }, onBack = null)
+                    }
+
+                    Route.Settings -> {
+                        SettingsScreen(koinViewModel(), onBack = null)
+                    }
+
+                    is Route.ListDetail -> {
+                        ListDetailScreen(
+                            detailViewModel(session, route.id),
+                            onBack = null,
+                            onOpenList = open,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One screen at a time, for compact widths. */
+@Composable
+private fun OnePane(
+    session: SessionState.Connected,
+    backStack: SnapshotStateList<Route>,
+    open: (ListId) -> Unit,
+    back: () -> Unit,
+) {
+    Pane(backStack, back) { route ->
+        when (route) {
+            Route.People -> {
+                PeopleScreen(koinViewModel { parametersOf(session) }, onBack = back)
+            }
+
+            Route.Stats -> {
+                StatsScreen(koinViewModel { parametersOf(session) }, onBack = back)
+            }
+
+            Route.Settings -> {
+                SettingsScreen(koinViewModel(), onBack = back)
+            }
+
+            Route.Lists -> {
+                ListsPane(session, onOpenList = open) { route -> backStack.add(route) }
+            }
+
+            is Route.ListDetail -> {
+                ListDetailScreen(
+                    detailViewModel(session, route.id),
+                    onBack = back,
+                    onOpenList = open,
+                )
+            }
+        }
+    }
+}
+
+/** Navigation 3 display of [backStack]. It handles system and predictive back. */
+@Composable
+private fun Pane(
+    backStack: List<Route>,
+    onBack: () -> Unit,
+    content: @Composable (Route) -> Unit,
+) {
+    NavDisplay(
+        backStack = backStack,
+        onBack = onBack,
+        // Each entry gets its own saved state and ViewModel store. Leaving a list clears its ViewModel.
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+        entryProvider = { route -> NavEntry(route) { content(it) } },
+    )
+}
+
+/** The lists of the shown folder. The title is the folder name and opens the folder menu (ADR-0017). */
+@Composable
+private fun ListsPane(
+    session: SessionState.Connected,
+    onOpenList: (ListId) -> Unit,
+    onOpenRoute: (Route) -> Unit,
+) {
+    var folderMenu by remember { mutableStateOf(false) }
+    ListsScreen(
+        listsViewModel(session),
+        onOpenList = onOpenList,
+        headerActions = { AppActions(session.coordinator, onOpenRoute) },
+        title = session.account.displayName,
+        onTitleClick = { folderMenu = true },
+        titleClickLabel = stringResource(Res.string.folders_action),
+        titleMenu = { FolderMenu(folderMenu) { folderMenu = false } },
+    )
+}
+
+/** In two panes, an app-level screen replaces the detail stack. */
+private fun showOnly(
+    backStack: SnapshotStateList<Route>,
+    route: Route,
+) {
+    backStack.retainAll { it == Route.Lists }
+    backStack.add(route)
+}
+
+/** In two panes, a list opened from the left pane replaces the detail stack. */
+private fun replaceDetail(
+    backStack: SnapshotStateList<Route>,
+    id: ListId,
+) {
+    backStack.retainAll { it == Route.Lists }
+    backStack.add(Route.ListDetail(id))
+}
+
+@Composable
+private fun ChooseListHint() {
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Text(stringResource(Res.string.choose_list), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+// Navigation entries scope these ViewModels (rememberViewModelStoreNavEntryDecorator). In two
+// panes, the lists pane is outside NavDisplay and uses the screen's store.
+@Composable
+private fun listsViewModel(session: SessionState.Connected): ListsViewModel = koinViewModel { parametersOf(session) }
+
+@Composable
+private fun detailViewModel(
+    session: SessionState.Connected,
+    id: ListId,
+): ListDetailViewModel = koinViewModel { parametersOf(session, id.value) }
