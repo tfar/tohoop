@@ -36,6 +36,10 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | App password (Nextcloud) | app password | App-Passwort | App-Passwoort | Per device, can be revoked |
 | Battery saver mode | battery saver mode | Energiesparmodus | Stroomsparmodus | Android name; macOS: Low Power Mode |
 | Sync now | sync now | jetzt synchronisieren | nu synchroniseren | Manual sync |
+| Undo | undo | rückgängig machen | trüchnehmen | ADR-0019 |
+| Hide done tasks (`hideDone`) | hide done tasks | erledigte Aufgaben ausblenden | daane Opgaven utblennen | List setting, ADR-0021 |
+| Change history | changes | Änderungen | Ännern | Task editor, ADR-0020 |
+| Remove from this device | remove from this device | von diesem Gerät entfernen | vun dit Reedschop wegnehmen | A folder; the server keeps it |
 | `SyncFrequency` | sync automatically | automatisch synchronisieren | automaatsch synchroniseren | Often, Normal, Rarely, Only when I ask |
 | On battery, only on demand | on battery, sync only when I ask | im Akkubetrieb nur auf Wunsch synchronisieren | op Akku blots synchroniseren, wenn ik dat will | Device setting |
 | `SendDelay` | send changes after | Änderungen senden nach | Ännern sennen na | Device setting |

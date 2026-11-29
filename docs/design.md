@@ -76,7 +76,7 @@ erDiagram
 |---|---|
 | User | `nickname`, `avatarEmoji`, `colorToken`, `deleted` |
 | Device | `userId`, `name`, `platform`, `deleted` |
-| List | `name`, `emoji`, `colorToken`, `parentId`, `sortKey`, `defaultSort`, `showFlat` (shared default; each device can override it locally), `kind` (`shopping` / `household` / `plain`), `deleted` |
+| List | `name`, `emoji`, `colorToken`, `parentId`, `sortKey`, `defaultSort`, `showFlat` (shared default; each device can override it locally), `kind` (`shopping` / `household` / `plain`), `hideDone` (ADR-0021), `deleted` |
 | Task | `listId`, `title`, `notes`, `quantity`, `sortKey`, `recurrence`, `done` (non-repeating tasks only), `deleted`; `tags` is an add-wins set |
 | Tag | `name`, `emoji`, `colorToken`, `kind` (`shop` / `general`), `deleted` |
 | Completion | Immutable fact: `taskId`, `userId`, `deviceId`, `at`. Can be revoked by id (undo). |
@@ -86,6 +86,14 @@ erDiagram
   theme maps it to light, dark and dynamic colors (AGENTS.md §8.2).
 - `sortKey` is a fractional index string. Manual reordering changes one item only.
 - IDs are random UUIDv7 strings, so a new entity never collides.
+- **Times and history (ADR-0020).** Created, last changed and done times come from
+  the HLCs of the field registers; the HLC's device leads to the person. The state
+  keeps the newest 50 changes per task, and snapshots carry them in `history`.
+- **Hide done (ADR-0021).** With `hideDone`, done items are hidden, and a repeating
+  task is hidden from its completion until it is due again. New fields on existing
+  entity types are allowed in format 1.x; new entity types are not.
+- **Suggestions.** Typing a new task suggests titles of earlier tasks (also done
+  and deleted ones, until their tombstones expire) from lists of the same kind.
 
 **Merge rules for deleted parents** (decided 2026-11-28):
 
@@ -101,7 +109,7 @@ Details: ADR-0002 (log), ADR-0003 (compaction).
 
 ```
 <repo>/
-├── tohoop.json                 # repo marker: format version, repo id
+├── tohoop.json                 # repo marker: format version, repo id, shared name (ADR-0018)
 ├── HEAD.json                   # pointer to the current snapshot (If-Match updates)
 ├── snapshots/<hlc>-<device>.json.zst
 └── ops/<deviceId>/<seq>.jsonl.zst  # immutable zstd segments, one writer per folder
@@ -138,6 +146,15 @@ sequenceDiagram
   B->>R: GET HEAD.json, snapshot, new segments
   B->>B: merge ops by HLC, update local DB
 ```
+
+**Several shared folders (ADR-0017).** One install connects to several folders, each
+with its own login, database, user and device id. All of them sync; the UI shows one at
+a time. The first folder keeps `tohoop.db` and the old account keys.
+
+**Undo (ADR-0019).** Each local change records its inverse steps; undo applies them as
+new operations. Deletes wait until the undo snackbar closes, the next change, or the app
+going to the background. The UI offers undo with a snackbar after deletes and "done",
+an Undo button in the header, and Ctrl/Cmd+Z on desktop.
 
 **When the app syncs.** `SyncPolicy` decides per trigger. Three device settings
 control it: "Sync automatically" (`SyncFrequency`), "On battery, sync only when
