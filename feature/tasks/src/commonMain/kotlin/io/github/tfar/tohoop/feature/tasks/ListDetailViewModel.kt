@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,6 +60,12 @@ public class ListDetailViewModel(
                 session.account.userId,
             ).build()
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ListDetailUiState())
+
+    /** True if the user has a change of this session to undo (ADR-0019). */
+    public val canUndo: StateFlow<Boolean> =
+        session.coordinator.undoable
+            .map { it != null }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     public val tasks: TaskEvents = TaskEvents()
     public val editor: EditorEvents = EditorEvents()
@@ -216,6 +223,11 @@ public class ListDetailViewModel(
 
         public fun onSortMode(mode: SortMode) {
             viewModelScope.launch { commands.lists.setDefaultSort(listId, mode) }
+        }
+
+        /** Undoes the user's newest change of this session (ADR-0019). */
+        public fun onUndo() {
+            viewModelScope.launch { session.coordinator.undo() }
         }
 
         public fun onFilter(tag: TagId?) {

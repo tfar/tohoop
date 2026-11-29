@@ -15,9 +15,12 @@ no way to restore a deleted entity: app 0.2.0 rejects `deleted: false`.
 1. **Undo writes a compensating change.** Each command records the inverse of what it
    changed: the old field values, the added or removed tags, or the completion to revoke.
    Undo applies the inverse as a normal local change, so it syncs like any other change.
-2. **A history of the user's own changes, this session.** Undo goes back step by step.
-   The UI shows "Undo" in a snackbar after each change. Desktop also uses Ctrl+Z (Cmd+Z on
-   macOS). There is no redo. Changes by other people are never undone.
+2. **A history of the user's own changes, this session.** Undo goes back step by step,
+   with the Undo button in the header, and on desktop with Ctrl+Z (Cmd+Z on macOS). A
+   snackbar with "Undo" appears after a delete and after marking something done, the
+   changes that happen by mistake most often, also by a swipe. Other changes show no
+   snackbar, so editing stays quiet. There is no redo. Changes by other people are never
+   undone.
 3. **Deletes wait.** A delete hides the item at once, but the delete operation is written
    only when the snackbar closes (8 seconds), when the user makes another change, or when
    the app goes to the background. Until then, undo cancels it. After that, the delete is

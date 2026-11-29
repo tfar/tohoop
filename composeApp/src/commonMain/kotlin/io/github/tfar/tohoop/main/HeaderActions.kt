@@ -8,12 +8,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tfar.tohoop.core.data.SyncCoordinator
 import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.UndoAction
 import io.github.tfar.tohoop.core.ui.resources.ic_bar_chart
 import io.github.tfar.tohoop.core.ui.resources.ic_group
 import io.github.tfar.tohoop.core.ui.resources.ic_settings
@@ -22,13 +25,20 @@ import io.github.tfar.tohoop.resources.people_action
 import io.github.tfar.tohoop.resources.settings_action
 import io.github.tfar.tohoop.resources.settings_action_update
 import io.github.tfar.tohoop.resources.stats_action
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
-/** Header actions of the lists screen that open app-level screens. */
+/** Header actions of the lists screen: undo (ADR-0019) and the app-level screens. */
 @Composable
-internal fun AppActions(onOpen: (Route) -> Unit) {
+internal fun AppActions(
+    coordinator: SyncCoordinator,
+    onOpen: (Route) -> Unit,
+) {
+    val undoable by coordinator.undoable.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    UndoAction(undoable != null) { scope.launch { coordinator.undo() } }
     IconAction(UiRes.drawable.ic_bar_chart, stringResource(Res.string.stats_action), { onOpen(Route.Stats) })
     IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), { onOpen(Route.People) })
     SettingsAction { onOpen(Route.Settings) }

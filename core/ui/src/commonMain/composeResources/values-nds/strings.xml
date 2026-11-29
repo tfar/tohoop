@@ -22,4 +22,8 @@
     <string name="local_network_rationale">Dien Nextcloud-Server is in dien lokaal Nettwark. Android fraagt, wat Tohoop sik mit Reedschoppen in dit Nettwark verbinnen dröff. Tohoop verbinnt sik blots mit dien Server.</string>
     <string name="local_network_allow">Wieder</string>
     <string name="avatar_taken">%1$s, al vergeven</string>
+    <string name="undo_action">Trüchnehmen</string>
+    <string name="undo_deleted">Wegdaan</string>
+    <string name="undo_done">As daan markeert</string>
+    <string name="undo_last_change">Letzt Ännern trüchnehmen</string>
 </resources>
