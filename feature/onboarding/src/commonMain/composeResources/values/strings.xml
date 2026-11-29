@@ -49,4 +49,5 @@
     <string name="error_code_not_found">No person has this code. Check that the other device synced, then try again.</string>
     <string name="error_code_expired">This code expired. Create a new one on the other device.</string>
     <string name="error_code_other_folder">This QR code belongs to another shared folder.</string>
+    <string name="error_local_network_denied">Tohoop cannot reach a server on your local network without access to it. Try again, or allow it in the system settings of Tohoop under Permissions.</string>
 </resources>

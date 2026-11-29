@@ -17,4 +17,8 @@
     <string name="action_back">Torüch</string>
     <string name="action_more">Mehr Optschonen</string>
     <string name="action_sync_now">Nu synchroniseren</string>
+    <string name="action_not_now">Nich nu</string>
+    <string name="local_network_title">Togriff op dien lokaal Nettwark</string>
+    <string name="local_network_rationale">Dien Nextcloud-Server is in dien lokaal Nettwark. Android fraagt, wat Tohoop sik mit Reedschoppen in dit Nettwark verbinnen dröff. Tohoop verbinnt sik blots mit dien Server.</string>
+    <string name="local_network_allow">Wieder</string>
 </resources>

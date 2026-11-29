@@ -50,4 +50,5 @@
     <string name="error_code_not_found">Keen Person hett dissen Code. Pröv, wat dat anner Reedschop synchroniseert hett, un versöök dat noch mal.</string>
     <string name="error_code_expired">Disse Code is aflopen. Maak op dat anner Reedschop en nee'n.</string>
     <string name="error_code_other_folder">Disse QR-Code höört to en annern gemeensamen Ordner.</string>
+    <string name="error_local_network_denied">Ahn Togriff op dien lokaal Nettwark is för Tohoop keen Server dor in to kriegen. Versöök dat noch mal oder verlööv dat in de Systeeminstellen vun Tohoop ünner Verlöven.</string>
 </resources>

@@ -180,6 +180,7 @@ private fun ForegroundWork(session: SessionState.Connected) {
         }
     }
     SummaryLoop(session)
+    LocalNetworkCheck(session)
     val updates = koinInject<UpdateChecker>()
     // At most once a day and only if the setting is on (UpdateChecker.check).
     LaunchedEffect(updates) { updates.check() }
