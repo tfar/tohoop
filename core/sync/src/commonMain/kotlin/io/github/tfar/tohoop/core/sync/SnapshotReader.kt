@@ -14,14 +14,21 @@ internal class SnapshotReader(
     /** True if a newer snapshot was merged. */
     suspend fun mergeCurrent(replica: Replica): Step<Boolean> =
         when (val result = remote.read(RepositoryLayout.HEAD)) {
-            is RemoteResult.Ok ->
+            is RemoteResult.Ok -> {
                 SnapshotCodec
                     .decodeHead(result.value)
                     ?.takeIf { isNewer(replica, it) }
                     ?.let { readSnapshot(replica, it) }
                     ?: Step.Done(false)
-            RemoteResult.NotFound -> Step.Done(false)
-            else -> Step.Failed(result.toFailure())
+            }
+
+            RemoteResult.NotFound -> {
+                Step.Done(false)
+            }
+
+            else -> {
+                Step.Failed(result.toFailure())
+            }
         }
 
     private fun isNewer(
@@ -39,8 +46,10 @@ internal class SnapshotReader(
     ): Step<Boolean> =
         when (val file = remote.read("${RepositoryLayout.SNAPSHOTS}/${head.snapshot}")) {
             is RemoteResult.Ok -> Step.Done(merge(replica, file.value, head))
+
             // Another device may have replaced the head and cleaned up meanwhile. Try next sync.
             RemoteResult.NotFound -> Step.Done(false)
+
             else -> Step.Failed(file.toFailure())
         }
 

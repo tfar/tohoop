@@ -94,7 +94,9 @@ public class NextcloudLogin(
                     parameters { append("token", session.token) },
                 )
             when (response.status) {
-                HttpStatusCode.NotFound -> LoginResult.Pending
+                HttpStatusCode.NotFound -> {
+                    LoginResult.Pending
+                }
 
                 HttpStatusCode.OK -> {
                     val dto = json.decodeFromString(PollDto.serializer(), response.bodyAsText())
@@ -106,7 +108,9 @@ public class NextcloudLogin(
                     }
                 }
 
-                else -> LoginResult.Rejected("HTTP ${response.status.value}")
+                else -> {
+                    LoginResult.Rejected("HTTP ${response.status.value}")
+                }
             }
         }
 

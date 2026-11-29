@@ -97,11 +97,21 @@ class SettingsViewModelTest {
                     addHandler { request ->
                         val url = request.url.toString()
                         when {
-                            url.endsWith("/latest") ->
+                            url.endsWith("/latest") -> {
                                 respond(release)
-                            url.endsWith("/SHA256SUMS") -> respond("$hash  Tohoop-2.0.0.apk\n")
-                            url.endsWith(".sig") -> respond("sig")
-                            else -> respond("apk")
+                            }
+
+                            url.endsWith("/SHA256SUMS") -> {
+                                respond("$hash  Tohoop-2.0.0.apk\n")
+                            }
+
+                            url.endsWith(".sig") -> {
+                                respond("sig")
+                            }
+
+                            else -> {
+                                respond("apk")
+                            }
                         }
                     }
                 },

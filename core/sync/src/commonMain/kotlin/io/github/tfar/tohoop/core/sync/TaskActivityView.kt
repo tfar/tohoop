@@ -53,18 +53,49 @@ private fun kindOf(
     value: JsonElement,
 ): TaskChangeKind =
     when (field) {
-        Fields.TITLE -> TaskChangeKind.TITLE
-        Fields.NOTES -> TaskChangeKind.NOTES
-        Fields.QUANTITY -> TaskChangeKind.QUANTITY
-        Fields.DONE ->
+        Fields.TITLE -> {
+            TaskChangeKind.TITLE
+        }
+
+        Fields.NOTES -> {
+            TaskChangeKind.NOTES
+        }
+
+        Fields.QUANTITY -> {
+            TaskChangeKind.QUANTITY
+        }
+
+        Fields.DONE -> {
             if ((value as? JsonPrimitive)?.content == "true") TaskChangeKind.DONE else TaskChangeKind.REOPENED
-        Fields.RECURRENCE -> TaskChangeKind.REPEAT
-        Fields.LIST_ID -> TaskChangeKind.MOVED
-        Fields.SORT_KEY -> TaskChangeKind.ORDER
-        Fields.DELETED -> TaskChangeKind.DELETED
-        TaskHistory.TAG_ADDED -> TaskChangeKind.TAG_ADDED
-        TaskHistory.TAG_REMOVED -> TaskChangeKind.TAG_REMOVED
-        else -> TaskChangeKind.OTHER
+        }
+
+        Fields.RECURRENCE -> {
+            TaskChangeKind.REPEAT
+        }
+
+        Fields.LIST_ID -> {
+            TaskChangeKind.MOVED
+        }
+
+        Fields.SORT_KEY -> {
+            TaskChangeKind.ORDER
+        }
+
+        Fields.DELETED -> {
+            TaskChangeKind.DELETED
+        }
+
+        TaskHistory.TAG_ADDED -> {
+            TaskChangeKind.TAG_ADDED
+        }
+
+        TaskHistory.TAG_REMOVED -> {
+            TaskChangeKind.TAG_REMOVED
+        }
+
+        else -> {
+            TaskChangeKind.OTHER
+        }
     }
 
 private fun Hlc.stamp(): Stamp = Stamp(Instant.fromEpochMilliseconds(wallMillis), node)

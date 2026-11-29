@@ -43,14 +43,21 @@ public class Compactor(
             CompactionResult.Skipped("Outbox not empty")
         } else {
             when (val result = remote.readTagged(RepositoryLayout.HEAD)) {
-                is RemoteResult.Ok ->
+                is RemoteResult.Ok -> {
                     run(
                         replica,
                         TaggedHead(SnapshotCodec.decodeHead(result.value.content), result.value.tag, exists = true),
                         cleanup,
                     )
-                RemoteResult.NotFound -> run(replica, TaggedHead(null, null, exists = false), cleanup)
-                else -> CompactionResult.Failed(result.toFailure())
+                }
+
+                RemoteResult.NotFound -> {
+                    run(replica, TaggedHead(null, null, exists = false), cleanup)
+                }
+
+                else -> {
+                    CompactionResult.Failed(result.toFailure())
+                }
             }
         }
 
@@ -75,18 +82,24 @@ public class Compactor(
         val currentId = current?.let { Hlc.parse(it.id) }
         return when {
             // A HEAD from a newer app version, or a damaged one: never replace it.
-            head.exists && current == null -> CompactionResult.Skipped("Unknown HEAD.json")
+            head.exists && current == null -> {
+                CompactionResult.Skipped("Unknown HEAD.json")
+            }
 
             // The new snapshot must contain the folds of the current one (CrdtState.merge).
-            currentId != null && replica.state.snapshotId != currentId ->
+            currentId != null && replica.state.snapshotId != currentId -> {
                 CompactionResult.Skipped(
                     "Current snapshot not merged yet",
                 )
+            }
 
-            currentId != null && now - Instant.fromEpochMilliseconds(currentId.wallMillis) < INTERVAL ->
+            currentId != null && now - Instant.fromEpochMilliseconds(currentId.wallMillis) < INTERVAL -> {
                 CompactionResult.Skipped("Last snapshot is recent")
+            }
 
-            else -> write(replica, head, now)
+            else -> {
+                write(replica, head, now)
+            }
         }
     }
 
@@ -141,7 +154,9 @@ public class Compactor(
                 CompactionResult.LostRace
             }
 
-            else -> CompactionResult.Failed(replaced.toFailure())
+            else -> {
+                CompactionResult.Failed(replaced.toFailure())
+            }
         }
     }
 

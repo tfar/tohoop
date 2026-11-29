@@ -99,12 +99,15 @@ public class SyncEngine(
         val marker = RepositoryMarker.parse(bytes).getOrNull()
         val major = marker?.majorVersion
         return when {
-            marker == null || major == null -> Step.Failed(SyncFailure.NotARepository)
+            marker == null || major == null -> {
+                Step.Failed(SyncFailure.NotARepository)
+            }
 
-            major > RepositoryMarker.CURRENT_MAJOR_VERSION ->
+            major > RepositoryMarker.CURRENT_MAJOR_VERSION -> {
                 Step.Failed(
                     SyncFailure.UnsupportedFormat(marker.formatVersion),
                 )
+            }
 
             else -> {
                 checkedRepoId = marker.repoId
@@ -127,19 +130,27 @@ public class SyncEngine(
     ): Step<Int> {
         val path = RepositoryLayout.segmentPath(replica.deviceId, replica.nextSequence)
         return when (val result = remote.createNew(path, content)) {
-            is RemoteResult.Ok -> accepted(replica, count)
+            is RemoteResult.Ok -> {
+                accepted(replica, count)
+            }
 
             // A lost response to an earlier upload leaves the same file behind.
-            RemoteResult.AlreadyExists if isSameFile(path, content) -> accepted(replica, count)
+            RemoteResult.AlreadyExists if isSameFile(path, content) -> {
+                accepted(replica, count)
+            }
 
             RemoteResult.AlreadyExists if attemptsLeft > 1 -> {
                 replica.nextSequence = (highestOwnSequence(replica) ?: replica.nextSequence) + 1
                 tryUpload(replica, content, count, attemptsLeft - 1)
             }
 
-            RemoteResult.AlreadyExists -> Step.Failed(SyncFailure.SequenceConflict(replica.nextSequence))
+            RemoteResult.AlreadyExists -> {
+                Step.Failed(SyncFailure.SequenceConflict(replica.nextSequence))
+            }
 
-            else -> Step.Failed(result.toFailure())
+            else -> {
+                Step.Failed(result.toFailure())
+            }
         }
     }
 

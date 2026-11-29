@@ -35,13 +35,9 @@ public object ServerUrl {
         val url = parseUrl(withScheme)
         return when {
             text.isEmpty() -> ServerUrlResult.Invalid(ServerUrlProblem.EMPTY)
-
             url == null || url.host.isEmpty() -> ServerUrlResult.Invalid(ServerUrlProblem.MALFORMED)
-
             url.user != null || url.password != null -> ServerUrlResult.Invalid(ServerUrlProblem.CONTAINS_CREDENTIALS)
-
             url.protocol != URLProtocol.HTTPS -> ServerUrlResult.Invalid(ServerUrlProblem.NOT_HTTPS)
-
             else -> ServerUrlResult.Valid(Url(withScheme.substringBefore('?').substringBefore('#').trimEnd('/')))
         }
     }

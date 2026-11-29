@@ -46,7 +46,7 @@ public class RepositorySetup(
         path: String,
     ): RemoteResult<List<String>> =
         when (val result = filesClient(account).list(path)) {
-            is RemoteResult.Ok ->
+            is RemoteResult.Ok -> {
                 RemoteResult.Ok(
                     result.value
                         .filter {
@@ -54,7 +54,11 @@ public class RepositorySetup(
                         }.map { it.name }
                         .sortedBy { it.lowercase() },
                 )
-            else -> result.mapFailure()
+            }
+
+            else -> {
+                result.mapFailure()
+            }
         }
 
     public suspend fun createFolder(
@@ -88,12 +92,16 @@ public class RepositorySetup(
             )
         val bytes = json.encodeToString(RepositoryMarker.serializer(), marker).encodeToByteArray()
         return when (val created = client.createNew(RepositoryLayout.MARKER, bytes)) {
-            is RemoteResult.Ok ->
+            is RemoteResult.Ok -> {
                 when (val folder = client.createFolder(RepositoryLayout.OPS)) {
                     is RemoteResult.Ok -> RemoteResult.Ok(marker)
                     else -> folder.mapFailure()
                 }
-            else -> created.mapFailure()
+            }
+
+            else -> {
+                created.mapFailure()
+            }
         }
     }
 

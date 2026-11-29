@@ -54,7 +54,8 @@ internal fun RecurrenceSection(
         }
     }
     when (draft.kind) {
-        RepeatKind.NONE -> Unit
+        RepeatKind.NONE -> {}
+
         RepeatKind.AFTER_DONE, RepeatKind.EVERY_N_DAYS -> {
             val valid =
                 draft.days
@@ -72,7 +73,8 @@ internal fun RecurrenceSection(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        RepeatKind.WEEKDAYS ->
+
+        RepeatKind.WEEKDAYS -> {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WEEKDAY_LABELS.forEach { (day, label) ->
                     FilterChip(
@@ -95,6 +97,7 @@ internal fun RecurrenceSection(
                     )
                 }
             }
+        }
     }
 }
 

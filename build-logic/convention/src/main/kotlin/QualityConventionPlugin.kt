@@ -13,6 +13,7 @@ class QualityConventionPlugin : Plugin<Project> {
         pluginManager.apply(libs.pluginId("detekt"))
 
         extensions.configure<KtlintExtension> {
+            version.set(libs.versionOf("ktlint"))
             filter {
                 // Generated code (for example the Compose resource accessors) is not ours to format.
                 exclude { it.file.path.contains("${java.io.File.separator}build${java.io.File.separator}") }

@@ -105,20 +105,35 @@ public fun OnboardingScreen(
                     TextButton(onClick = onCancel) { Text(stringResource(Res.string.action_cancel_adding)) }
                 }
                 when (val s = state) {
-                    is OnboardingUiState.EnterServer ->
+                    is OnboardingUiState.EnterServer -> {
                         LocalNetworkGate(viewModel.server) { onSubmit ->
                             ServerStep(s, viewModel.server::onInputChange, onSubmit)
                         }
-                    is OnboardingUiState.WaitingForLogin ->
+                    }
+
+                    is OnboardingUiState.WaitingForLogin -> {
                         LoginStep(
                             s,
                             viewModel.server::onOpenLoginPageAgain,
                             viewModel.server::onCancelLogin,
                         )
-                    is OnboardingUiState.PickFolder -> FolderStep(s, viewModel.folder)
-                    is OnboardingUiState.ChoosePerson -> ChoosePersonStep(viewModel.join)
-                    is OnboardingUiState.JoinPerson -> JoinPersonStep(s, viewModel.join)
-                    is OnboardingUiState.EnterProfile -> ProfileStep(s, viewModel.profile)
+                    }
+
+                    is OnboardingUiState.PickFolder -> {
+                        FolderStep(s, viewModel.folder)
+                    }
+
+                    is OnboardingUiState.ChoosePerson -> {
+                        ChoosePersonStep(viewModel.join)
+                    }
+
+                    is OnboardingUiState.JoinPerson -> {
+                        JoinPersonStep(s, viewModel.join)
+                    }
+
+                    is OnboardingUiState.EnterProfile -> {
+                        ProfileStep(s, viewModel.profile)
+                    }
                 }
             }
         }

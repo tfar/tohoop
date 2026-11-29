@@ -168,16 +168,25 @@ private fun UpdateSection(
         )
     }
     when (status) {
-        is UpdateStatus.Available ->
+        is UpdateStatus.Available -> {
             Button(onClick = {
                 viewModel.onInstall(status.update)
             }) { Text(stringResource(Res.string.action_install)) }
-        is UpdateStatus.Downloading ->
+        }
+
+        is UpdateStatus.Downloading -> {
             LinearProgressIndicator(progress = {
                 status.progress
             }, modifier = Modifier.fillMaxWidth())
-        UpdateStatus.Checking -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        else -> OutlinedButton(onClick = viewModel::onCheckNow) { Text(stringResource(Res.string.action_check_now)) }
+        }
+
+        UpdateStatus.Checking -> {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+
+        else -> {
+            OutlinedButton(onClick = viewModel::onCheckNow) { Text(stringResource(Res.string.action_check_now)) }
+        }
     }
 }
 

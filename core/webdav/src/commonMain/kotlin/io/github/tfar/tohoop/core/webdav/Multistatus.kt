@@ -67,7 +67,10 @@ internal object Multistatus {
                     etag = null
                     collection = false
                 }
-                "collection" -> collection = true
+
+                "collection" -> {
+                    collection = true
+                }
             }
         }
 
@@ -77,15 +80,22 @@ internal object Multistatus {
 
         fun end(davName: String?) {
             when (davName) {
-                "href" -> href = text.toString().trim()
-                "getetag" ->
+                "href" -> {
+                    href = text.toString().trim()
+                }
+
+                "getetag" -> {
                     etag =
                         text
                             .toString()
                             .trim()
                             .removePrefix("W/")
                             .trim('"')
-                "response" -> href?.let { entries += DavEntry(DavPath.fromHref(it), collection, etag) }
+                }
+
+                "response" -> {
+                    href?.let { entries += DavEntry(DavPath.fromHref(it), collection, etag) }
+                }
             }
         }
     }

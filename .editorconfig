@@ -13,6 +13,8 @@ ktlint_code_style = ktlint_official
 max_line_length = 120
 # Composable functions use PascalCase (Compose API guidelines).
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# Opt-in since ktlint 1.6; ktlint 1.5 ran it by default. Keep reporting unused imports.
+ktlint_standard_no-unused-imports = enabled
 
 [*.{yml,yaml,json}]
 indent_size = 2

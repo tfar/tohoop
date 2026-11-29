@@ -72,13 +72,17 @@ internal fun JoinPersonStep(
     ErrorText(state.error)
     val found = state.found
     when {
-        state.busy -> Busy()
+        state.busy -> {
+            Busy()
+        }
+
         found != null -> {
             Text(stringResource(Res.string.join_found), style = MaterialTheme.typography.titleMedium)
             PersonName(found.person, size = 48.dp)
             Button(onClick = events::onConfirm) { Text(stringResource(Res.string.action_join)) }
         }
-        else ->
+
+        else -> {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = events::onFind) { Text(stringResource(Res.string.action_find)) }
                 if (scanner !=
@@ -87,6 +91,7 @@ internal fun JoinPersonStep(
                     OutlinedButton(onClick = events::onStartScan) { Text(stringResource(Res.string.action_scan)) }
                 }
             }
+        }
     }
     if (scanner != null && state.scanning) {
         Dialog(

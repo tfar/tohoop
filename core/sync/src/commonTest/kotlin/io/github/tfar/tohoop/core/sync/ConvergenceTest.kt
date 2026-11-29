@@ -27,7 +27,7 @@ class ConvergenceTest {
         random: Random,
     ) {
         when (random.nextInt(10)) {
-            0, 1 ->
+            0, 1 -> {
                 replica.setFields(
                     listRef(lists.random(random)),
                     mapOf(
@@ -35,7 +35,9 @@ class ConvergenceTest {
                         Fields.PARENT_ID to JsonPrimitive(lists.random(random)),
                     ),
                 )
-            2, 3 ->
+            }
+
+            2, 3 -> {
                 replica.setFields(
                     taskRef(tasks.random(random)),
                     mapOf(
@@ -43,21 +45,38 @@ class ConvergenceTest {
                         Fields.TITLE to JsonPrimitive("t${random.nextInt(100)}"),
                     ),
                 )
-            4 -> replica.addToSet(taskRef(tasks.random(random)), Fields.TAGS, tags.random(random))
-            5 -> replica.removeFromSet(taskRef(tasks.random(random)), Fields.TAGS, tags.random(random))
-            6 -> replica.complete(TaskId(tasks.random(random)))
-            7 ->
+            }
+
+            4 -> {
+                replica.addToSet(taskRef(tasks.random(random)), Fields.TAGS, tags.random(random))
+            }
+
+            5 -> {
+                replica.removeFromSet(taskRef(tasks.random(random)), Fields.TAGS, tags.random(random))
+            }
+
+            6 -> {
+                replica.complete(TaskId(tasks.random(random)))
+            }
+
+            7 -> {
                 replica.state
                     .materialize()
                     .completions
                     .randomOrNull(random)
                     ?.let { replica.revoke(it.id) }
                     ?: replica.revoke(CompletionId("missing"))
-            8 ->
+            }
+
+            8 -> {
                 replica.delete(
                     if (random.nextBoolean()) listRef(lists.random(random)) else taskRef(tasks.random(random)),
                 )
-            else -> replica.addToSet(userRef(replica.userId.value), Fields.FAVORITES, lists.random(random))
+            }
+
+            else -> {
+                replica.addToSet(userRef(replica.userId.value), Fields.FAVORITES, lists.random(random))
+            }
         }
     }
 

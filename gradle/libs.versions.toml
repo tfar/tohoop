@@ -32,6 +32,9 @@ java-keyring = "1.0.4"
 # Move to 2.0.0 stable when it ships.
 detekt = "2.0.0-alpha.6"
 ktlint-gradle = "14.2.0"
+# ktlint engine. The ktlint-gradle default (1.5.0) warns about sun.misc.Unsafe on JDK 25;
+# 1.7.0 fixed that. Approved by the maintainer on 2026-11-29.
+ktlint = "1.8.0"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }

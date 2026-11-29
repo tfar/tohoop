@@ -147,16 +147,26 @@ public class OnboardingViewModel(
         public fun onSubmit() {
             val current = stateFlow.value as? OnboardingUiState.EnterServer ?: return
             when (val parsed = ServerUrl.parse(current.input)) {
-                is ServerUrlResult.Invalid -> stateFlow.value = current.copy(error = parsed.problem.toError())
+                is ServerUrlResult.Invalid -> {
+                    stateFlow.value = current.copy(error = parsed.problem.toError())
+                }
+
                 is ServerUrlResult.Valid -> {
                     stateFlow.value = current.copy(busy = true, error = null)
                     viewModelScope.launch {
                         when (val started = login.start(parsed.url)) {
-                            is LoginResult.Success -> beginPolling(started.value)
-                            is LoginResult.NetworkError ->
+                            is LoginResult.Success -> {
+                                beginPolling(started.value)
+                            }
+
+                            is LoginResult.NetworkError -> {
                                 stateFlow.value =
                                     current.copy(error = OnboardingError.NETWORK)
-                            else -> stateFlow.value = current.copy(error = OnboardingError.SERVER_REJECTED)
+                            }
+
+                            else -> {
+                                stateFlow.value = current.copy(error = OnboardingError.SERVER_REJECTED)
+                            }
                         }
                     }
                 }
@@ -212,8 +222,14 @@ public class OnboardingViewModel(
                     folder.show("")
                     null
                 }
-                is LoginResult.Rejected -> OnboardingUiState.EnterServer(error = OnboardingError.SERVER_REJECTED)
-                else -> OnboardingUiState.EnterServer(error = OnboardingError.LOGIN_TIMEOUT)
+
+                is LoginResult.Rejected -> {
+                    OnboardingUiState.EnterServer(error = OnboardingError.SERVER_REJECTED)
+                }
+
+                else -> {
+                    OnboardingUiState.EnterServer(error = OnboardingError.LOGIN_TIMEOUT)
+                }
             }
         }
     }
@@ -257,22 +273,30 @@ public class OnboardingViewModel(
             viewModelScope.launch {
                 stateFlow.value =
                     when (val folder = setup.inspect(account, current.path)) {
-                        FolderState.NotARepository ->
+                        FolderState.NotARepository -> {
                             OnboardingUiState.EnterProfile(
                                 current.path,
                                 createsRepository = true,
                             )
-                        is FolderState.Repository -> OnboardingUiState.ChoosePerson(current.path, folder.marker.repoId)
-                        is FolderState.NewerFormat ->
+                        }
+
+                        is FolderState.Repository -> {
+                            OnboardingUiState.ChoosePerson(current.path, folder.marker.repoId)
+                        }
+
+                        is FolderState.NewerFormat -> {
                             current.copy(
                                 busy = false,
                                 error = OnboardingError.FOLDER_NEWER_FORMAT,
                             )
-                        is FolderState.Unavailable ->
+                        }
+
+                        is FolderState.Unavailable -> {
                             current.copy(
                                 busy = false,
                                 error = OnboardingError.FOLDER_UNAVAILABLE,
                             )
+                        }
                     }
             }
         }
@@ -284,13 +308,17 @@ public class OnboardingViewModel(
             viewModelScope.launch {
                 stateFlow.value =
                     when (val result = setup.listFolders(account, path)) {
-                        is RemoteResult.Ok -> OnboardingUiState.PickFolder(path, result.value)
-                        else ->
+                        is RemoteResult.Ok -> {
+                            OnboardingUiState.PickFolder(path, result.value)
+                        }
+
+                        else -> {
                             OnboardingUiState.PickFolder(
                                 path,
                                 emptyList(),
                                 error = OnboardingError.FOLDER_UNAVAILABLE,
                             )
+                        }
                     }
             }
         }
@@ -335,13 +363,20 @@ public class OnboardingViewModel(
             val request = LinkCodes.parseUri(text)
             stateFlow.value =
                 when {
-                    request == null -> current.copy(scanning = false, error = OnboardingError.CODE_INVALID)
-                    request.repoId != current.repoId ->
+                    request == null -> {
+                        current.copy(scanning = false, error = OnboardingError.CODE_INVALID)
+                    }
+
+                    request.repoId != current.repoId -> {
                         current.copy(
                             scanning = false,
                             error = OnboardingError.CODE_OTHER_FOLDER,
                         )
-                    else -> current.copy(scanning = false, code = request.code, expectedUser = request.user)
+                    }
+
+                    else -> {
+                        current.copy(scanning = false, code = request.code, expectedUser = request.user)
+                    }
                 }
             if (request != null && request.repoId == current.repoId) onFind()
         }

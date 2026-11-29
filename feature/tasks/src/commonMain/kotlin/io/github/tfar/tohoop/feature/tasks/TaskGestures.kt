@@ -68,8 +68,12 @@ internal fun SwipeableTask(
                     events.onToggleDone(current)
                     state.reset()
                 }
-                SwipeToDismissBoxValue.EndToStart -> events.onDelete(current.id)
-                SwipeToDismissBoxValue.Settled -> Unit
+
+                SwipeToDismissBoxValue.EndToStart -> {
+                    events.onDelete(current.id)
+                }
+
+                SwipeToDismissBoxValue.Settled -> {}
             }
         }
     }

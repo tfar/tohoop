@@ -58,19 +58,25 @@ class NextcloudLoginTest {
                     HttpClient(
                         MockEngine { request ->
                             when {
-                                request.url.encodedPath == "/index.php/login/v2" ->
+                                request.url.encodedPath == "/index.php/login/v2" -> {
                                     respond(
                                         startBody(),
                                         HttpStatusCode.OK,
                                         json,
                                     )
-                                !finished -> respond("", HttpStatusCode.NotFound)
-                                else ->
+                                }
+
+                                !finished -> {
+                                    respond("", HttpStatusCode.NotFound)
+                                }
+
+                                else -> {
                                     respond(
                                         POLL_OK,
                                         HttpStatusCode.OK,
                                         json,
                                     )
+                                }
                             }
                         },
                     ),

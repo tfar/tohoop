@@ -50,8 +50,10 @@ public class ListCommands internal constructor(
             val defaultSort =
                 when (draft.kind) {
                     ListKind.SHOPPING -> SortMode.TAG
+
                     // ADR-0011 rule 4: household lists show the most overdue task first.
                     ListKind.HOUSEHOLD -> SortMode.MOST_OVERDUE
+
                     ListKind.PLAIN -> SortMode.MANUAL
                 }
             setFields(
@@ -82,9 +84,14 @@ public class ListCommands internal constructor(
             val lists = state.materialize().lists
             result =
                 when {
-                    id !in lists || (parent != null && parent !in lists) -> MoveResult.NOT_FOUND
-                    parent != null && isSelfOrDescendant(lists, ancestor = id, candidate = parent) ->
+                    id !in lists || (parent != null && parent !in lists) -> {
+                        MoveResult.NOT_FOUND
+                    }
+
+                    parent != null && isSelfOrDescendant(lists, ancestor = id, candidate = parent) -> {
                         MoveResult.WOULD_CREATE_CYCLE
+                    }
+
                     else -> {
                         val siblings = lists.values.filter { it.parentId == parent && it.id != id }
                         setFields(
