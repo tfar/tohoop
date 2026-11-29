@@ -41,6 +41,8 @@ public data class TaskList(
     val kind: ListKind,
     /** Shared default: include this list's due tasks in the daily summary (ADR-0013). */
     val notify: Boolean = false,
+    /** Shared: hide done tasks; repeating tasks return when due (ADR-0021). */
+    val hideDone: Boolean = false,
 )
 
 /**

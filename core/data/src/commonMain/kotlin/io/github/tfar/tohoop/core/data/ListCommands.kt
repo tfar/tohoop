@@ -124,6 +124,12 @@ public class ListCommands internal constructor(
         flat: Boolean,
     ): Unit = coordinator.change { setFields(ref(id), mapOf(Fields.SHOW_FLAT to FieldValues.bool(flat))) }
 
+    /** Shared: hide done tasks in this list. Repeating tasks reappear when due (ADR-0021). */
+    public suspend fun setHideDone(
+        id: ListId,
+        hide: Boolean,
+    ): Unit = coordinator.change { setFields(ref(id), mapOf(Fields.HIDE_DONE to FieldValues.bool(hide))) }
+
     public suspend fun setFavorite(
         user: UserId,
         id: ListId,

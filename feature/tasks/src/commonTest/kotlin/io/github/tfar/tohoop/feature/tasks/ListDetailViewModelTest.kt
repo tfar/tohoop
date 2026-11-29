@@ -238,6 +238,36 @@ class ListDetailViewModelTest {
         }
 
     @Test
+    fun hideDoneHidesDoneItemsAndRestingRepeatingTasks() =
+        runTest(dispatcher) {
+            val bath = commands.lists.create(ListDraft("Bath", kind = ListKind.HOUSEHOLD))
+            val overdue = commands.tasks.create(bath, TaskDraft("Wipe sink"))
+            val resting = commands.tasks.create(bath, TaskDraft("Clean tub"))
+            val bought = commands.tasks.create(bath, TaskDraft("Buy mat"))
+            commands.completions.setRecurrence(overdue, Recurrence.Floating(1))
+            commands.completions.setRecurrence(resting, Recurrence.Floating(7))
+            commands.completions.complete(overdue, clock.now - 3.days) // due again: stays
+            commands.completions.complete(resting, clock.now - 1.days) // due in 6 days: hidden
+            commands.tasks.setDone(bought, true)
+            val viewModel = viewModel(bath)
+            assertEquals(listOf("Wipe sink", "Clean tub", "Buy mat"), viewModel.state.value.allTitles())
+
+            viewModel.view.onHideDone(true)
+            advanceUntilIdle()
+            val hidden = viewModel.state.value
+            assertTrue(hidden.hideDone)
+            assertEquals(listOf("Wipe sink"), hidden.allTitles())
+            assertEquals(2, hidden.hiddenCount)
+            assertEquals(1, hidden.doneCount, "remove done still sees the done item")
+
+            clock.now += 6.days // the resting task is due again
+            val later = viewModel(bath).state.value
+            assertEquals(listOf("Wipe sink", "Clean tub"), later.allTitles())
+        }
+
+    private fun ListDetailUiState.allTitles() = sections.flatMap { section -> section.tasks.map { it.title } }
+
+    @Test
     fun deletedListIsReportedAsMissing() =
         runTest(dispatcher) {
             val list = commands.lists.create(ListDraft("Old"))

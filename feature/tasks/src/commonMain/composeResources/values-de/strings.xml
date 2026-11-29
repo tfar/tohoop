@@ -72,4 +72,7 @@
     <string name="notify_time">Meine Uhrzeit für die Übersicht</string>
     <string name="notify_blocked">Benachrichtigungen für Tohoop sind in den Systemeinstellungen aus.</string>
     <string name="action_close">Schließen</string>
+    <string name="hide_done">Erledigte Aufgaben ausblenden</string>
+    <string name="hidden_done_one">%1$d erledigte Aufgabe ausgeblendet</string>
+    <string name="hidden_done_other">%1$d erledigte Aufgaben ausgeblendet</string>
 </resources>

@@ -141,6 +141,10 @@ public data class ListDetailUiState(
     val filterTags: List<TagChip> = emptyList(),
     val tagFilter: TagId? = null,
     val doneCount: Int = 0,
+    /** Shared list setting: done tasks are hidden (ADR-0021). */
+    val hideDone: Boolean = false,
+    /** Tasks hidden by [hideDone]: done items and repeating tasks that are not due yet. */
+    val hiddenCount: Int = 0,
     val newTaskTitle: String = "",
     val editor: TaskEditor? = null,
     val notifications: NotificationDialog? = null,

@@ -201,6 +201,11 @@ public class ListDetailViewModel(
             }
         }
 
+        /** Shared for everyone: hide done tasks; repeating tasks return when due (ADR-0021). */
+        public fun onHideDone(hide: Boolean) {
+            viewModelScope.launch { commands.lists.setHideDone(listId, hide) }
+        }
+
         public fun onSortMode(mode: SortMode) {
             viewModelScope.launch { commands.lists.setDefaultSort(listId, mode) }
         }
