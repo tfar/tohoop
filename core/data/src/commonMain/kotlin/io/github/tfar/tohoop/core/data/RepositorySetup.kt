@@ -10,6 +10,9 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.uuid.Uuid
 
 /** What a folder holds, as seen by the onboarding. */
@@ -35,7 +38,7 @@ public sealed interface FolderState {
 public class RepositorySetup(
     private val http: HttpClient,
 ) {
-    private val json = Json
+    private val json = Json { explicitNulls = false }
 
     /** Names of the folders in [path] (relative to the files root), sorted. */
     public suspend fun listFolders(
@@ -74,9 +77,15 @@ public class RepositorySetup(
     public suspend fun createRepository(
         account: NextcloudAccount,
         path: String,
+        name: String? = null,
     ): RemoteResult<RepositoryMarker> {
         val client = repositoryClient(account, path)
-        val marker = RepositoryMarker("${RepositoryMarker.CURRENT_MAJOR_VERSION}.0", Uuid.random().toString())
+        val marker =
+            RepositoryMarker(
+                "${RepositoryMarker.CURRENT_MAJOR_VERSION}.0",
+                Uuid.random().toString(),
+                name?.trim()?.takeIf { it.isNotEmpty() },
+            )
         val bytes = json.encodeToString(RepositoryMarker.serializer(), marker).encodeToByteArray()
         return when (val created = client.createNew(RepositoryLayout.MARKER, bytes)) {
             is RemoteResult.Ok ->
@@ -85,6 +94,45 @@ public class RepositorySetup(
                     else -> folder.mapFailure()
                 }
             else -> created.mapFailure()
+        }
+    }
+
+    /**
+     * Sets the shared name in `tohoop.json` (ADR-0018). Writes with `If-Match`; if another device
+     * changed the marker in between, it reads again and retries once. Other keys stay as they are.
+     */
+    public suspend fun rename(
+        account: NextcloudAccount,
+        path: String,
+        name: String,
+    ): RemoteResult<Unit> {
+        val client = repositoryClient(account, path)
+        var result: RemoteResult<Unit> = RemoteResult.PreconditionFailed
+        var attempts = 0
+        while (result == RemoteResult.PreconditionFailed && attempts < RENAME_ATTEMPTS) {
+            attempts++
+            result =
+                when (val read = client.readTagged(RepositoryLayout.MARKER)) {
+                    is RemoteResult.Ok -> writeName(client, read.value.content, read.value.tag, name)
+                    else -> read.mapFailure()
+                }
+        }
+        return result
+    }
+
+    private suspend fun writeName(
+        client: WebDavClient,
+        content: ByteArray,
+        tag: String?,
+        name: String,
+    ): RemoteResult<Unit> {
+        // Keeps unknown keys of newer apps: edit the JSON object, not the data class.
+        val current = runCatching { json.parseToJsonElement(content.decodeToString()).jsonObject }.getOrNull()
+        return if (current == null || tag == null) {
+            RemoteResult.Unavailable("Malformed tohoop.json")
+        } else {
+            val updated = JsonObject(current + ("name" to JsonPrimitive(name.trim())))
+            client.replace(RepositoryLayout.MARKER, updated.toString().encodeToByteArray(), ifMatch = tag)
         }
     }
 
@@ -106,6 +154,8 @@ public class RepositorySetup(
     }
 
     internal companion object {
+        const val RENAME_ATTEMPTS = 2
+
         fun folderUrl(
             filesRoot: Url,
             path: String,

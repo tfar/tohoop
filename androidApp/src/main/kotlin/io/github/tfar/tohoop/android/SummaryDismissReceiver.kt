@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.tfar.tohoop.core.data.SessionManager
-import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -39,14 +38,15 @@ internal class SummaryDismissReceiver :
     }
 }
 
-/** Dismisses the summary of [date] for the current user and uploads the change. */
+/** Dismisses the combined summary of [date] in every folder (ADR-0017) and uploads the change. */
 internal suspend fun dismissSummary(
     sessions: SessionManager,
     date: LocalDate,
 ) {
-    val session = sessions.open() as? SessionState.Connected ?: return
-    session.commands.notifications.dismissSummary(date)
-    session.coordinator.sync(SyncTrigger.LOCAL_CHANGES)
+    sessions.allSessions().forEach { session ->
+        session.commands.notifications.dismissSummary(date)
+        session.coordinator.sync(SyncTrigger.LOCAL_CHANGES)
+    }
 }
 
 /** The summary date in an intent. Intents are external input: invalid values read as null. */

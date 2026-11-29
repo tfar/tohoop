@@ -7,7 +7,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.tfar.tohoop.core.data.SessionManager
-import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryController
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
@@ -26,10 +25,9 @@ class SummaryWorker(
     private val clock: Clock,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val session = sessions.open() as? SessionState.Connected ?: return Result.success()
         // Runs on battery too, but not in battery saver mode: then the summary uses the last synced data.
-        session.coordinator.sync(SyncTrigger.DAILY_SUMMARY)
-        val controller = SummaryController(session, notifier, clock)
+        sessions.allSessions().forEach { it.coordinator.sync(SyncTrigger.DAILY_SUMMARY) }
+        val controller = SummaryController(sessions::allSessions, notifier, clock)
         controller.refresh()
         scheduler.schedule(controller.nextTrigger())
         return Result.success()

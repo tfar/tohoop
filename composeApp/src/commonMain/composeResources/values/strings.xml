@@ -14,4 +14,11 @@
     <string name="stats_action">Statistics</string>
     <string name="settings_action">Settings</string>
     <string name="settings_action_update">Settings: Update available</string>
+    <string name="folders_action">Shared folders</string>
+    <string name="folder_add">Add a shared folder</string>
+    <string name="folder_rename">Rename shared folder</string>
+    <string name="folder_name">Name for everyone in the folder</string>
+    <string name="folder_rename_failed">Could not rename the folder. Check your connection and try again.</string>
+    <string name="folder_remove">Remove from this device</string>
+    <string name="folder_remove_text">Remove “%1$s” from this device? The shared folder and its tasks stay on the server and on the other devices.</string>
 </resources>

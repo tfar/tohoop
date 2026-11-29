@@ -52,4 +52,5 @@
     <string name="nickname_optional">Ökelnaam (wenn du wullt)</string>
     <string name="nickname_optional_hint">Is to sehn, wenn een op dien Avatar wiest oder em drückt höllt.</string>
     <string name="error_avatar_missing">Söök en Avatar ut.</string>
+    <string name="action_cancel_adding">Trüch to mien gemeensam Ordners</string>
 </resources>

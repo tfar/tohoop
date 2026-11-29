@@ -76,6 +76,36 @@ class SummaryControllerTest {
         }
 
     @Test
+    fun severalFoldersShowOneCombinedSummary() =
+        runTest {
+            val family = session().let { it.copy(account = it.account.copy(repoName = "Family")) }
+            val flat = session().let { it.copy(account = it.account.copy(repoName = "Flat share", localId = "flat")) }
+            family.dueTask(notify = true)
+            flat.dueTask(notify = true)
+            flat.commands.notifications.setMySummaryTime(LocalTime(20, 0))
+            val controller = SummaryController({ listOf(family, flat) }, notifier, clock) { berlin }
+            controller.refresh() // 18:00: only the family summary is due
+            assertEquals(
+                listOf("Family · Bath"),
+                notifier.shown
+                    .last()
+                    .tasks
+                    .map { it.listName },
+            )
+            clock.now += 2.hours
+            controller.refresh()
+            assertEquals(
+                listOf("Family · Bath", "Flat share · Bath"),
+                notifier.shown
+                    .last()
+                    .tasks
+                    .map { it.listName },
+            )
+            clock.now -= 3.hours
+            assertEquals(Instant.parse("2026-11-28T17:00:00Z"), controller.nextTrigger(), "the earliest summary time")
+        }
+
+    @Test
     fun dismissalOnAnotherDeviceClosesTheSummary() =
         runTest {
             val session = session()

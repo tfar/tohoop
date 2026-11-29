@@ -244,17 +244,7 @@ class NextcloudIntegrationTest {
         io.github.tfar.tohoop.core.data.db.TohoopDatabase.Schema
             .create(driver)
         val accounts =
-            object : AccountStore {
-                override val account = kotlinx.coroutines.flow.MutableStateFlow<AccountSettings?>(null)
-
-                override suspend fun save(settings: AccountSettings) {
-                    account.value = settings
-                }
-
-                override suspend fun clear() {
-                    account.value = null
-                }
-            }
+            AccountStore.InMemory()
         val secrets = mutableMapOf<String, String>()
         val credentials =
             object : CredentialStore {
@@ -275,8 +265,7 @@ class NextcloudIntegrationTest {
             accounts,
             credentials,
             setup,
-            io.github.tfar.tohoop.core.data.db
-                .TohoopDatabase(driver),
+            FolderDatabases(driver = { driver }, deleteFile = {}),
             ZstdCompressor(),
             PowerState { false },
             PlatformInfo("Integration test"),
@@ -288,7 +277,7 @@ class NextcloudIntegrationTest {
                     .toString()
             },
             DeviceSettings.InMemory(),
-            UploadScheduler.None,
+            { _, _ -> },
         )
     }
 

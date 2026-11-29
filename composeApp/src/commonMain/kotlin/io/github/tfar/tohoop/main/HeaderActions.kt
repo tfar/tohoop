@@ -39,6 +39,7 @@ internal fun AppActions(
     val undoable by coordinator.undoable.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     UndoAction(undoable != null) { scope.launch { coordinator.undo() } }
+    FolderMenu()
     IconAction(UiRes.drawable.ic_bar_chart, stringResource(Res.string.stats_action), { onOpen(Route.Stats) })
     IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), { onOpen(Route.People) })
     SettingsAction { onOpen(Route.Settings) }

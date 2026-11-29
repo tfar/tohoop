@@ -12,7 +12,6 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -21,18 +20,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class SessionManagerTest {
-    private class MemoryAccountStore : AccountStore {
-        override val account = MutableStateFlow<AccountSettings?>(null)
-
-        override suspend fun save(settings: AccountSettings) {
-            account.value = settings
-        }
-
-        override suspend fun clear() {
-            account.value = null
-        }
-    }
-
     private class MemoryCredentialStore : CredentialStore {
         val secrets = mutableMapOf<String, String>()
 
@@ -51,10 +38,20 @@ class SessionManagerTest {
     }
 
     private var nextId = 0
-    private val accounts = MemoryAccountStore()
+    private val accounts = AccountStore.InMemory()
     private val credentials = MemoryCredentialStore()
-    private val database =
-        TohoopDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { TohoopDatabase.Schema.create(it) })
+
+    // In-memory databases per file name, kept across managers so a restart finds its data.
+    private val drivers = mutableMapOf<String, JdbcSqliteDriver>()
+    private val databases =
+        FolderDatabases(
+            driver = { name ->
+                drivers.getOrPut(
+                    name,
+                ) { JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { TohoopDatabase.Schema.create(it) } }
+            },
+            deleteFile = { name -> drivers.remove(name) },
+        )
     private val account = NextcloudAccount(Url("https://cloud.example.org"), DavCredentials("anna", "app-password"))
 
     private fun TestScope.manager() =
@@ -62,7 +59,7 @@ class SessionManagerTest {
             accounts,
             credentials,
             RepositorySetup(HttpClient(MockEngine { respond("", HttpStatusCode.ServiceUnavailable) })),
-            database,
+            databases,
             Compressor.None,
             PowerState { false },
             PlatformInfo("Desktop test"),
@@ -70,7 +67,7 @@ class SessionManagerTest {
             StandardTestDispatcher(testScheduler),
             IdGenerator { "id-" + (++nextId) },
             DeviceSettings.InMemory(),
-            UploadScheduler.None,
+            { _, _ -> },
         )
 
     @Test
@@ -106,11 +103,76 @@ class SessionManagerTest {
     fun appPasswordIsStoredOnlyInTheCredentialStore() =
         runTest {
             manager().connect(account, "Familie", JoinAs.NewPerson(emoji = "🌻", nickname = "Anna"))
-            val settings = checkNotNull(accounts.account.value)
+            val settings = accounts.folders.value.single()
             assertEquals(false, "app-password" in settings.toString())
-            val storedLines = database.replicaQueries.selectPending().executeAsList()
+            val storedLines =
+                databases
+                    .open(AccountSettings.MAIN_FOLDER)
+                    .replicaQueries
+                    .selectPending()
+                    .executeAsList()
             assertEquals(2, storedLines.size) // user and device registration
             assertEquals(false, storedLines.any { "app-password" in it })
+        }
+
+    @Test
+    fun aSecondFolderHasItsOwnDatabaseLoginAndUser() =
+        runTest {
+            val manager = manager()
+            manager.connect(account, "Familie", JoinAs.NewPerson(emoji = "🌻", nickname = "Anna"))
+            val family = assertIs<SessionState.Connected>(manager.state.value)
+            manager.folders.startAdding()
+            assertEquals(SessionState.AddingFolder, manager.state.value)
+            assertEquals(1, manager.allSessions().size, "the first folder stays open while adding")
+            manager.connect(account, "WG", JoinAs.NewPerson(emoji = "🦊"))
+
+            val flat = assertIs<SessionState.Connected>(manager.state.value)
+            assertEquals(AccountSettings.MAIN_FOLDER, family.account.localId)
+            assertEquals(false, flat.account.localId == AccountSettings.MAIN_FOLDER)
+            assertEquals(false, flat.account.credentialKey == family.account.credentialKey, "separate login per folder")
+            assertEquals(false, flat.account.userId == family.account.userId)
+            assertEquals(
+                listOf("Familie" to false, "WG" to true),
+                manager.folderList.value.map { it.name to it.active },
+            )
+            assertEquals(1, flat.coordinator.view.value.users.size, "own database: only the new person")
+
+            manager.folders.switchTo(family.account.localId)
+            assertEquals(family.account.localId, (manager.state.value as SessionState.Connected).account.localId)
+
+            // Restart: both folders come back, with the last shown one.
+            val restarted = manager()
+            val shown = assertIs<SessionState.Connected>(restarted.open())
+            assertEquals(family.account.localId, shown.account.localId)
+            assertEquals(2, restarted.allSessions().size)
+        }
+
+    @Test
+    fun removingAFolderDeletesItsDataOnThisDevice() =
+        runTest {
+            val manager = manager()
+            manager.connect(account, "Familie", JoinAs.NewPerson(emoji = "🌻"))
+            manager.folders.startAdding()
+            manager.connect(account, "WG", JoinAs.NewPerson(emoji = "🦊"))
+            val flat = (manager.state.value as SessionState.Connected).account
+            manager.folders.remove(flat.localId)
+            assertEquals(listOf("Familie"), manager.folderList.value.map { it.name })
+            assertEquals(AccountSettings.MAIN_FOLDER, (manager.state.value as SessionState.Connected).account.localId)
+            assertEquals(null, credentials.secrets[flat.credentialKey])
+            assertEquals(false, FolderDatabases.fileName(flat.localId) in drivers.keys)
+
+            manager.folders.remove(AccountSettings.MAIN_FOLDER)
+            assertEquals(SessionState.NotConnected, manager.state.value)
+        }
+
+    @Test
+    fun cancelAddingShowsTheFolderAgain() =
+        runTest {
+            val manager = manager()
+            manager.connect(account, "Familie", JoinAs.NewPerson(emoji = "🌻"))
+            manager.folders.startAdding()
+            manager.folders.cancelAdding()
+            assertIs<SessionState.Connected>(manager.state.value)
         }
 
     @Test

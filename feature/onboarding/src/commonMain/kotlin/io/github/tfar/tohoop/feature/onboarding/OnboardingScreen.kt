@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.feature.onboarding.resources.Res
 import io.github.tfar.tohoop.feature.onboarding.resources.action_cancel
+import io.github.tfar.tohoop.feature.onboarding.resources.action_cancel_adding
 import io.github.tfar.tohoop.feature.onboarding.resources.action_continue
 import io.github.tfar.tohoop.feature.onboarding.resources.action_create_folder
 import io.github.tfar.tohoop.feature.onboarding.resources.action_open_login_again
@@ -75,9 +76,15 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The onboarding flow. It finishes when the session becomes connected. */
+/**
+ * The onboarding flow. It finishes when the session becomes connected. With [onCancel], it adds
+ * one more shared folder and the user can go back (ADR-0017).
+ */
 @Composable
-public fun OnboardingScreen(viewModel: OnboardingViewModel = koinViewModel()) {
+public fun OnboardingScreen(
+    viewModel: OnboardingViewModel = koinViewModel(),
+    onCancel: (() -> Unit)? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -92,6 +99,11 @@ public fun OnboardingScreen(viewModel: OnboardingViewModel = koinViewModel()) {
                         .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                if (onCancel !=
+                    null
+                ) {
+                    TextButton(onClick = onCancel) { Text(stringResource(Res.string.action_cancel_adding)) }
+                }
                 when (val s = state) {
                     is OnboardingUiState.EnterServer ->
                         LocalNetworkGate(viewModel.server) { onSubmit ->

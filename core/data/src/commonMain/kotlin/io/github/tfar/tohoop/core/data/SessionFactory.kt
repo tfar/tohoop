@@ -21,7 +21,7 @@ internal class SessionFactory(
     private val replicaDispatcher: CoroutineDispatcher,
     private val ids: IdGenerator,
     private val settings: DeviceSettings,
-    private val uploads: UploadScheduler,
+    private val uploads: FolderUploadScheduler,
 ) {
     suspend fun open(
         account: AccountSettings,
@@ -49,7 +49,7 @@ internal class SessionFactory(
             clock,
             Compactor(remote, compressor, clock),
             settings,
-            uploads,
+            { delay -> uploads.schedule(account.localId, delay) },
         )
     }
 }

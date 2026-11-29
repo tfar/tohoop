@@ -417,7 +417,8 @@ public class OnboardingViewModel(
                 stateFlow.value = current.copy(busy = true, error = null)
                 viewModelScope.launch {
                     val ready =
-                        !current.createsRepository || setup.createRepository(account, current.path) is RemoteResult.Ok
+                        !current.createsRepository ||
+                            setup.createRepository(account, current.path, folderName(current.path)) is RemoteResult.Ok
                     if (ready) {
                         connector.connect(account, current.path, JoinAs.NewPerson(emoji, nickname))
                     } else {
@@ -441,3 +442,6 @@ private fun ServerUrlProblem.toError() =
         ServerUrlProblem.NOT_HTTPS -> OnboardingError.SERVER_NOT_HTTPS
         ServerUrlProblem.CONTAINS_CREDENTIALS -> OnboardingError.SERVER_CONTAINS_CREDENTIALS
     }
+
+/** The first shared name of a new folder (ADR-0018): the last part of its path. */
+internal fun folderName(path: String): String? = path.trimEnd('/').substringAfterLast('/').takeIf { it.isNotBlank() }

@@ -16,14 +16,14 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import io.github.tfar.tohoop.App
-import io.github.tfar.tohoop.core.data.CoroutineUploadScheduler
+import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
+import io.github.tfar.tohoop.core.data.FolderUploadScheduler
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateInstaller
-import io.github.tfar.tohoop.core.data.UploadScheduler
 import io.github.tfar.tohoop.core.data.desktopDataModule
 import io.github.tfar.tohoop.core.ui.resources.ic_home
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
@@ -58,9 +58,14 @@ fun main() {
                     single { desktopUpdateTarget() }
                     single<UpdateInstaller> { OpenInstallerUpdateInstaller { quit() } }
                     // Local changes go up after the send delay while the app runs. Desktop has no job scheduler.
-                    single<UploadScheduler> {
-                        CoroutineUploadScheduler(CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
-                            val session = get<SessionManager>().state.value as? SessionState.Connected
+                    single<FolderUploadScheduler> {
+                        CoroutineFolderUploadScheduler(
+                            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                        ) { folder ->
+                            val session =
+                                get<SessionManager>().allSessions().firstOrNull {
+                                    it.account.localId == folder
+                                }
                             session?.coordinator?.sync(SyncTrigger.LOCAL_CHANGES)
                         }
                     }

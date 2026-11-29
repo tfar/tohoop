@@ -52,6 +52,17 @@ public sealed interface SyncOutcome {
     public data object SkippedManualOnly : SyncOutcome
 }
 
+/**
+ * Plans one sync of the folder [localId] with [SyncTrigger.LOCAL_CHANGES] after [delay]. The
+ * platform provides it (ADR-0017: one per folder). A planned sync takes later changes along.
+ */
+public fun interface FolderUploadScheduler {
+    public suspend fun schedule(
+        localId: String,
+        delay: Duration,
+    )
+}
+
 /** Plans one sync with [SyncTrigger.LOCAL_CHANGES] after [delay]. A planned sync takes later changes along. */
 public fun interface UploadScheduler {
     public suspend fun schedule(delay: Duration)

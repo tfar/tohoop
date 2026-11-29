@@ -1,6 +1,5 @@
 package io.github.tfar.tohoop.core.data
 
-import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.webdav.NextcloudLogin
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
@@ -8,14 +7,14 @@ import org.koin.dsl.module
 import kotlin.uuid.Uuid
 
 /**
- * Shared data bindings. The platform module must provide: `HttpClient`, `SqlDriver`,
- * `CredentialStore`, `AccountStore`, `ViewPreferences`, `DeviceSettings`, `Compressor`, `PowerState`,
- * `PlatformInfo`, `Clock`, `UpdateCrypto`, `DownloadFolder`, `UploadScheduler`, a single-task `CoroutineDispatcher`
- * named [REPLICA_DISPATCHER], and from the app module `UpdateTarget` and `UpdateInstaller`.
+ * Shared data bindings. The platform module must provide: `HttpClient`, `FolderDatabases`,
+ * `CredentialStore`, `AccountStore`, `ViewPreferences`, `DeviceSettings`, `Compressor`,
+ * `PowerState`, `PlatformInfo`, `Clock`, `UpdateCrypto`, `DownloadFolder`,
+ * `FolderUploadScheduler`, a single-task `CoroutineDispatcher` named [REPLICA_DISPATCHER],
+ * and from the app module `UpdateTarget` and `UpdateInstaller`.
  */
 public fun dataModule(): Module =
     module {
-        single { TohoopDatabase(get()) }
         single { NextcloudLogin(get()) }
         single { RepositorySetup(get()) }
         single<IdGenerator> { IdGenerator { Uuid.random().toString() } }
@@ -24,7 +23,7 @@ public fun dataModule(): Module =
                 accounts = get(),
                 credentials = get(),
                 setup = get(),
-                database = get(),
+                databases = get(),
                 compressor = get(),
                 power = get(),
                 platform = get(),

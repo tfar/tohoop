@@ -11,6 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -33,9 +36,12 @@ import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
 import io.github.tfar.tohoop.resources.app_tagline
 import io.github.tfar.tohoop.ui.theme.TohoopTheme
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
+import kotlin.uuid.Uuid
 
 /** Koin modules shared by all platforms. Entry points add their platform modules. */
 public fun sharedModules(): List<Module> =
@@ -55,12 +61,23 @@ public fun App() {
     TohoopTheme {
         val sessions = koinInject<SessionManager>()
         val state by sessions.state.collectAsStateWithLifecycle()
+        val scope = rememberCoroutineScope()
         LaunchedEffect(sessions) { sessions.open() }
         when (val s = state) {
             SessionState.Loading -> LoadingScreen()
             // A missing app password needs a new login (for example after a restore from backup).
             SessionState.NotConnected, is SessionState.CredentialsMissing -> OnboardingScreen()
-            is SessionState.Connected -> MainScreen(s)
+            // One more shared folder (ADR-0017): the user can go back to the connected ones.
+            SessionState.AddingFolder -> {
+                // A fresh onboarding each time: the key gives a new ViewModel.
+                val key = remember { Uuid.random().toString() }
+                OnboardingScreen(
+                    koinViewModel(key = key),
+                    onCancel = { scope.launch { sessions.folders.cancelAdding() } },
+                )
+            }
+            // Each folder has its own navigation: lists of one folder do not exist in another.
+            is SessionState.Connected -> key(s.account.localId) { MainScreen(s) }
         }
     }
 }

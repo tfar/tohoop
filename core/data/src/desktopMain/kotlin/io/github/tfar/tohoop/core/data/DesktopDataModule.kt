@@ -1,7 +1,6 @@
 package io.github.tfar.tohoop.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.sync.Compressor
@@ -23,8 +22,13 @@ public fun desktopDataModule(): Module =
     module {
         val dir = DesktopOs.current.dataDirectory().also { it.mkdirs() }
         single { HttpClient(Java) { installTimeouts() } }
-        single<SqlDriver> {
-            JdbcSqliteDriver("jdbc:sqlite:${File(dir, "tohoop.db").absolutePath}", Properties(), TohoopDatabase.Schema)
+        single {
+            FolderDatabases(
+                driver = { name ->
+                    JdbcSqliteDriver("jdbc:sqlite:${File(dir, name).absolutePath}", Properties(), TohoopDatabase.Schema)
+                },
+                deleteFile = { name -> File(dir, name).delete() },
+            )
         }
         single<AccountStore> {
             DataStoreAccountStore(

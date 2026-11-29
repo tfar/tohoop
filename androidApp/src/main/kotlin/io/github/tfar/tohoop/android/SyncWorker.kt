@@ -10,7 +10,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.tfar.tohoop.core.data.SessionManager
-import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryController
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SyncFrequency
@@ -33,11 +32,11 @@ class SyncWorker(
     private val clock: Clock,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val session = sessions.open() as? SessionState.Connected ?: return Result.success()
-        val outcome = session.coordinator.sync(SyncTrigger.TIMER)
+        // Every shared folder (ADR-0017).
+        val outcomes = sessions.allSessions().map { it.coordinator.sync(SyncTrigger.TIMER) }
         // A dismissal on another device or a completion may close or change the summary (ADR-0013).
-        SummaryController(session, notifier, clock).refresh()
-        return if (outcome.isOffline()) Result.retry() else Result.success()
+        SummaryController(sessions::allSessions, notifier, clock).refresh()
+        return if (outcomes.any { it.isOffline() }) Result.retry() else Result.success()
     }
 }
 
