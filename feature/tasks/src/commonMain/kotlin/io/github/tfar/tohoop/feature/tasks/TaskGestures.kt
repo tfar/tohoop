@@ -51,6 +51,8 @@ import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 internal fun SwipeableTask(
     row: TaskRow,
     events: ListDetailViewModel.TaskEvents,
+    /** More screen reader actions of the row, for example "Move up" (ADR-0022). */
+    actions: List<CustomAccessibilityAction>,
     content: @Composable () -> Unit,
 ) {
     // A new swipe state when the done state or schedule changes: the row may move to another
@@ -89,7 +91,7 @@ internal fun SwipeableTask(
                             events.onDelete(row.id)
                             true
                         },
-                    )
+                    ) + actions
             },
         backgroundContent = { SwipeBackground(state.dismissDirection, doneLabel, deleteLabel) },
     ) { content() }

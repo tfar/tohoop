@@ -82,6 +82,7 @@ internal class TaskRowMapper(
                 listName = view.lists[listId]?.takeIf { listId != this@TaskRowMapper.listId }?.name,
                 schedule = recurrence?.let { scheduleInfo(this) },
                 doneStamp = if (done && recurrence == null) activity.doneStamp(id) else null,
+                parentId = parentId,
             )
         }
 

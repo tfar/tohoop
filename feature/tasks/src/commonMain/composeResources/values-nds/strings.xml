@@ -95,4 +95,20 @@
     <string name="change_other">Ännert</string>
     <string name="swipe_done">Daan</string>
     <string name="swipe_delete">Wegdoon</string>
+    <string name="action_move_up">Na baven</string>
+    <string name="action_move_down">Na ünnen</string>
+    <string name="action_nest">To'n Ünneropgaav vun %1$s maken</string>
+    <string name="action_unnest">Ut %1$s rutnehmen</string>
+    <string name="action_move_to">Verschuven na…</string>
+    <string name="move_task_title">%1$s verschuven na</string>
+    <string name="sub_tasks_show">Ünneropgaven vun %1$s wiesen</string>
+    <string name="sub_tasks_hide">Ünneropgaven vun %1$s utblennen</string>
+    <string name="sub_task_progress">%1$d/%2$d</string>
+    <string name="sub_task_progress_label_one">%2$s vun %1$d Ünneropgaav daan</string>
+    <string name="sub_task_progress_label_other">%2$s vun %1$d Ünneropgaven daan</string>
+    <string name="sub_task_of">Ünneropgaav vun %1$s</string>
+    <string name="editor_sub_tasks">Ünneropgaven</string>
+    <string name="new_sub_task">Nee Ünneropgaav</string>
+    <string name="action_add_sub_task">Ünneropgaav tofögen</string>
+    <string name="sub_task_no_repeat">Ünneropgaven wedderhaalt sik nich. Se gaht torüch op apen, wenn de böverste Opgaav daan is.</string>
 </resources>
