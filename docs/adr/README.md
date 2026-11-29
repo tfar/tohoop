@@ -11,7 +11,7 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0005](0005-recurrence-and-overdue-order.md) | Recurrence and overdue order | Superseded by ADR-0011 |
 | [0006](0006-release-pipeline-and-self-update.md) | Release pipeline and self-update | Superseded by ADR-0014 |
 | [0007](0007-library-stack.md) | Library stack | Accepted |
-| [0008](0008-nextcloud-login-and-repository-setup.md) | Nextcloud login and repository setup | Accepted (rule 3 superseded by ADR-0012) |
+| [0008](0008-nextcloud-login-and-repository-setup.md) | Nextcloud login and repository setup | Accepted (rule 3 superseded by ADR-0012, rule 8 by ADR-0017) |
 | [0009](0009-tone-of-address-and-low-german-spelling.md) | Tone of address and Low German spelling | Accepted |
 | [0010](0010-split-app-modules-for-agp-9.md) | Split app modules for AGP 9 | Accepted |
 | [0011](0011-recurrence-due-dates-for-fixed-schedules.md) | Recurrence and overdue order, with due dates for fixed schedules | Accepted |
@@ -20,3 +20,8 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0014](0014-release-channel-and-self-update.md) | Release channel and self-update for a private repository | Accepted |
 | [0015](0015-device-link-codes.md) | Link codes in the shared folder | Accepted |
 | [0016](0016-compaction-rollout.md) | Compaction rollout in two steps | Accepted |
+| [0017](0017-several-shared-folders-per-install.md) | Several shared folders per install | Accepted |
+| [0018](0018-shared-folder-name.md) | Shared folder name in tohoop.json | Accepted |
+| [0019](0019-undo-with-compensating-changes.md) | Undo with compensating changes | Accepted |
+| [0020](0020-task-change-history-in-snapshots.md) | Task change history in the state and in snapshots | Accepted |
+| [0021](0021-hide-done-tasks-and-additive-fields.md) | Hide done tasks, and additive fields in format 1.x | Accepted |

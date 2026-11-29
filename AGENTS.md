@@ -87,6 +87,11 @@ Always use the Gradle wrapper (`./gradlew`), never a global `gradle`.
 1. `./gradlew ktlintFormat`
 2. `./gradlew check` (or the narrowest set of tasks that covers every module you
    touched, plus `:androidApp:assembleDebug`)
+3. **Run the changed behavior on one desktop and one mobile platform:** the desktop
+   app on macOS (`./gradlew :desktopApp:run`) and the Android app on an emulator at
+   the latest API level (§7.1). Use the feature as a user would, then check the
+   result. Name both platforms in the summary. Tests and screenshots do not replace
+   this step.
 
 If a command fails, fix the cause. Do not report success on a red build, and say
 so plainly if you could not run a check (for example, no device available).
@@ -500,7 +505,8 @@ After rebase and merge:
    refactors, renames or reformatting of unrelated code. Note any follow-ups you
    find instead of doing them.
 4. **Verify.** Build, test and lint as described in §3. Inspect the result, and
-   for UI changes, run the app or check screenshots where you can.
+   run the changed behavior on macOS and on Android at the latest API level (§3,
+   step 3). Check screenshots for UI changes.
 5. **Report honestly.** Summarize what changed, what you verified and how, and
    what you did **not** verify. Never claim a test passed if you did not run it.
 
@@ -616,6 +622,9 @@ Example:
 - [ ] `./gradlew ktlintFormat` and `./gradlew check` pass (§3)
 - [ ] The Android debug build assembles. Other targets compile if common code
       changed.
+- [ ] The changed behavior ran on the macOS desktop app and on an Android emulator
+      at the latest API level (§3). The summary names both, or says which one could
+      not run and why.
 - [ ] APIs newer than `minSdk` are version-guarded with a fallback, and the
       change works on `minSdk` and the latest API level (§7.1–7.3)
 - [ ] No new warnings, suppressions or unexplained baseline entries

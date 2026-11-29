@@ -1,7 +1,7 @@
 # ADR-0008: Nextcloud login and repository setup
 
 - **Status:** Accepted
-- **Partly superseded:** rule 3 (transport security) by ADR-0012.
+- **Partly superseded:** rule 3 (transport security) by ADR-0012; rule 8 (one repository per install) by ADR-0017.
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 
