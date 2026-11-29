@@ -18,6 +18,9 @@ public class CrdtState {
     private val completions = mutableMapOf<CompletionId, Op.Complete>()
     private val revoked = mutableSetOf<CompletionId>()
 
+    /** Recent changes per task (ADR-0020). */
+    internal val history = TaskHistory()
+
     /** Folded completions of the newest merged snapshot (ADR-0003 rule 3). */
     internal var fold: Fold = Fold.NONE
         private set
@@ -41,6 +44,7 @@ public class CrdtState {
     public fun apply(op: Op) {
         // A late operation older than the horizon could bring back a removed tombstone's entity.
         if (op.hlc.wallMillis < gcHorizon) return
+        history.record(op)
         when (op) {
             is Op.SetFields ->
                 record(op.entity, op.hlc).apply {
@@ -79,6 +83,10 @@ public class CrdtState {
     internal fun merge(snapshot: SnapshotDto) {
         gcHorizon = maxOf(gcHorizon, snapshot.gcHorizon ?: 0)
         snapshot.entities.forEach(::mergeEntity)
+        snapshot.history.forEach { (task, changes) ->
+            changes.forEach { history.add(task, ChangeRecord(hlc(it.h), UserId(it.a), it.c)) }
+        }
+        history.prune(gcHorizon)
         snapshot.completions.forEach { dto ->
             val op = Op.Complete(hlc(dto.h), UserId(dto.author), TaskId(dto.task), Instant.parse(dto.at))
             completions.getOrPut(op.completionId) { op }

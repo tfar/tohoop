@@ -75,4 +75,22 @@
     <string name="hide_done">Erledigte Aufgaben ausblenden</string>
     <string name="hidden_done_one">%1$d erledigte Aufgabe ausgeblendet</string>
     <string name="hidden_done_other">%1$d erledigte Aufgaben ausgeblendet</string>
+    <string name="date_time">%1$s, %2$s</string>
+    <string name="detail_created">Erstellt</string>
+    <string name="detail_changed">Zuletzt geändert</string>
+    <string name="detail_done">Erledigt</string>
+    <string name="changes_title">Änderungen</string>
+    <string name="change_created">Erstellt</string>
+    <string name="change_title">Umbenannt in „%1$s“</string>
+    <string name="change_notes">Notizen geändert</string>
+    <string name="change_quantity">Menge geändert</string>
+    <string name="change_done">Als erledigt markiert</string>
+    <string name="change_reopened">Als nicht erledigt markiert</string>
+    <string name="change_repeat">Wiederholung geändert</string>
+    <string name="change_moved">In eine andere Liste verschoben</string>
+    <string name="change_order">Reihenfolge geändert</string>
+    <string name="change_tag_added">Schlagwort hinzugefügt</string>
+    <string name="change_tag_removed">Schlagwort entfernt</string>
+    <string name="change_deleted">Gelöscht</string>
+    <string name="change_other">Geändert</string>
 </resources>

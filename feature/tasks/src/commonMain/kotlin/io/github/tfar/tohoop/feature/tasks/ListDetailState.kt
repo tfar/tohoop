@@ -37,6 +37,8 @@ public data class TaskRow(
     val listName: String?,
     /** Schedule of a repeating task (ADR-0011). Null for a one-time task. */
     val schedule: ScheduleInfo? = null,
+    /** When and by whom a done task was checked off (ADR-0020). */
+    val doneStamp: StampUi? = null,
 )
 
 /**
@@ -121,6 +123,10 @@ public data class TaskEditor(
     val newTagKind: TagKind = TagKind.SHOP,
     val recurrence: RecurrenceDraft = RecurrenceDraft(),
     val history: List<HistoryEntry> = emptyList(),
+    /** Created, changed and done times (ADR-0020). */
+    val details: TaskDetails? = null,
+    /** Change history, newest first (ADR-0020). */
+    val changes: List<ChangeUi> = emptyList(),
 )
 
 /** Sort modes the list menu offers. */

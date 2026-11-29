@@ -29,6 +29,16 @@ internal data class SnapshotDto(
     /** Completion ids older than [foldHorizon] that stay facts: the last one of each task. */
     val kept: List<String> = emptyList(),
     val folded: List<FoldedDto> = emptyList(),
+    /** Recent changes per task id, newest first (ADR-0020). Optional: 0.2.0 does not write it. */
+    val history: Map<String, List<ChangeDto>> = emptyMap(),
+)
+
+/** One entry of the task history: HLC, author and the changed values (ADR-0020). */
+@Serializable
+internal data class ChangeDto(
+    val h: String,
+    val a: String,
+    val c: Map<String, JsonElement>,
 )
 
 @Serializable
@@ -155,16 +165,26 @@ internal object SnapshotCodec {
 private object SnapshotValidator {
     private val month = Regex("[0-9]{4}-(0[1-9]|1[0-2])")
 
-    fun isValid(dto: SnapshotDto): Boolean =
+    fun isValid(dto: SnapshotDto): Boolean = isValidHeader(dto) && isValidContent(dto)
+
+    private fun isValidHeader(dto: SnapshotDto): Boolean =
         Hlc.parse(dto.id) != null &&
             DeviceId(dto.createdBy).isValid &&
             dto.frontier.all { (device, seq) -> DeviceId(device).isValid && seq >= 0 } &&
             (dto.gcHorizon ?: 0) >= 0 &&
-            (dto.foldHorizon == null || instantOrNull(dto.foldHorizon) != null) &&
-            dto.entities.all(::isValidEntity) &&
+            (dto.foldHorizon == null || instantOrNull(dto.foldHorizon) != null)
+
+    private fun isValidContent(dto: SnapshotDto): Boolean =
+        dto.entities.all(::isValidEntity) &&
             dto.completions.all { Hlc.parse(it.h) != null && instantOrNull(it.at) != null } &&
             (dto.revoked + dto.kept).all { Hlc.parse(it) != null } &&
-            dto.folded.all { month.matches(it.month) && it.count > 0 }
+            dto.folded.all { month.matches(it.month) && it.count > 0 } &&
+            dto.history.all(::isValidHistory)
+
+    private fun isValidHistory(entry: Map.Entry<String, List<ChangeDto>>): Boolean =
+        entry.key.isNotEmpty() &&
+            entry.value.size <= TaskHistory.MAX_PER_TASK &&
+            entry.value.all { Hlc.parse(it.h) != null && it.a.isNotEmpty() && it.c.isNotEmpty() }
 
     private fun isValidEntity(entity: EntityDto): Boolean =
         EntityType.fromWireName(entity.type) != null &&

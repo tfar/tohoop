@@ -48,6 +48,7 @@ internal fun TaskEditorDialog(
                 DraftFields(editor, events)
                 RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
                 HistorySection(editor.history, events::onUndo)
+                ActivitySection(editor.details, editor.changes)
                 TagChoices(editor, events)
             }
         },

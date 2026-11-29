@@ -11,6 +11,7 @@ import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagKind
+import io.github.tfar.tohoop.core.model.TaskChangeKind
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
@@ -35,6 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 // Dispatchers.setMain is the documented way to test viewModelScope; it is still marked experimental.
@@ -263,6 +265,32 @@ class ListDetailViewModelTest {
             clock.now += 6.days // the resting task is due again
             val later = viewModel(bath).state.value
             assertEquals(listOf("Wipe sink", "Clean tub"), later.allTitles())
+        }
+
+    @Test
+    fun doneItemsShowWhenAndTheEditorShowsTheHistory() =
+        runTest(dispatcher) {
+            val shop = commands.lists.create(ListDraft("Shop", kind = ListKind.SHOPPING))
+            val milk = commands.tasks.create(shop, TaskDraft("Milk"))
+            clock.now += 2.minutes
+            commands.tasks.setDone(milk, true)
+            val viewModel = viewModel(shop)
+            val row =
+                viewModel.state.value.sections
+                    .flatMap { it.tasks }
+                    .single()
+            val stamp = checkNotNull(row.doneStamp)
+            assertTrue(stamp.isToday)
+            assertEquals(LocalTime(11, 2), stamp.at.time, "10:02 UTC is 11:02 in Berlin")
+
+            viewModel.tasks.onOpen(milk)
+            advanceUntilIdle()
+            val editor = checkNotNull(viewModel.state.value.editor)
+            assertEquals(stamp, editor.details?.done)
+            assertEquals(
+                listOf(listOf(TaskChangeKind.DONE), listOf(TaskChangeKind.CREATED)),
+                editor.changes.map { it.kinds },
+            )
         }
 
     private fun ListDetailUiState.allTitles() = sections.flatMap { section -> section.tasks.map { it.title } }

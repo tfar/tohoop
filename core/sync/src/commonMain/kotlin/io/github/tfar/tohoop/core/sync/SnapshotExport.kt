@@ -52,7 +52,25 @@ internal fun CrdtState.export(
                 }.map { it.value },
         kept = kept.map { it.completionId.value },
         folded = Folding.add(fold.counts, toFold),
+        history = exportHistory(horizon),
     )
+}
+
+/** History of tasks that the snapshot keeps, without changes older than [horizon]. */
+private fun CrdtState.exportHistory(horizon: Long): Map<String, List<ChangeDto>> {
+    val tasks = exportEntities(horizon).filter { it.type == EntityType.TASK.wireName }.mapTo(mutableSetOf()) { it.id }
+    return history
+        .all()
+        .filterKeys { it in tasks }
+        .mapValues { (_, changes) ->
+            changes.filter { it.hlc.wallMillis >= horizon }.map {
+                ChangeDto(
+                    it.hlc.encode(),
+                    it.author.value,
+                    it.changes,
+                )
+            }
+        }.filterValues { it.isNotEmpty() }
 }
 
 private fun CrdtState.exportEntities(horizon: Long): List<EntityDto> =
@@ -100,4 +118,7 @@ internal fun CrdtState.canonicalDump(): String =
             .sorted()
             .forEach { appendLine("completion $it") }
         revokedCompletions.map { it.value }.sorted().forEach { appendLine("revoked $it") }
+        history.all().entries.sortedBy { it.key }.forEach { (task, changes) ->
+            changes.forEach { appendLine("history $task ${it.hlc} ${it.author.value} ${it.changes.toSortedMap()}") }
+        }
     }

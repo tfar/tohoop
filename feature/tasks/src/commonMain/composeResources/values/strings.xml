@@ -74,4 +74,22 @@
     <string name="hide_done">Hide done tasks</string>
     <string name="hidden_done_one">%1$d done task hidden</string>
     <string name="hidden_done_other">%1$d done tasks hidden</string>
+    <string name="date_time">%1$s, %2$s</string>
+    <string name="detail_created">Created</string>
+    <string name="detail_changed">Last changed</string>
+    <string name="detail_done">Done</string>
+    <string name="changes_title">Changes</string>
+    <string name="change_created">Created</string>
+    <string name="change_title">Renamed to “%1$s”</string>
+    <string name="change_notes">Notes changed</string>
+    <string name="change_quantity">Quantity changed</string>
+    <string name="change_done">Marked as done</string>
+    <string name="change_reopened">Marked as not done</string>
+    <string name="change_repeat">Repetition changed</string>
+    <string name="change_moved">Moved to another list</string>
+    <string name="change_order">Order changed</string>
+    <string name="change_tag_added">Tag added</string>
+    <string name="change_tag_removed">Tag removed</string>
+    <string name="change_deleted">Deleted</string>
+    <string name="change_other">Changed</string>
 </resources>
