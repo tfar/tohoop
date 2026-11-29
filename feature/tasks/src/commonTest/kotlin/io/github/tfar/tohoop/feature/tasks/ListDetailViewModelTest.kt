@@ -293,6 +293,30 @@ class ListDetailViewModelTest {
             )
         }
 
+    @Test
+    fun suggestsEarlierTitlesFromListsOfTheSameKind() =
+        runTest(dispatcher) {
+            val shop = commands.lists.create(ListDraft("Shop", kind = ListKind.SHOPPING))
+            val bakery = commands.lists.create(ListDraft("Bakery", kind = ListKind.SHOPPING))
+            val chores = commands.lists.create(ListDraft("Chores", kind = ListKind.HOUSEHOLD))
+            commands.tasks.delete(commands.tasks.create(bakery, TaskDraft("Bread rolls")))
+            commands.tasks.create(chores, TaskDraft("Bring out trash"))
+            val viewModel = viewModel(shop)
+            viewModel.tasks.onNewTitleChange("br")
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Bread rolls"),
+                viewModel.state.value.suggestions,
+                "deleted items count, other kinds do not",
+            )
+
+            viewModel.tasks.onSuggestion("Bread rolls")
+            advanceUntilIdle()
+            assertEquals(listOf("Bread rolls"), viewModel.state.value.allTitles())
+            assertEquals("", viewModel.state.value.newTaskTitle)
+            assertEquals(emptyList(), viewModel.state.value.suggestions)
+        }
+
     private fun ListDetailUiState.allTitles() = sections.flatMap { section -> section.tasks.map { it.title } }
 
     @Test

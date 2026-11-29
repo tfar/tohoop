@@ -75,7 +75,15 @@ public class ListDetailViewModel(
 
         /** Adds the typed task at the end of the list. */
         public fun onAdd() {
-            val title = local.value.newTaskTitle.trim()
+            add(local.value.newTaskTitle.trim())
+        }
+
+        /** Adds a suggested earlier title at once. */
+        public fun onSuggestion(title: String) {
+            add(title)
+        }
+
+        private fun add(title: String) {
             if (title.isEmpty()) return
             local.update { it.copy(newTaskTitle = "") }
             viewModelScope.launch {

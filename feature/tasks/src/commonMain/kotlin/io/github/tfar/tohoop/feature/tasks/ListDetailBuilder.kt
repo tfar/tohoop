@@ -14,6 +14,7 @@ import io.github.tfar.tohoop.core.model.Task
 import io.github.tfar.tohoop.core.model.TaskList
 import io.github.tfar.tohoop.core.model.TaskOrdering
 import io.github.tfar.tohoop.core.model.TaskSchedule
+import io.github.tfar.tohoop.core.model.TitleSuggestions
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.datetime.LocalDate
@@ -74,6 +75,7 @@ internal class ListDetailBuilder(
             hideDone = list.hideDone,
             hiddenCount = hidden,
             newTaskTitle = local.newTaskTitle,
+            suggestions = suggestions(view, list, local.newTaskTitle, allOpen),
             editor = editor(),
             notifications = notificationDialog(view, list, local, me),
         )
@@ -263,3 +265,20 @@ internal fun isResting(
     val due = schedule.due?.toLocalDateTime(timeZone)?.date
     return task.recurrence != null && completions.isNotEmpty() && due != null && today.daysUntil(due) > 0
 }
+
+/** Earlier titles from lists of the same kind, without the open tasks (input suggestions). */
+internal fun suggestions(
+    view: RepositoryView,
+    list: TaskList,
+    input: String,
+    open: List<Task>,
+): List<String> =
+    TitleSuggestions.suggest(
+        input,
+        view.pastTitles,
+        lists =
+            view.lists.values
+                .filter { it.kind == list.kind }
+                .mapTo(mutableSetOf()) { it.id },
+        exclude = open.mapTo(mutableSetOf()) { it.title },
+    )

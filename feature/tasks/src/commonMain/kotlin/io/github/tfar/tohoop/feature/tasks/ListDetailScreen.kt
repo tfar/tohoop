@@ -1,5 +1,8 @@
 package io.github.tfar.tohoop.feature.tasks
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -10,11 +13,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,46 +94,75 @@ private fun AddTaskBar(
     events: ListDetailViewModel.TaskEvents,
 ) {
     Surface(tonalElevation = 2.dp) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
-                        ),
-                    ).imePadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                    ),
+                ).imePadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            OutlinedTextField(
-                value = state.newTaskTitle,
-                onValueChange = events::onNewTitleChange,
-                placeholder = {
-                    Text(
-                        stringResource(
-                            if (kind ==
-                                ListKind.SHOPPING
-                            ) {
-                                Res.string.add_item_hint
-                            } else {
-                                Res.string.add_task_hint
-                            },
-                        ),
-                    )
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { events.onAdd() }),
-                textStyle = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            IconAction(
-                UiRes.drawable.ic_add,
-                stringResource(Res.string.action_add),
-                events::onAdd,
-                enabled = state.newTaskTitle.isNotBlank(),
-            )
+            if (state.suggestions.isNotEmpty()) SuggestionRow(state.suggestions, events::onSuggestion)
+            AddRow(state, kind, events)
+        }
+    }
+}
+
+@Composable
+private fun AddRow(
+    state: ListDetailUiState,
+    kind: ListKind,
+    events: ListDetailViewModel.TaskEvents,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = state.newTaskTitle,
+            onValueChange = events::onNewTitleChange,
+            placeholder = {
+                Text(
+                    stringResource(
+                        if (kind ==
+                            ListKind.SHOPPING
+                        ) {
+                            Res.string.add_item_hint
+                        } else {
+                            Res.string.add_task_hint
+                        },
+                    ),
+                )
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { events.onAdd() }),
+            textStyle = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        IconAction(
+            UiRes.drawable.ic_add,
+            stringResource(Res.string.action_add),
+            events::onAdd,
+            enabled = state.newTaskTitle.isNotBlank(),
+        )
+    }
+}
+
+/** Earlier titles that match the input. A tap adds the item at once. */
+@Composable
+private fun SuggestionRow(
+    suggestions: List<String>,
+    onPick: (String) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        suggestions.forEach { title ->
+            SuggestionChip(onClick = { onPick(title) }, label = { Text(title) })
         }
     }
 }

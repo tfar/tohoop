@@ -9,6 +9,7 @@ import io.github.tfar.tohoop.core.model.LinkOffer
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.NotificationSettings
+import io.github.tfar.tohoop.core.model.PastTitle
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.Tag
 import io.github.tfar.tohoop.core.model.TagId
@@ -42,6 +43,8 @@ public data class RepositoryView(
     val taskTimes: Map<TaskId, TaskTimes> = emptyMap(),
     /** Recent changes per task, newest first (ADR-0020). */
     val taskHistory: Map<TaskId, List<TaskChange>> = emptyMap(),
+    /** Titles of all tasks, also done and deleted ones, for input suggestions. */
+    val pastTitles: List<PastTitle> = emptyList(),
 )
 
 /**
@@ -87,6 +90,7 @@ public fun CrdtState.materialize(): RepositoryView {
         Folding.toModel(foldedCounts()),
         taskTimes(tasks.keys),
         taskHistory(tasks.keys),
+        pastTitles(),
     )
 }
 

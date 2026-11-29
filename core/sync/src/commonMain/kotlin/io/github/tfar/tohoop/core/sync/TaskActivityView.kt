@@ -1,5 +1,7 @@
 package io.github.tfar.tohoop.core.sync
 
+import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.PastTitle
 import io.github.tfar.tohoop.core.model.Stamp
 import io.github.tfar.tohoop.core.model.TaskChange
 import io.github.tfar.tohoop.core.model.TaskChangeKind
@@ -66,3 +68,20 @@ private fun kindOf(
     }
 
 private fun Hlc.stamp(): Stamp = Stamp(Instant.fromEpochMilliseconds(wallMillis), node)
+
+/** Titles of all tasks, also done and deleted ones (until their tombstones expire), for suggestions. */
+internal fun CrdtState.pastTitles(): List<PastTitle> =
+    entities(EntityType.TASK)
+        .values
+        .mapNotNull { record ->
+            val title = (record.fields[Fields.TITLE]?.value as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val list = (record.fields[Fields.LIST_ID]?.value as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val lastUsed = record.fields.values.maxOfOrNull { it.hlc } ?: record.firstSeen
+            if (title == null ||
+                list == null
+            ) {
+                null
+            } else {
+                PastTitle(title, ListId(list), Instant.fromEpochMilliseconds(lastUsed.wallMillis))
+            }
+        }.sortedWith(compareBy({ it.listId.value }, { it.title }, { it.lastUsed })) // same order on every device

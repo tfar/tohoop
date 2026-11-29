@@ -152,6 +152,8 @@ public data class ListDetailUiState(
     /** Tasks hidden by [hideDone]: done items and repeating tasks that are not due yet. */
     val hiddenCount: Int = 0,
     val newTaskTitle: String = "",
+    /** Earlier titles that match [newTaskTitle], from lists of the same kind. */
+    val suggestions: List<String> = emptyList(),
     val editor: TaskEditor? = null,
     val notifications: NotificationDialog? = null,
 )
