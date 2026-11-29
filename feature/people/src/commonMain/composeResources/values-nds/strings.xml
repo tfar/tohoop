@@ -2,14 +2,14 @@
 <!-- Agent draft. Needs native-speaker review (ADR-0009, AGENTS.md §8.1). -->
 <resources>
     <string name="people_title">Personen un Reedschoppen</string>
-    <string name="people_me">%1$s (du)</string>
+    <string name="people_me">Du</string>
     <string name="this_device">Dit Reedschop</string>
     <string name="action_edit_profile">Mien Profil bearbeiden</string>
     <string name="action_add_device">Reedschop verknütten</string>
     <string name="action_remove_device">%1$s wegdoon</string>
     <string name="profile_title">Mien Profil</string>
-    <string name="profile_nickname">Ökelnaam</string>
-    <string name="profile_emoji">Emoji (optschonal)</string>
+    <string name="profile_nickname">Ökelnaam (wenn du wullt)</string>
+    <string name="profile_emoji">Avatar</string>
     <string name="profile_color">Farv</string>
     <string name="offer_title">Reedschop verknütten</string>
     <string name="offer_text">Meld di op dat nee Reedschop bi Nextcloud an, söök dissen gemeensamen Ordner ut un tipp op „Ik bruuk Tohoop al op en anner Reedschop“. Scann dissen Code oder tipp em in.</string>
@@ -19,4 +19,5 @@
     <string name="remove_title">%1$s wegdoon?</string>
     <string name="remove_text">Dat Reedschop verswinnt ut disse List. Dat behöllt den Togriep op den gemeensamen Ordner, bet du sien App-Passwoort in Nextcloud torüchtreckst.</string>
     <string name="action_close">Tomaken</string>
+    <string name="profile_nickname_hint">Is to sehn, wenn een op dien Avatar wiest oder em drückt höllt.</string>
 </resources>

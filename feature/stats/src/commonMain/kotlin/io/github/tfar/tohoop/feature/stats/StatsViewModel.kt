@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.HeatMapDay
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Statistics
 import io.github.tfar.tohoop.core.model.StatsInput
 import io.github.tfar.tohoop.core.model.StatsPeriod
@@ -21,13 +22,17 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-/** One bar: a person or a list with its count. [name] is null for a person who left. */
+/**
+ * One bar: a person or a list with its count. A person's bar has [person]; [name] is then
+ * the nickname, or null for a person who left.
+ */
 public data class Bar(
     val key: String,
     val name: String?,
     val emoji: String?,
     val color: ColorToken?,
     val count: Int,
+    val person: PersonLabel? = null,
 )
 
 public data class TaskRow(
@@ -36,7 +41,7 @@ public data class TaskRow(
     val listName: String,
     val count: Int,
     val lastDone: LocalDate?,
-    val people: List<String>,
+    val people: List<PersonLabel>,
 )
 
 public data class HeatMapUi(
@@ -79,11 +84,11 @@ public class StatsViewModel(
         val from = Statistics.periodStart(selected, today)
         // Completions older than 90 days come as monthly counts after compaction (ADR-0003 rule 3).
         val input = StatsInput(view.completions, view.folded)
-        val nickname = { user: UserId -> view.users[user]?.nickname }
+        val person = { user: UserId -> PersonLabel.of(user, view.users[user]) }
         val people =
             Statistics.countByUser(input, from, zone).map { (id, count) ->
                 val user = view.users[id]
-                Bar(id.value, user?.nickname, user?.avatarEmoji, user?.color, count)
+                Bar(id.value, user?.nickname, user?.avatarEmoji, user?.color, count, person(id))
             }
         val lists =
             Statistics.countByList(input, from, zone, view.tasks).mapNotNull { (id, count) ->
@@ -98,7 +103,7 @@ public class StatsViewModel(
                     listName = view.lists[task.listId]?.name.orEmpty(),
                     count = count.count,
                     lastDone = count.lastDone,
-                    people = count.users.mapNotNull(nickname).sorted(),
+                    people = count.users.map(person).sortedBy { it.text.lowercase() },
                 )
             }
         return StatsUiState(selected, people.sortedByCount(), lists.sortedByCount(), tasks, heatMap(input, today))

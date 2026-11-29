@@ -22,7 +22,7 @@ class MemberCommandsTest {
                 inMemorySession(FakeRemoteStore.withRepository(), clock, StandardTestDispatcher(testScheduler), {
                     "id${++nextId}"
                 }, anna)
-            session.commands.members.register(anna, session.account.deviceId, "Anna", "Test")
+            session.commands.members.register(anna, session.account.deviceId, Profile("Anna", "🌻"), "Test")
             val offer = session.commands.members.createLinkCode(anna, clock.now, Random(1))
             assertEquals(offer, session.coordinator.view.value.linkOffers[anna])
             session.commands.members.clearLinkCode(anna)

@@ -7,8 +7,11 @@ public data class PersonLabel(
     val emoji: String?,
     val color: ColorToken?,
 ) {
-    /** Words for this person, for text and screen readers: the nickname, else the user id. */
-    val text: String get() = nickname ?: id.value
+    /**
+     * Words for this person, for screen readers and the hover label: the nickname, else the
+     * emoji (screen readers read its name), else the user id.
+     */
+    val text: String get() = nickname ?: emoji ?: id.value
 
     public companion object {
         /** The label of [id]. [user] is null for a person whose profile has not synced yet. */

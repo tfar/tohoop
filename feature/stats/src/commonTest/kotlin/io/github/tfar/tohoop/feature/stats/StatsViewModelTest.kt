@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.stats
 
 import io.github.tfar.tohoop.core.data.ListDraft
+import io.github.tfar.tohoop.core.data.Profile
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.data.inMemorySession
 import io.github.tfar.tohoop.core.model.DeviceId
@@ -56,7 +57,7 @@ class StatsViewModelTest {
     fun countsPerPersonListAndTaskForThePeriod() =
         runTest(dispatcher) {
             val c = session.commands
-            c.members.register(anna, DeviceId("phone"), "Anna", "Android")
+            c.members.register(anna, DeviceId("phone"), Profile("Anna", "🌻"), "Android")
             val kitchen = c.lists.create(ListDraft("Kitchen"))
             val dishes = c.tasks.create(kitchen, TaskDraft("Dishes"))
             val trash = c.tasks.create(kitchen, TaskDraft("Trash"))
@@ -72,7 +73,20 @@ class StatsViewModelTest {
             assertEquals(listOf("Anna" to 3), week.people.map { it.name to it.count })
             assertEquals(listOf("Kitchen" to 3), week.lists.map { it.name to it.count })
             assertEquals(listOf("Dishes" to 2, "Trash" to 1), week.tasks.map { it.title to it.count })
-            assertEquals(listOf("Anna"), week.tasks.first().people)
+            assertEquals(
+                listOf("Anna"),
+                week.tasks
+                    .first()
+                    .people
+                    .map { it.text },
+            )
+            assertEquals(
+                "🌻",
+                week.people
+                    .first()
+                    .person
+                    ?.emoji,
+            )
 
             viewModel.onPeriod(StatsPeriod.MONTH)
             advanceUntilIdle()

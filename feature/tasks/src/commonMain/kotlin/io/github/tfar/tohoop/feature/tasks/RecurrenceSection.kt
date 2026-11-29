@@ -13,16 +13,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.action_undo
 import io.github.tfar.tohoop.feature.tasks.resources.editor_repeat
-import io.github.tfar.tohoop.feature.tasks.resources.history_ago_one
-import io.github.tfar.tohoop.feature.tasks.resources.history_ago_other
+import io.github.tfar.tohoop.feature.tasks.resources.history_days_ago_one
+import io.github.tfar.tohoop.feature.tasks.resources.history_days_ago_other
 import io.github.tfar.tohoop.feature.tasks.resources.history_title
-import io.github.tfar.tohoop.feature.tasks.resources.history_today_by
+import io.github.tfar.tohoop.feature.tasks.resources.history_today
 import io.github.tfar.tohoop.feature.tasks.resources.repeat_after_done
 import io.github.tfar.tohoop.feature.tasks.resources.repeat_days
 import io.github.tfar.tohoop.feature.tasks.resources.repeat_days_error
@@ -106,15 +108,21 @@ internal fun HistorySection(
     Text(stringResource(Res.string.history_title), style = MaterialTheme.typography.titleSmall)
     history.forEach { entry ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (entry.daysAgo <= 0) {
-                    stringResource(Res.string.history_today_by, entry.by.text)
-                } else {
-                    countText(entry.daysAgo, Res.string.history_ago_one, Res.string.history_ago_other, entry.by.text)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
+            Row(
+                Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PersonName(entry.by)
+                Text(
+                    if (entry.daysAgo <= 0) {
+                        stringResource(Res.string.history_today)
+                    } else {
+                        countText(entry.daysAgo, Res.string.history_days_ago_one, Res.string.history_days_ago_other)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             if (entry.canUndo) TextButton(onClick = { onUndo(entry) }) { Text(stringResource(Res.string.action_undo)) }
         }
     }

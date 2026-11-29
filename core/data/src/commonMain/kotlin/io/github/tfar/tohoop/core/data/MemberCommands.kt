@@ -19,15 +19,21 @@ import kotlin.time.Instant
 public class MemberCommands internal constructor(
     private val coordinator: SyncCoordinator,
 ) {
-    /** Registers [device] for [user] with the user's [nickname]. */
+    /** Registers [device] for a new [user] with the user's [profile]. */
     public suspend fun register(
         user: UserId,
         device: DeviceId,
-        nickname: String,
+        profile: Profile,
         platformName: String,
     ): Unit =
         coordinator.change {
-            setFields(EntityRef(EntityType.USER, user.value), mapOf(Fields.NICKNAME to FieldValues.string(nickname)))
+            setFields(
+                EntityRef(EntityType.USER, user.value),
+                mapOf(
+                    Fields.NICKNAME to FieldValues.string(profile.nickname?.trim().orEmpty()),
+                    Fields.AVATAR_EMOJI to FieldValues.string(profile.emoji),
+                ),
+            )
             setFields(
                 EntityRef(EntityType.DEVICE, device.value),
                 mapOf(
@@ -55,7 +61,7 @@ public class MemberCommands internal constructor(
             )
         }
 
-    /** Updates the shown profile of [user]. */
+    /** Updates the shown profile of [user]. The nickname is optional: blank clears it. */
     public suspend fun updateProfile(
         user: UserId,
         nickname: String,
@@ -110,3 +116,9 @@ public class MemberCommands internal constructor(
     public suspend fun removeDevice(device: DeviceId): Unit =
         coordinator.change { delete(EntityRef(EntityType.DEVICE, device.value)) }
 }
+
+/** A new person's profile: the avatar emoji, and an optional nickname shown on hover. */
+public data class Profile(
+    val nickname: String?,
+    val emoji: String,
+)

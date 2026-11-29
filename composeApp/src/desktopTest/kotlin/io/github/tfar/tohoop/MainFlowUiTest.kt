@@ -2,6 +2,8 @@ package io.github.tfar.tohoop
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -89,7 +91,8 @@ class MainFlowUiTest {
             onNodeWithText("2 days overdue").assertIsDisplayed()
             onNodeWithContentDescription("Mark Spüle putzen as done").performClick()
             onNodeWithText("Due in 2 days").assertIsDisplayed()
-            onNodeWithText("Last done today by Anna").assertIsDisplayed()
+            // The avatar names the person (nickname for screen readers); the text names the time.
+            onNode(hasText("Last done today") and hasContentDescription("Anna")).assertIsDisplayed()
         }
 
     @Test

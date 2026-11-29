@@ -5,6 +5,7 @@ import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.DownloadFolder
 import io.github.tfar.tohoop.core.data.DownloadSink
 import io.github.tfar.tohoop.core.data.ListDraft
+import io.github.tfar.tohoop.core.data.Profile
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.Sha256
 import io.github.tfar.tohoop.core.data.TagDraft
@@ -54,10 +55,11 @@ internal class SampleData(
 
     suspend fun fill() {
         val c = session.commands
-        c.members.register(session.account.userId, session.account.deviceId, "Anna", "Android")
+        c.members.register(session.account.userId, session.account.deviceId, Profile("Anna", "🌻"), "Android")
         c.members.updateProfile(session.account.userId, "Anna", "🌻", ColorToken("green"))
         c.members.registerDevice(session.account.userId, DeviceId("laptop"), "macOS")
-        c.members.register(UserId("ben"), DeviceId("ben-phone"), "Ben", "Android")
+        c.members.register(UserId("ben"), DeviceId("ben-phone"), Profile("Ben", "🦊"), "Android")
+        c.members.updateProfile(UserId("ben"), "Ben", "🦊", ColorToken("orange"))
         household = c.lists.create(ListDraft("Haushalt", "🏠", ColorToken("teal"), ListKind.HOUSEHOLD))
         val kitchen = c.lists.create(ListDraft("Küche", "🍳", ColorToken("orange"), ListKind.HOUSEHOLD), household)
         c.lists.create(ListDraft("Bad", "🛁", ColorToken("blue"), ListKind.HOUSEHOLD), household)

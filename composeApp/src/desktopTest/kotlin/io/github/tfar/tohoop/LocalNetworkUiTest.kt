@@ -76,6 +76,11 @@ class LocalNetworkUiTest {
                 code: String,
                 expectedUser: UserId?,
             ): PersonLookup = error("Not reached in this test")
+
+            override suspend fun usedAvatars(
+                account: NextcloudAccount,
+                path: String,
+            ): Set<String> = error("Not reached in this test")
         }
 
     // The server refuses the login start: the test only checks that the login started.

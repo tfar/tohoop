@@ -38,9 +38,9 @@
     <string name="overdue_one">%1$d day overdue</string>
     <string name="overdue_other">%1$d days overdue</string>
     <string name="never_done">Not done yet</string>
-    <string name="done_today_by">Last done today by %1$s</string>
-    <string name="done_ago_one">Last done %1$d day ago by %2$s</string>
-    <string name="done_ago_other">Last done %1$d days ago by %2$s</string>
+    <string name="last_done_today">Last done today</string>
+    <string name="last_done_ago_one">Last done %1$d day ago</string>
+    <string name="last_done_ago_other">Last done %1$d days ago</string>
     <string name="editor_repeat">Repeat</string>
     <string name="repeat_none">Does not repeat</string>
     <string name="repeat_after_done">Days after last done</string>
@@ -56,9 +56,9 @@
     <string name="weekday_saturday">Saturday</string>
     <string name="weekday_sunday">Sunday</string>
     <string name="history_title">History</string>
-    <string name="history_today_by">Today, %1$s</string>
-    <string name="history_ago_one">%1$d day ago, %2$s</string>
-    <string name="history_ago_other">%1$d days ago, %2$s</string>
+    <string name="history_today">Today</string>
+    <string name="history_days_ago_one">%1$d day ago</string>
+    <string name="history_days_ago_other">%1$d days ago</string>
     <string name="action_undo">Undo</string>
     <string name="action_notifications">Notifications</string>
     <string name="notify_title">Daily summary</string>

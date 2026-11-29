@@ -29,10 +29,7 @@
     <string name="error_folder_newer">This folder uses a newer Tohoop version. Update the app first.</string>
     <string name="nickname_title_join">Join the shared folder</string>
     <string name="nickname_title_create">Create a new shared folder</string>
-    <string name="nickname_label">Your nickname</string>
-    <string name="nickname_text">Others in your household see this name next to the tasks you did.</string>
     <string name="action_finish">Finish</string>
-    <string name="error_nickname_empty">Enter a nickname.</string>
     <string name="error_setup_failed">The shared folder could not be set up. Try again.</string>
     <string name="choose_title">Who are you?</string>
     <string name="choose_text">This shared folder is already in use.</string>
@@ -43,11 +40,15 @@
     <string name="join_code_label">Code</string>
     <string name="action_scan">Scan QR code</string>
     <string name="action_find">Find</string>
-    <string name="join_found">Join as %1$s?</string>
+    <string name="join_found">Join as this person?</string>
     <string name="action_join">Join</string>
     <string name="error_code_invalid">Enter the 6-character code.</string>
     <string name="error_code_not_found">No person has this code. Check that the other device synced, then try again.</string>
     <string name="error_code_expired">This code expired. Create a new one on the other device.</string>
     <string name="error_code_other_folder">This QR code belongs to another shared folder.</string>
     <string name="error_local_network_denied">Tohoop cannot reach a server on your local network without access to it. Try again, or allow it in the system settings of Tohoop under Permissions.</string>
+    <string name="profile_text">Choose your avatar. Others in your household see it next to the tasks you did.</string>
+    <string name="nickname_optional">Nickname (optional)</string>
+    <string name="nickname_optional_hint">Shown when someone points at or holds your avatar.</string>
+    <string name="error_avatar_missing">Choose an avatar.</string>
 </resources>

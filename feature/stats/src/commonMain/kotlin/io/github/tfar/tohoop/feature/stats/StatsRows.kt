@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,8 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import io.github.tfar.tohoop.core.model.PersonLabel
+import io.github.tfar.tohoop.core.ui.Avatar
 import io.github.tfar.tohoop.core.ui.ListBadge
 import io.github.tfar.tohoop.core.ui.ListColor
+import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.core.ui.formatMedium
 import io.github.tfar.tohoop.core.ui.shade
@@ -41,7 +45,8 @@ internal fun BarRow(
     max: Int,
     isPerson: Boolean,
 ) {
-    val name = bar.name ?: if (isPerson) stringResource(Res.string.person_unknown) else ""
+    val unknown = stringResource(Res.string.person_unknown)
+    val name = bar.person?.let { if (bar.name == null && it.emoji == null) unknown else it.text } ?: bar.name.orEmpty()
     val times = countText(bar.count, Res.string.times_one, Res.string.times_other)
     val description = stringResource(Res.string.bar_description, name, times)
     Row(
@@ -49,10 +54,13 @@ internal fun BarRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ListBadge(name, bar.emoji, bar.color, size = 32.dp)
+        val person = bar.person
+        if (person != null) Avatar(person) else ListBadge(name, bar.emoji, bar.color, size = 32.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                // A person with an avatar emoji shows the nickname only on hover.
+                val shown = if (isPerson && person?.emoji != null) "" else name
+                Text(shown, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(times, style = MaterialTheme.typography.bodyMedium)
             }
             val fraction = if (max > 0) bar.count.toFloat() / max else 0f
@@ -79,12 +87,6 @@ internal fun TaskCountRow(row: TaskRow) {
                 listOfNotNull(
                     row.listName.takeIf { it.isNotEmpty() },
                     row.lastDone?.let { stringResource(Res.string.task_last_done, it.formatMedium()) },
-                    row.people.takeIf { it.isNotEmpty() }?.let {
-                        stringResource(
-                            Res.string.task_people,
-                            it.joinToString(", "),
-                        )
-                    },
                 )
             if (details.isNotEmpty()) {
                 Text(
@@ -93,6 +95,7 @@ internal fun TaskCountRow(row: TaskRow) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (row.people.isNotEmpty()) PeopleLine(row.people)
         }
         Text(times, style = MaterialTheme.typography.titleSmall)
     }
@@ -100,3 +103,15 @@ internal fun TaskCountRow(row: TaskRow) {
 
 // Even a count of 1 next to a large maximum gets a visible bar.
 private const val MIN_BAR = 0.02f
+
+/** Who did the task: avatars, with one text for screen readers ("By Anna, 🌻"). */
+@Composable
+private fun PeopleLine(people: List<PersonLabel>) {
+    val description = stringResource(Res.string.task_people, people.joinToString(", ") { it.text })
+    Row(
+        Modifier.padding(top = 4.dp).clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        people.forEach { PersonName(it, size = 24.dp) }
+    }
+}
