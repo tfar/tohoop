@@ -24,11 +24,11 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.tfar.tohoop.core.data.ForegroundSync
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryController
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
-import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.feature.lists.ListsScreen
@@ -172,13 +172,8 @@ private fun detailViewModel(
 /** Work while the app is visible: automatic sync, the daily summary and the update check. */
 @Composable
 private fun ForegroundWork(session: SessionState.Connected) {
-    LaunchedEffect(session.coordinator) {
-        while (true) {
-            // Skipped in battery saver mode (SyncCoordinator).
-            session.coordinator.sync(SyncTrigger.AUTOMATIC)
-            delay(FOREGROUND_SYNC_INTERVAL)
-        }
-    }
+    // Skipped in battery saver mode (SyncPolicy).
+    LaunchedEffect(session.coordinator) { ForegroundSync(session.coordinator).runWhileVisible() }
     SummaryLoop(session)
     LocalNetworkCheck(session)
     val updates = koinInject<UpdateChecker>()
@@ -207,4 +202,3 @@ private fun SummaryLoop(session: SessionState.Connected) {
 
 private const val LIST_PANE_WEIGHT = 0.4f
 private val SUMMARY_CHECK_INTERVAL = 1.minutes
-private val FOREGROUND_SYNC_INTERVAL = 5.minutes

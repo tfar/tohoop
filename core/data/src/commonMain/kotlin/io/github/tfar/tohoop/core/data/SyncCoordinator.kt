@@ -41,11 +41,12 @@ public class SyncCoordinator internal constructor(
     private val replica: Replica,
     private val engine: SyncEngine,
     private val replicaDispatcher: CoroutineDispatcher,
-    private val power: PowerState,
+    power: PowerState,
     private val clock: Clock,
     private val compactor: Compactor? = null,
     private val settings: DeviceSettings = DeviceSettings.InMemory(),
 ) {
+    private val policy = SyncPolicy(power)
     private val viewState = MutableStateFlow(replica.state.materialize())
     private val lastOutcomeState = MutableStateFlow<SyncOutcome?>(null)
 
@@ -64,11 +65,8 @@ public class SyncCoordinator internal constructor(
     public suspend fun sync(trigger: SyncTrigger): SyncOutcome =
         withContext(replicaDispatcher) {
             val outcome =
-                if (trigger == SyncTrigger.AUTOMATIC && power.isPowerSaveMode()) {
-                    SyncOutcome.SkippedPowerSave
-                } else {
-                    SyncOutcome.Completed(engine.sync(replica), clock.now()).also { compactAfter(it) }
-                }
+                policy.skip(trigger)
+                    ?: SyncOutcome.Completed(engine.sync(replica), clock.now()).also { compactAfter(it) }
             viewState.value = replica.state.materialize()
             lastOutcomeState.value = outcome
             outcome
