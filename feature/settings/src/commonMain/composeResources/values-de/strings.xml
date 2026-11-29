@@ -18,4 +18,21 @@
     <string name="section_sync">Synchronisierung</string>
     <string name="cleanup">Alte Sync-Dateien aufräumen</string>
     <string name="cleanup_detail">Löscht Sync-Dateien dieses Geräts, die seit 30 Tagen in einem Snapshot stehen. Aus, bis es auf mehr Servern getestet ist.</string>
+    <string name="sync_frequency">Automatisch synchronisieren</string>
+    <string name="sync_often">Oft</string>
+    <string name="sync_often_detail">Jede Minute, während Tohoop offen ist, alle 15 Minuten im Hintergrund</string>
+    <string name="sync_normal">Normal</string>
+    <string name="sync_normal_detail">Alle 5 Minuten, während Tohoop offen ist, alle 30 Minuten im Hintergrund</string>
+    <string name="sync_rarely">Selten</string>
+    <string name="sync_rarely_detail">Alle 15 Minuten, während Tohoop offen ist, alle 4 Stunden im Hintergrund</string>
+    <string name="sync_manual">Nur auf Wunsch</string>
+    <string name="sync_manual_detail">Beim Öffnen von Tohoop, mit „Jetzt synchronisieren“ und nach deinen Änderungen</string>
+    <string name="on_battery">Im Akkubetrieb nur auf Wunsch synchronisieren</string>
+    <string name="on_battery_detail">Tohoop synchronisiert weiter beim Öffnen, mit „Jetzt synchronisieren“ und nach deinen Änderungen. Am Ladegerät läuft die regelmäßige Synchronisierung wieder.</string>
+    <string name="send_delay">Änderungen senden nach</string>
+    <string name="send_delay_detail">So lange wartet Tohoop nach einer Änderung, damit mehrere Änderungen zusammen gesendet werden.</string>
+    <string name="send_delay_10s">10 Sekunden</string>
+    <string name="send_delay_30s">30 Sekunden</string>
+    <string name="send_delay_1min">1 Minute</string>
+    <string name="send_delay_5min">5 Minuten</string>
 </resources>

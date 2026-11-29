@@ -46,7 +46,7 @@ internal suspend fun dismissSummary(
 ) {
     val session = sessions.open() as? SessionState.Connected ?: return
     session.commands.notifications.dismissSummary(date)
-    session.coordinator.sync(SyncTrigger.AUTOMATIC)
+    session.coordinator.sync(SyncTrigger.LOCAL_CHANGES)
 }
 
 /** The summary date in an intent. Intents are external input: invalid values read as null. */

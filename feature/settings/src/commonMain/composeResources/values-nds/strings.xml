@@ -18,4 +18,21 @@
     <string name="section_sync">Synchroniseren</string>
     <string name="cleanup">Ole Sync-Dateien oprümen</string>
     <string name="cleanup_detail">Löscht Sync-Dateien vun dit Reedschop, de al 30 Daag in en Snapshot staht. Ut, bet dat op mehr Servers test is.</string>
+    <string name="sync_frequency">Automaatsch synchroniseren</string>
+    <string name="sync_often">Faken</string>
+    <string name="sync_often_detail">Elk Minuut, so lang as Tohoop apen is, all 15 Minuten in'n Achtergrund</string>
+    <string name="sync_normal">Normaal</string>
+    <string name="sync_normal_detail">All 5 Minuten, so lang as Tohoop apen is, all 30 Minuten in'n Achtergrund</string>
+    <string name="sync_rarely">Sülten</string>
+    <string name="sync_rarely_detail">All 15 Minuten, so lang as Tohoop apen is, all 4 Stünnen in'n Achtergrund</string>
+    <string name="sync_manual">Blots, wenn ik dat will</string>
+    <string name="sync_manual_detail">Wenn Tohoop opgeiht, mit „Nu synchroniseren“ un na dien Ännern</string>
+    <string name="on_battery">Op Akku blots synchroniseren, wenn ik dat will</string>
+    <string name="on_battery_detail">Tohoop synchroniseert wieder, wenn dat opgeiht, mit „Nu synchroniseren“ un na dien Ännern. An't Laadgerät löppt dat regelmatige Synchroniseren wedder.</string>
+    <string name="send_delay">Ännern sennen na</string>
+    <string name="send_delay_detail">So lang töövt Tohoop na en Ännern, dormit mehr Ännern tosamen sennt warrt.</string>
+    <string name="send_delay_10s">10 Sekunnen</string>
+    <string name="send_delay_30s">30 Sekunnen</string>
+    <string name="send_delay_1min">1 Minuut</string>
+    <string name="send_delay_5min">5 Minuten</string>
 </resources>

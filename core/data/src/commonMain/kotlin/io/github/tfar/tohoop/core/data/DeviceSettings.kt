@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -22,7 +23,22 @@ public interface DeviceSettings {
     /** Time of the last successful update check. Null if none. */
     public val lastUpdateCheck: Flow<Instant?>
 
+    /** Sync timer. [SyncFrequency.NORMAL] by default. */
+    public val syncFrequency: Flow<SyncFrequency>
+
+    /** "On battery, sync only when I ask". On by default. */
+    public val onBatteryOnlyOnDemand: Flow<Boolean>
+
+    /** Wait after a local change before it is sent. 30 seconds by default. */
+    public val sendDelay: Flow<SendDelay>
+
     public suspend fun setCleanupOldFiles(enabled: Boolean)
+
+    public suspend fun setSyncFrequency(frequency: SyncFrequency)
+
+    public suspend fun setOnBatteryOnlyOnDemand(enabled: Boolean)
+
+    public suspend fun setSendDelay(delay: SendDelay)
 
     public suspend fun setLastUpdateCheck(at: Instant)
 
@@ -36,6 +52,21 @@ public interface DeviceSettings {
         override val cleanupOldFiles: MutableStateFlow<Boolean> = MutableStateFlow(cleanup)
         override val checkForUpdates: MutableStateFlow<Boolean> = MutableStateFlow(updates)
         override val lastUpdateCheck: MutableStateFlow<Instant?> = MutableStateFlow(null)
+        override val syncFrequency: MutableStateFlow<SyncFrequency> = MutableStateFlow(SyncFrequency.NORMAL)
+        override val onBatteryOnlyOnDemand: MutableStateFlow<Boolean> = MutableStateFlow(true)
+        override val sendDelay: MutableStateFlow<SendDelay> = MutableStateFlow(SendDelay.SECONDS_30)
+
+        override suspend fun setSyncFrequency(frequency: SyncFrequency) {
+            syncFrequency.value = frequency
+        }
+
+        override suspend fun setOnBatteryOnlyOnDemand(enabled: Boolean) {
+            onBatteryOnlyOnDemand.value = enabled
+        }
+
+        override suspend fun setSendDelay(delay: SendDelay) {
+            sendDelay.value = delay
+        }
 
         override suspend fun setLastUpdateCheck(at: Instant) {
             lastUpdateCheck.value = at
@@ -61,8 +92,31 @@ internal class DataStoreDeviceSettings(
             prefs[LAST_CHECK]?.let(Instant::fromEpochMilliseconds)
         }
 
+    override val syncFrequency: Flow<SyncFrequency> =
+        store.data.map { prefs ->
+            SyncFrequency.entries.firstOrNull { it.name == prefs[FREQUENCY] }
+                ?: SyncFrequency.NORMAL
+        }
+    override val onBatteryOnlyOnDemand: Flow<Boolean> = store.data.map { it[ON_BATTERY] ?: true }
+    override val sendDelay: Flow<SendDelay> =
+        store.data.map { prefs ->
+            SendDelay.entries.firstOrNull { it.name == prefs[SEND_DELAY] } ?: SendDelay.SECONDS_30
+        }
+
     override suspend fun setLastUpdateCheck(at: Instant) {
         store.edit { it[LAST_CHECK] = at.toEpochMilliseconds() }
+    }
+
+    override suspend fun setSyncFrequency(frequency: SyncFrequency) {
+        store.edit { it[FREQUENCY] = frequency.name }
+    }
+
+    override suspend fun setOnBatteryOnlyOnDemand(enabled: Boolean) {
+        store.edit { it[ON_BATTERY] = enabled }
+    }
+
+    override suspend fun setSendDelay(delay: SendDelay) {
+        store.edit { it[SEND_DELAY] = delay.name }
     }
 
     override suspend fun setCleanupOldFiles(enabled: Boolean) {
@@ -77,6 +131,9 @@ internal class DataStoreDeviceSettings(
         val CLEANUP = booleanPreferencesKey("cleanup_old_files")
         val UPDATES = booleanPreferencesKey("check_for_updates")
         val LAST_CHECK = longPreferencesKey("last_update_check")
+        val FREQUENCY = stringPreferencesKey("sync_frequency")
+        val ON_BATTERY = booleanPreferencesKey("on_battery_only_on_demand")
+        val SEND_DELAY = stringPreferencesKey("send_delay")
     }
 }
 

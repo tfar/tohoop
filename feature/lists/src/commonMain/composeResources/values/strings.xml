@@ -34,4 +34,6 @@
     <string name="open_tasks_other">%1$d open</string>
     <string name="delete_text_one">This deletes the list, its sub-lists and %1$d task.</string>
     <string name="delete_text_other">This deletes the list, its sub-lists and %1$d tasks.</string>
+    <string name="sync_on_battery">On battery. Tohoop syncs when you ask and after your changes.</string>
+    <string name="sync_manual_only">Automatic sync is off. Tohoop syncs when you ask and after your changes.</string>
 </resources>

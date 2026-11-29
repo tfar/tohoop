@@ -35,4 +35,6 @@
     <string name="open_tasks_other">%1$d apen</string>
     <string name="delete_text_one">Dormit deist du de List, ehr Ünnerlisten un %1$d Opgaav weg.</string>
     <string name="delete_text_other">Dormit deist du de List, ehr Ünnerlisten un %1$d Opgaven weg.</string>
+    <string name="sync_on_battery">Op Akku. Tohoop synchroniseert, wenn du dat wullt, un na dien Ännern.</string>
+    <string name="sync_manual_only">Automaatsch Synchroniseren is ut. Tohoop synchroniseert, wenn du dat wullt, un na dien Ännern.</string>
 </resources>

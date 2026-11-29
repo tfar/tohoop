@@ -54,7 +54,10 @@ import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_back as uiBack
 
-/** Device settings: updates and sync cleanup. [onBack] is null when no back button is needed. */
+/**
+ * Device settings: updates, sync timer and battery rule, sync cleanup. [onBack] is null when
+ * no back button is needed.
+ */
 @Composable
 public fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -95,6 +98,7 @@ public fun SettingsScreen(
             Text(stringResource(Res.string.version, state.version), style = MaterialTheme.typography.bodyMedium)
             UpdateSection(state.update, viewModel)
             SectionTitle(Res.string.section_sync)
+            SyncSection(state.sync, viewModel)
             SwitchRow(
                 Res.string.cleanup,
                 Res.string.cleanup_detail,
@@ -116,7 +120,7 @@ private fun SectionTitle(text: StringResource) {
 
 /** A whole-row switch, so the touch target and the label belong together (AGENTS.md §7.4). */
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: StringResource,
     detail: StringResource,
     checked: Boolean,

@@ -70,6 +70,7 @@ class SessionManagerTest {
             StandardTestDispatcher(testScheduler),
             IdGenerator { "id-" + (++nextId) },
             DeviceSettings.InMemory(),
+            UploadScheduler.None,
         )
 
     @Test

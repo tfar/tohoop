@@ -4,18 +4,24 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.UpdateInstaller
+import io.github.tfar.tohoop.core.data.UploadScheduler
 import io.github.tfar.tohoop.core.data.androidDataModule
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.sharedModules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.workmanager.dsl.workerOf
 import org.koin.androidx.workmanager.koin.workManagerFactory
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -28,7 +34,20 @@ class TohoopApplication : Application() {
             workManagerFactory()
             modules(sharedModules() + androidDataModule(this@TohoopApplication) + androidAppModule)
         }
-        BackgroundSync.schedule(this)
+        planBackgroundSync()
+    }
+
+    /** Plans the background work now and again after each change of the sync settings. */
+    private fun planBackgroundSync() {
+        val koin = GlobalContext.get()
+        val settings = koin.get<DeviceSettings>()
+        koin.get<CoroutineScope>(named(APP_SCOPE)).launch {
+            combine(settings.syncFrequency, settings.onBatteryOnlyOnDemand, ::Pair)
+                .distinctUntilChanged()
+                .collect { (frequency, onDemand) ->
+                    BackgroundSync.schedule(this@TohoopApplication, frequency, onDemand)
+                }
+        }
     }
 }
 
@@ -41,7 +60,9 @@ private val androidAppModule =
         single(named(APP_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
         single { androidUpdateTarget(get()) }
         single<UpdateInstaller> { PackageInstallerUpdateInstaller(get(), Dispatchers.IO) }
+        single<UploadScheduler> { WorkManagerUploadScheduler(get(), Dispatchers.IO) }
         workerOf(::SyncWorker)
+        workerOf(::ChangeUploadWorker)
         workerOf(::SummaryWorker)
     }
 

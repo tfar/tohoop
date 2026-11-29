@@ -12,10 +12,13 @@ public interface CredentialStore {
     public suspend fun delete(key: String)
 }
 
-/** Battery state of the device. Automatic sync is skipped in power save mode. */
+/** Battery state of the device. [SyncPolicy] uses it to skip timed syncs. */
 public fun interface PowerState {
     /** True if the OS reports power save (battery saver, low power) mode. False if unknown. */
     public fun isPowerSaveMode(): Boolean
+
+    /** True if the device runs on battery, not on a charger or mains power. False if unknown. */
+    public fun isOnBattery(): Boolean = false
 }
 
 /** Facts about the running platform. */

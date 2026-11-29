@@ -35,4 +35,6 @@
     <string name="open_tasks_other">%1$d offen</string>
     <string name="delete_text_one">Damit löschst du die Liste, ihre Unterlisten und %1$d Aufgabe.</string>
     <string name="delete_text_other">Damit löschst du die Liste, ihre Unterlisten und %1$d Aufgaben.</string>
+    <string name="sync_on_battery">Im Akkubetrieb. Tohoop synchronisiert auf Wunsch und nach deinen Änderungen.</string>
+    <string name="sync_manual_only">Automatische Synchronisierung ist aus. Tohoop synchronisiert auf Wunsch und nach deinen Änderungen.</string>
 </resources>

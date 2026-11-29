@@ -10,17 +10,28 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
-/** What started a sync. Only [AUTOMATIC] syncs respect power save mode. */
+/** What started a sync. [SyncPolicy] decides per trigger if the sync runs now. */
 public enum class SyncTrigger {
     /** The user asked for it, for example with a "Sync now" button. Always runs. */
     MANUAL,
 
-    /** A timer, a background job or a local change. Skipped in power save mode. */
-    AUTOMATIC,
+    /** The app became visible. Skipped in power save mode. */
+    APP_START,
+
+    /** The foreground timer or the periodic background work. Follows all sync settings. */
+    TIMER,
+
+    /** Local changes wait for [SendDelay], then go up together. Always runs. */
+    LOCAL_CHANGES,
+
+    /** The daily summary syncs first, so dismissals from other devices are known (ADR-0013). */
+    DAILY_SUMMARY,
 }
 
 public sealed interface SyncOutcome {
@@ -31,6 +42,22 @@ public sealed interface SyncOutcome {
 
     /** Automatic sync is off while the device is in power save mode. */
     public data object SkippedPowerSave : SyncOutcome
+
+    /** The device runs on battery, and the user wants to sync only on demand then. */
+    public data object SkippedOnBattery : SyncOutcome
+
+    /** The sync timer is off ([SyncFrequency.MANUAL]). */
+    public data object SkippedManualOnly : SyncOutcome
+}
+
+/** Plans one sync with [SyncTrigger.LOCAL_CHANGES] after [delay]. A planned sync takes later changes along. */
+public fun interface UploadScheduler {
+    public suspend fun schedule(delay: Duration)
+
+    public companion object {
+        /** Plans nothing. For tests and previews: changes go up with the next sync. */
+        public val None: UploadScheduler = UploadScheduler { }
+    }
 }
 
 /**
@@ -45,8 +72,9 @@ public class SyncCoordinator internal constructor(
     private val clock: Clock,
     private val compactor: Compactor? = null,
     private val settings: DeviceSettings = DeviceSettings.InMemory(),
+    private val uploads: UploadScheduler = UploadScheduler.None,
 ) {
-    private val policy = SyncPolicy(power)
+    private val policy = SyncPolicy(power, settings)
     private val viewState = MutableStateFlow(replica.state.materialize())
     private val lastOutcomeState = MutableStateFlow<SyncOutcome?>(null)
 
@@ -55,12 +83,14 @@ public class SyncCoordinator internal constructor(
 
     public val lastOutcome: StateFlow<SyncOutcome?> = lastOutcomeState.asStateFlow()
 
-    /** Applies a local change. The change is uploaded with the next sync. */
-    public suspend fun change(block: Replica.() -> Unit): Unit =
+    /** Applies a local change and plans its upload after the [SendDelay] setting. */
+    public suspend fun change(block: Replica.() -> Unit) {
         withContext(replicaDispatcher) {
             replica.block()
             viewState.value = replica.state.materialize()
         }
+        uploads.schedule(settings.sendDelay.first().duration)
+    }
 
     public suspend fun sync(trigger: SyncTrigger): SyncOutcome =
         withContext(replicaDispatcher) {

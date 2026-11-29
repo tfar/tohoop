@@ -29,7 +29,9 @@ import io.github.tfar.tohoop.feature.lists.resources.lists_empty
 import io.github.tfar.tohoop.feature.lists.resources.lists_favorites
 import io.github.tfar.tohoop.feature.lists.resources.lists_title
 import io.github.tfar.tohoop.feature.lists.resources.sync_failed
+import io.github.tfar.tohoop.feature.lists.resources.sync_manual_only
 import io.github.tfar.tohoop.feature.lists.resources.sync_never
+import io.github.tfar.tohoop.feature.lists.resources.sync_on_battery
 import io.github.tfar.tohoop.feature.lists.resources.sync_power_save
 import io.github.tfar.tohoop.feature.lists.resources.sync_running
 import io.github.tfar.tohoop.feature.lists.resources.sync_up_to_date
@@ -131,4 +133,6 @@ private fun SyncStatus.label(): StringResource =
         SyncStatus.UP_TO_DATE -> Res.string.sync_up_to_date
         SyncStatus.FAILED -> Res.string.sync_failed
         SyncStatus.POWER_SAVE -> Res.string.sync_power_save
+        SyncStatus.ON_BATTERY -> Res.string.sync_on_battery
+        SyncStatus.MANUAL_ONLY -> Res.string.sync_manual_only
     }
