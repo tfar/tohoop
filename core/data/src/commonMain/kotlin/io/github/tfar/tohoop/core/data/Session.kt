@@ -1,15 +1,16 @@
 package io.github.tfar.tohoop.core.data
 
-import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.Compressor
+import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.webdav.NextcloudAccount
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
@@ -34,7 +35,17 @@ public sealed interface SessionState {
     public data class CredentialsMissing(
         val account: AccountSettings,
     ) : SessionState
+
+    /** The user adds one more shared folder; the others stay connected (ADR-0017). */
+    public data object AddingFolder : SessionState
 }
+
+/** A shared folder in the folder switcher (ADR-0017). */
+public data class FolderInfo(
+    val localId: String,
+    val name: String,
+    val active: Boolean,
+)
 
 /** How this install joins a repository (ADR-0015). */
 public sealed interface JoinAs {
@@ -89,15 +100,24 @@ public interface RepositoryConnector {
     ): Set<String>
 }
 
+/** Reads and changes the shared name of the active folder (ADR-0018). */
+public interface FolderNaming {
+    /** Reads the name from the server and updates the session if it changed. Offline: keeps the cache. */
+    public suspend fun refreshFolderName()
+
+    /** Sets the shared name for everyone in the folder. Returns false if the server refused or is offline. */
+    public suspend fun renameFolder(name: String): Boolean
+}
+
 /**
- * Opens the connected repository and keeps one [SyncCoordinator] for it. Use it as a
- * singleton.
+ * Opens the shared folders of this install and keeps one [SyncCoordinator] per folder
+ * (ADR-0017). [state] is the folder that the UI shows. Use it as a singleton.
  */
 public class SessionManager internal constructor(
     private val accounts: AccountStore,
     private val credentials: CredentialStore,
     private val setup: RepositorySetup,
-    private val database: TohoopDatabase,
+    private val databases: FolderDatabases,
     compressor: Compressor,
     power: PowerState,
     private val platform: PlatformInfo,
@@ -105,34 +125,47 @@ public class SessionManager internal constructor(
     replicaDispatcher: CoroutineDispatcher,
     ids: IdGenerator,
     settings: DeviceSettings,
-    uploads: UploadScheduler,
+    uploads: FolderUploadScheduler,
 ) : RepositoryConnector {
     private val mutex = Mutex()
     private val stateFlow = MutableStateFlow<SessionState>(SessionState.Loading)
+    private val folderFlow = MutableStateFlow<List<FolderInfo>>(emptyList())
     private val factory = SessionFactory(setup, compressor, power, clock, replicaDispatcher, ids, settings, uploads)
     private val reader = FolderReader(setup, compressor, clock)
 
+    // Guarded by mutex.
+    private val known = mutableListOf<AccountSettings>()
+    private val open = mutableMapOf<String, SessionState.Connected>()
+    private var activeId: String? = null
+    private var adding = false
+    private var loaded = false
+
+    /** The folder that the UI shows. */
     public val state: StateFlow<SessionState> = stateFlow.asStateFlow()
 
-    /** Loads the saved account, if any. Call once on app start. Safe to call again. */
+    /** All folders, for the switcher. */
+    public val folderList: StateFlow<List<FolderInfo>> = folderFlow.asStateFlow()
+
+    /** Switch, add, remove and rename folders. */
+    public val folders: FolderEvents = FolderEvents()
+
+    /** Loads the saved folders. Call on app start; safe to call again. Returns the shown state. */
     public suspend fun open(): SessionState =
         mutex.withLock {
-            (stateFlow.value as? SessionState.Connected)?.let { return@withLock it }
-            val account = accounts.current()
-            val secret = account?.let { credentials.load(it.credentialKey) }
-            val state =
-                when {
-                    account == null -> SessionState.NotConnected
-                    secret == null -> SessionState.CredentialsMissing(account)
-                    else -> factory.open(withRepoId(account, secret), secret, database)
-                }
-            stateFlow.value = state
-            state
+            if (!loaded) load()
+            stateFlow.value
+        }
+
+    /** All connected folders, for sync and the combined daily summary. */
+    public suspend fun allSessions(): List<SessionState.Connected> =
+        mutex.withLock {
+            if (!loaded) load()
+            open.values.toList()
         }
 
     /**
-     * Connects this install to the repository at [path] and registers this device as
-     * [joinAs]. The repository must exist (see [RepositorySetup]).
+     * Connects this install to one more shared folder at [path] and registers this device as
+     * [joinAs]. The folder becomes the shown one. The repository must exist (see [RepositorySetup]).
      */
     override suspend fun connect(
         account: NextcloudAccount,
@@ -140,7 +173,9 @@ public class SessionManager internal constructor(
         joinAs: JoinAs,
     ): Unit =
         mutex.withLock {
+            if (!loaded) load()
             val user = (joinAs as? JoinAs.ExistingPerson)?.user ?: UserId("usr-" + Uuid.random())
+            val marker = (setup.inspect(account, path) as? FolderState.Repository)?.marker
             val settings =
                 AccountSettings(
                     serverUrl = account.server.toString(),
@@ -148,27 +183,28 @@ public class SessionManager internal constructor(
                     repositoryPath = path,
                     userId = user,
                     deviceId = DeviceId("dev-" + Uuid.random()),
-                    repoId = (setup.inspect(account, path) as? FolderState.Repository)?.marker?.repoId,
+                    repoId = marker?.repoId,
+                    repoName = marker?.name,
+                    localId =
+                        if (known.none {
+                                it.localId == AccountSettings.MAIN_FOLDER
+                            }
+                        ) {
+                            AccountSettings.MAIN_FOLDER
+                        } else {
+                            Uuid.random().toString()
+                        },
                 )
             credentials.save(settings.credentialKey, account.credentials.password)
             accounts.save(settings)
-            val session = factory.open(settings, account.credentials.password, database)
-            val members = session.commands.members
-            when (joinAs) {
-                is JoinAs.NewPerson ->
-                    members.register(
-                        settings.userId,
-                        settings.deviceId,
-                        Profile(joinAs.nickname, joinAs.emoji),
-                        platform.name,
-                    )
-                is JoinAs.ExistingPerson -> {
-                    // Never overwrite the person's profile; only add this device and use up the code.
-                    members.registerDevice(settings.userId, settings.deviceId, platform.name)
-                    members.clearLinkCode(settings.userId)
-                }
-            }
-            stateFlow.value = session
+            accounts.setActive(settings.localId)
+            val session = factory.open(settings, account.credentials.password, databases.open(settings.localId))
+            register(session.commands.members, settings, joinAs)
+            known += settings
+            open[settings.localId] = session
+            activeId = settings.localId
+            adding = false
+            publish()
         }
 
     override suspend fun findPerson(
@@ -182,6 +218,52 @@ public class SessionManager internal constructor(
         account: NextcloudAccount,
         path: String,
     ): Set<String> = reader.usedAvatars(account, path)
+
+    private suspend fun register(
+        members: MemberCommands,
+        settings: AccountSettings,
+        joinAs: JoinAs,
+    ) {
+        when (joinAs) {
+            is JoinAs.NewPerson ->
+                members.register(
+                    settings.userId,
+                    settings.deviceId,
+                    Profile(joinAs.nickname, joinAs.emoji),
+                    platform.name,
+                )
+            is JoinAs.ExistingPerson -> {
+                // Never overwrite the person's profile; only add this device and use up the code.
+                members.registerDevice(settings.userId, settings.deviceId, platform.name)
+                members.clearLinkCode(settings.userId)
+            }
+        }
+    }
+
+    private suspend fun load() {
+        known += accounts.folders.first()
+        known.forEach { folder ->
+            val secret = credentials.load(folder.credentialKey) ?: return@forEach
+            val settings = withRepoId(folder, secret)
+            open[folder.localId] = factory.open(settings, secret, databases.open(folder.localId))
+        }
+        val stored = accounts.active.first()
+        activeId = stored?.takeIf { id -> known.any { it.localId == id } } ?: known.firstOrNull()?.localId
+        loaded = true
+        publish()
+    }
+
+    private fun publish() {
+        val active = known.firstOrNull { it.localId == activeId }
+        stateFlow.value =
+            when {
+                adding -> SessionState.AddingFolder
+                active == null -> SessionState.NotConnected
+                else -> open[active.localId] ?: SessionState.CredentialsMissing(active)
+            }
+        folderFlow.value =
+            known.map { FolderInfo(it.localId, (open[it.localId]?.account ?: it).displayName, it.localId == activeId) }
+    }
 
     /** Fills in the repository id for installs from before M5, once. Offline: try again next start. */
     private suspend fun withRepoId(
@@ -197,5 +279,87 @@ public class SessionManager internal constructor(
                 ) as? FolderState.Repository
             )?.marker?.repoId
         return settings.copy(repoId = repoId).also { if (repoId != null) accounts.save(it) }
+    }
+
+    /** Folder actions of the switcher (ADR-0017) and the shared name (ADR-0018). */
+    public inner class FolderEvents internal constructor() : FolderNaming {
+        public suspend fun switchTo(localId: String): Unit =
+            mutex.withLock {
+                if (known.none { it.localId == localId }) return@withLock
+                activeId = localId
+                adding = false
+                accounts.setActive(localId)
+                publish()
+            }
+
+        /** Shows the onboarding for one more folder. The connected folders keep syncing. */
+        public suspend fun startAdding(): Unit = edit { adding = true }
+
+        /** Leaves the onboarding of a new folder without adding one. */
+        public suspend fun cancelAdding(): Unit = edit { adding = false }
+
+        /** Removes the folder from this device: its database and app password. The server keeps the data. */
+        public suspend fun remove(localId: String): Unit =
+            mutex.withLock {
+                val folder = known.firstOrNull { it.localId == localId } ?: return@withLock
+                known.remove(folder)
+                open.remove(localId)
+                databases.delete(localId)
+                credentials.delete(folder.credentialKey)
+                accounts.remove(localId)
+                if (activeId == localId) activeId = known.firstOrNull()?.localId
+                activeId?.let { accounts.setActive(it) }
+                publish()
+            }
+
+        override suspend fun refreshFolderName() {
+            val session = stateFlow.value as? SessionState.Connected
+            val secret = session?.let { credentials.load(it.account.credentialKey) }
+            val marker =
+                if (session == null || secret == null) {
+                    null
+                } else {
+                    (
+                        setup.inspect(
+                            session.account.nextcloud(secret),
+                            session.account.repositoryPath,
+                        ) as? FolderState.Repository
+                    )?.marker
+                }
+            if (session != null && marker != null) updateName(session, marker.name)
+        }
+
+        override suspend fun renameFolder(name: String): Boolean {
+            val session = stateFlow.value as? SessionState.Connected ?: return false
+            val secret = credentials.load(session.account.credentialKey)
+            val renamed =
+                secret != null &&
+                    setup.rename(
+                        session.account.nextcloud(secret),
+                        session.account.repositoryPath,
+                        name,
+                    ) is RemoteResult.Ok
+            if (renamed) updateName(session, name.trim())
+            return renamed
+        }
+
+        private suspend fun updateName(
+            session: SessionState.Connected,
+            name: String?,
+        ) {
+            if (session.account.repoName == name) return
+            val account = session.account.copy(repoName = name)
+            accounts.save(account)
+            edit {
+                if (open[account.localId] == session) open[account.localId] = session.copy(account = account)
+                known.replaceAll { if (it.localId == account.localId) account else it }
+            }
+        }
+
+        private suspend fun edit(change: () -> Unit) =
+            mutex.withLock {
+                change()
+                publish()
+            }
     }
 }

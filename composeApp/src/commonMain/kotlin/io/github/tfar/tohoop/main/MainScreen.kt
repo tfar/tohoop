@@ -26,6 +26,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.ForegroundSync
+import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryController
 import io.github.tfar.tohoop.core.data.SummaryNotifier
@@ -81,6 +82,7 @@ private fun Panes(
                         listsViewModel(session),
                         onOpenList = { id -> replaceDetail(backStack, id) },
                         headerActions = { AppActions(session.coordinator) { route -> showOnly(backStack, route) } },
+                        title = session.account.displayName,
                     )
                 }
                 VerticalDivider()
@@ -112,6 +114,7 @@ private fun Panes(
                             listsViewModel(session),
                             onOpenList = open,
                             headerActions = { AppActions(session.coordinator) { route -> backStack.add(route) } },
+                            title = session.account.displayName,
                         )
                     is Route.ListDetail ->
                         ListDetailScreen(
@@ -186,8 +189,14 @@ private fun detailViewModel(
 private fun ForegroundWork(session: SessionState.Connected) {
     // The rules for battery, battery saver and the sync settings are in SyncPolicy.
     val settings = koinInject<DeviceSettings>()
-    LaunchedEffect(session.coordinator) { ForegroundSync(session.coordinator, settings).runWhileVisible() }
-    SummaryLoop(session)
+    val sessions = koinInject<SessionManager>()
+    // The shared name may have changed on another device (ADR-0018).
+    LaunchedEffect(session.account.localId) { sessions.folders.refreshFolderName() }
+    // All shared folders sync, not only the shown one (ADR-0017).
+    LaunchedEffect(sessions) {
+        ForegroundSync({ sessions.allSessions().map { it.coordinator } }, settings).runWhileVisible()
+    }
+    SummaryLoop()
     LocalNetworkCheck(session)
     val updates = koinInject<UpdateChecker>()
     // At most once a day and only if the setting is on (UpdateChecker.check).
@@ -199,11 +208,12 @@ private fun ForegroundWork(session: SessionState.Connected) {
  * run (ADR-0013). Refreshing also closes a summary dismissed on another device.
  */
 @Composable
-private fun SummaryLoop(session: SessionState.Connected) {
+private fun SummaryLoop() {
     val notifier = koinInject<SummaryNotifier>()
     val scheduler = koinInject<SummaryScheduler>()
     val clock = koinInject<Clock>()
-    val controller = remember(session) { SummaryController(session, notifier, clock) }
+    val sessions = koinInject<SessionManager>()
+    val controller = remember(sessions) { SummaryController(sessions::allSessions, notifier, clock) }
     LaunchedEffect(controller) {
         while (true) {
             controller.refresh()

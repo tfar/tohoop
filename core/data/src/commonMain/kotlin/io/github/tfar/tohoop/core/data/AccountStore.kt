@@ -1,16 +1,22 @@
 package io.github.tfar.tohoop.core.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.UserId
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
-/** The connected repository of this install (ADR-0008: one repository per install). */
+/** One shared folder that this install is connected to (ADR-0017). */
 public data class AccountSettings(
     val serverUrl: String,
     val loginName: String,
@@ -20,48 +26,183 @@ public data class AccountSettings(
     val deviceId: DeviceId,
     /** Id from `tohoop.json`. Null for installs from before M5 until it is fetched once. */
     val repoId: String? = null,
+    /** Shared folder name from `tohoop.json` (ADR-0018), cached. Null if the folder has none. */
+    val repoName: String? = null,
+    /** Local id of the folder on this device. The first folder is [MAIN_FOLDER]. */
+    val localId: String = MAIN_FOLDER,
 ) {
-    /** Key of the app password in the [CredentialStore]. */
-    val credentialKey: String get() = "$serverUrl|$loginName"
+    /**
+     * Key of the app password in the [CredentialStore]. Each folder has its own login (ADR-0017);
+     * the first folder keeps the key of installs from before several folders.
+     */
+    val credentialKey: String
+        get() = if (localId == MAIN_FOLDER) "$serverUrl|$loginName" else "$serverUrl|$loginName|$localId"
+
+    /** The shared name, else the last part of the folder path. */
+    val displayName: String
+        get() = repoName ?: repositoryPath.trimEnd('/').substringAfterLast('/').ifEmpty { repositoryPath }
+
+    public companion object {
+        /** Local id of the first folder. Its database is `tohoop.db`, as before several folders. */
+        public const val MAIN_FOLDER: String = "main"
+    }
 }
 
+/** The shared folders of this install and the one the UI shows (ADR-0017). */
 public interface AccountStore {
-    public val account: Flow<AccountSettings?>
+    /** All folders, the first one first. */
+    public val folders: Flow<List<AccountSettings>>
 
-    public suspend fun current(): AccountSettings? = account.first()
+    /** Local id of the folder that the UI shows. Null or unknown means the first folder. */
+    public val active: Flow<String?>
 
+    /** Adds the folder, or replaces the one with the same local id. */
     public suspend fun save(settings: AccountSettings)
 
-    public suspend fun clear()
+    public suspend fun remove(localId: String)
+
+    public suspend fun setActive(localId: String)
+
+    /** Keeps everything in memory. For tests and previews. */
+    public class InMemory(
+        folders: List<AccountSettings> = emptyList(),
+    ) : AccountStore {
+        override val folders: MutableStateFlow<List<AccountSettings>> = MutableStateFlow(folders)
+        override val active: MutableStateFlow<String?> = MutableStateFlow(null)
+
+        override suspend fun save(settings: AccountSettings) {
+            folders.update { list -> list.upsert(settings) }
+        }
+
+        override suspend fun remove(localId: String) {
+            folders.update { list -> list.filterNot { it.localId == localId } }
+        }
+
+        override suspend fun setActive(localId: String) {
+            active.value = localId
+        }
+    }
 }
 
+internal fun List<AccountSettings>.upsert(settings: AccountSettings): List<AccountSettings> =
+    if (any { it.localId == settings.localId }) {
+        map {
+            if (it.localId ==
+                settings.localId
+            ) {
+                settings
+            } else {
+                it
+            }
+        }
+    } else {
+        this + settings
+    }
+
+/**
+ * The first folder keeps the keys of installs from before several folders. More folders are a
+ * JSON list in one key.
+ */
 internal class DataStoreAccountStore(
     private val store: DataStore<Preferences>,
 ) : AccountStore {
-    override val account: Flow<AccountSettings?> =
-        store.data.map { prefs ->
-            // All five values or no account: a partly written record counts as none.
-            val server = prefs[SERVER] ?: return@map null
-            val login = prefs[LOGIN] ?: return@map null
-            val path = prefs[PATH] ?: return@map null
-            val user = prefs[USER] ?: return@map null
-            val device = prefs[DEVICE] ?: return@map null
-            AccountSettings(server, login, path, UserId(user), DeviceId(device), prefs[REPO])
-        }
+    private val json = Json { ignoreUnknownKeys = true }
+    private val listSerializer = ListSerializer(FolderDto.serializer())
+
+    override val folders: Flow<List<AccountSettings>> =
+        store.data.map { prefs -> listOfNotNull(main(prefs)) + extras(prefs).map { it.toSettings() } }
+
+    override val active: Flow<String?> = store.data.map { it[ACTIVE] }
 
     override suspend fun save(settings: AccountSettings) {
-        store.edit {
-            it[SERVER] = settings.serverUrl
-            it[LOGIN] = settings.loginName
-            it[PATH] = settings.repositoryPath
-            it[USER] = settings.userId.value
-            it[DEVICE] = settings.deviceId.value
-            settings.repoId?.let { id -> it[REPO] = id }
+        store.edit { prefs ->
+            if (settings.localId == AccountSettings.MAIN_FOLDER) {
+                prefs.writeMain(settings)
+            } else {
+                val extras = extras(prefs).map { it.toSettings() }.upsert(settings).map(FolderDto::of)
+                prefs[EXTRAS] = json.encodeToString(listSerializer, extras)
+            }
         }
     }
 
-    override suspend fun clear() {
-        store.edit { prefs -> KEYS.forEach { prefs.remove(it) } }
+    override suspend fun remove(localId: String) {
+        store.edit { prefs ->
+            if (localId == AccountSettings.MAIN_FOLDER) {
+                MAIN_KEYS.forEach { prefs.remove(it) }
+            } else {
+                prefs[EXTRAS] = json.encodeToString(listSerializer, extras(prefs).filterNot { it.localId == localId })
+            }
+            if (prefs[ACTIVE] == localId) prefs.remove(ACTIVE)
+        }
+    }
+
+    override suspend fun setActive(localId: String) {
+        store.edit { it[ACTIVE] = localId }
+    }
+
+    /** All five values or no folder: a partly written record counts as none. */
+    private fun main(prefs: Preferences): AccountSettings? {
+        val values = listOf(SERVER, LOGIN, PATH, USER, DEVICE).associateWith { prefs[it] }
+        if (values.values.any { it == null }) return null
+        val value = { key: Preferences.Key<String> -> checkNotNull(values[key]) }
+        return AccountSettings(
+            value(SERVER),
+            value(LOGIN),
+            value(PATH),
+            UserId(value(USER)),
+            DeviceId(value(DEVICE)),
+            prefs[REPO],
+            prefs[REPO_NAME],
+        )
+    }
+
+    private fun MutablePreferences.writeMain(settings: AccountSettings) {
+        this[SERVER] = settings.serverUrl
+        this[LOGIN] = settings.loginName
+        this[PATH] = settings.repositoryPath
+        this[USER] = settings.userId.value
+        this[DEVICE] = settings.deviceId.value
+        settings.repoId?.let { this[REPO] = it }
+        if (settings.repoName != null) this[REPO_NAME] = settings.repoName else remove(REPO_NAME)
+    }
+
+    private fun extras(prefs: Preferences): List<FolderDto> =
+        prefs[EXTRAS]
+            ?.let {
+                try {
+                    json.decodeFromString(listSerializer, it)
+                } catch (expected: SerializationException) {
+                    emptyList()
+                }
+            }.orEmpty()
+
+    @Serializable
+    private data class FolderDto(
+        val localId: String,
+        val server: String,
+        val login: String,
+        val path: String,
+        val user: String,
+        val device: String,
+        val repoId: String? = null,
+        val repoName: String? = null,
+    ) {
+        fun toSettings() =
+            AccountSettings(server, login, path, UserId(user), DeviceId(device), repoId, repoName, localId)
+
+        companion object {
+            fun of(s: AccountSettings) =
+                FolderDto(
+                    s.localId,
+                    s.serverUrl,
+                    s.loginName,
+                    s.repositoryPath,
+                    s.userId.value,
+                    s.deviceId.value,
+                    s.repoId,
+                    s.repoName,
+                )
+        }
     }
 
     private companion object {
@@ -71,6 +212,9 @@ internal class DataStoreAccountStore(
         val USER = stringPreferencesKey("user_id")
         val DEVICE = stringPreferencesKey("device_id")
         val REPO = stringPreferencesKey("repo_id")
-        val KEYS = listOf(SERVER, LOGIN, PATH, USER, DEVICE, REPO)
+        val REPO_NAME = stringPreferencesKey("repo_name")
+        val EXTRAS = stringPreferencesKey("extra_folders")
+        val ACTIVE = stringPreferencesKey("active_folder")
+        val MAIN_KEYS = listOf(SERVER, LOGIN, PATH, USER, DEVICE, REPO, REPO_NAME)
     }
 }

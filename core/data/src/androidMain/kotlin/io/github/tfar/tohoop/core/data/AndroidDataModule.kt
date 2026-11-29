@@ -2,7 +2,6 @@ package io.github.tfar.tohoop.core.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.sync.Compressor
@@ -21,7 +20,12 @@ public fun androidDataModule(context: Context): Module =
     module {
         val app = context.applicationContext
         single { HttpClient(OkHttp) { installTimeouts() } }
-        single<SqlDriver> { AndroidSqliteDriver(TohoopDatabase.Schema, app, DATABASE_NAME) }
+        single {
+            FolderDatabases(
+                driver = { name -> AndroidSqliteDriver(TohoopDatabase.Schema, app, name) },
+                deleteFile = { name -> app.deleteDatabase(name) },
+            )
+        }
         single<AccountStore> {
             DataStoreAccountStore(
                 PreferenceDataStoreFactory.createWithPath {
@@ -74,7 +78,6 @@ public fun androidDataModule(context: Context): Module =
         single<CoroutineDispatcher>(named(REPLICA_DISPATCHER)) { Dispatchers.IO.limitedParallelism(1) }
     }
 
-private const val DATABASE_NAME = "tohoop.db"
 private const val ACCOUNT_FILE = "account.preferences_pb"
 private const val DEVICE_SETTINGS_FILE = "device.preferences_pb"
 private const val CREDENTIALS_FILE = "credentials.preferences_pb"

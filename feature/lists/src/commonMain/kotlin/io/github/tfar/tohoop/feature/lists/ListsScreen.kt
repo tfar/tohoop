@@ -50,9 +50,11 @@ public fun ListsScreen(
     modifier: Modifier = Modifier,
     /** Extra header actions from the app, for example "People" (feature modules do not know each other). */
     headerActions: @Composable RowScope.() -> Unit = {},
+    /** The shared folder name (ADR-0018). Null shows "Lists". */
+    title: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ListsContent(state, viewModel.events, onOpenList, modifier, headerActions)
+    ListsContent(state, viewModel.events, onOpenList, modifier, headerActions, title)
     ListsDialogs(state.dialog, viewModel.events)
 }
 
@@ -63,12 +65,13 @@ private fun ListsContent(
     onOpenList: (ListId) -> Unit,
     modifier: Modifier,
     headerActions: @Composable RowScope.() -> Unit,
+    title: String?,
 ) {
     Scaffold(
         modifier = modifier,
         topBar = {
             ScreenHeader(
-                title = stringResource(Res.string.lists_title),
+                title = title ?: stringResource(Res.string.lists_title),
                 subtitle = stringResource(state.sync.label()),
                 actions = {
                     headerActions()

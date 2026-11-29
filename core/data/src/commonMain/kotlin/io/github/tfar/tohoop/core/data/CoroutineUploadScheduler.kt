@@ -32,3 +32,25 @@ public class CoroutineUploadScheduler(
         }
     }
 }
+
+/** One [CoroutineUploadScheduler] per folder (ADR-0017). [upload] syncs the folder with that local id. */
+public class CoroutineFolderUploadScheduler(
+    private val scope: CoroutineScope,
+    private val upload: suspend (localId: String) -> Unit,
+) : FolderUploadScheduler {
+    private val schedulers = mutableMapOf<String, CoroutineUploadScheduler>()
+    private val mutex = Mutex()
+
+    override suspend fun schedule(
+        localId: String,
+        delay: Duration,
+    ) {
+        val scheduler =
+            mutex.withLock {
+                schedulers.getOrPut(
+                    localId,
+                ) { CoroutineUploadScheduler(scope) { upload(localId) } }
+            }
+        scheduler.schedule(delay)
+    }
+}

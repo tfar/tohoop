@@ -15,4 +15,11 @@
     <string name="stats_action">Statistik</string>
     <string name="settings_action">Instellen</string>
     <string name="settings_action_update">Instellen: Opfrischen dor</string>
+    <string name="folders_action">Gemeensam Ordners</string>
+    <string name="folder_add">Gemeensam Ordner tofögen</string>
+    <string name="folder_rename">Gemeensam Ordner ümnömen</string>
+    <string name="folder_name">Naam för all in'n Ordner</string>
+    <string name="folder_rename_failed">De Ordner kunn nich ümnöömt warrn. Pröv dien Verbinnen un versöök dat noch mal.</string>
+    <string name="folder_remove">Vun dit Reedschop wegnehmen</string>
+    <string name="folder_remove_text">„%1$s“ vun dit Reedschop wegnehmen? De gemeensam Ordner un sien Opgaven blievt op den Server un op de annern Reedschoppen.</string>
 </resources>

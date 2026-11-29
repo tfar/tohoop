@@ -51,4 +51,5 @@
     <string name="nickname_optional">Nickname (optional)</string>
     <string name="nickname_optional_hint">Shown when someone points at or holds your avatar.</string>
     <string name="error_avatar_missing">Choose an avatar.</string>
+    <string name="action_cancel_adding">Back to my shared folders</string>
 </resources>

@@ -5,10 +5,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 import io.github.tfar.tohoop.core.data.DeviceSettings
+import io.github.tfar.tohoop.core.data.FolderUploadScheduler
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.UpdateInstaller
-import io.github.tfar.tohoop.core.data.UploadScheduler
 import io.github.tfar.tohoop.core.data.androidDataModule
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.sharedModules
@@ -60,7 +60,7 @@ private val androidAppModule =
         single(named(APP_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
         single { androidUpdateTarget(get()) }
         single<UpdateInstaller> { PackageInstallerUpdateInstaller(get(), Dispatchers.IO) }
-        single<UploadScheduler> { WorkManagerUploadScheduler(get(), Dispatchers.IO) }
+        single<FolderUploadScheduler> { WorkManagerUploadScheduler(get(), Dispatchers.IO) }
         workerOf(::SyncWorker)
         workerOf(::ChangeUploadWorker)
         workerOf(::SummaryWorker)

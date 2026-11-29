@@ -53,6 +53,60 @@ class RepositorySetupTest {
         }
 
     @Test
+    fun createRepositoryWritesTheSharedName() =
+        runTest {
+            setup { HttpStatusCode.Created to "" }.createRepository(account, "Familie", name = " Family ")
+            val json =
+                requests.first().body.let {
+                    (it as io.ktor.http.content.ByteArrayContent)
+                        .bytes()
+                        .decodeToString()
+                }
+            assertEquals(true, "\"name\":\"Family\"" in json, json)
+        }
+
+    @Test
+    fun renameWritesWithIfMatchKeepsOtherKeysAndRetriesOnce() =
+        runTest {
+            var puts = 0
+            val marker = """{"formatVersion":"1.3","repoId":"r","future":true}"""
+            val renamer =
+                RepositorySetup(
+                    HttpClient(
+                        MockEngine { request ->
+                            requests += request
+                            if (request.method.value == "GET") {
+                                respond(
+                                    marker,
+                                    HttpStatusCode.OK,
+                                    io.ktor.http.headersOf(HttpHeaders.ETag, "\"e${requests.size}\""),
+                                )
+                            } else {
+                                puts++
+                                // The first write loses against another device.
+                                respond(
+                                    "",
+                                    if (puts ==
+                                        1
+                                    ) {
+                                        HttpStatusCode.PreconditionFailed
+                                    } else {
+                                        HttpStatusCode.NoContent
+                                    },
+                                )
+                            }
+                        },
+                    ),
+                )
+            assertEquals(RemoteResult.Ok(Unit), renamer.rename(account, "Familie", "Family Müller"))
+            val writes = requests.filter { it.method.value == "PUT" }
+            assertEquals(2, writes.size)
+            assertEquals(listOf("\"e1\"", "\"e3\""), writes.map { it.headers[HttpHeaders.IfMatch] })
+            val body = (writes.last().body as io.ktor.http.content.ByteArrayContent).bytes().decodeToString()
+            assertEquals(true, "\"future\":true" in body && "\"name\":\"Family Müller\"" in body, body)
+        }
+
+    @Test
     fun inspectRecognizesFolderStates() =
         runTest {
             assertEquals(FolderState.NotARepository, setup { HttpStatusCode.NotFound to "" }.inspect(account, "x"))

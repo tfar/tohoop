@@ -8,6 +8,8 @@ import kotlinx.serialization.json.Json
 public data class RepositoryMarker(
     val formatVersion: String,
     val repoId: String,
+    /** Shared name of the folder, for example "Family Müller" (ADR-0018). Optional: 0.2.0 ignores it. */
+    val name: String? = null,
 ) {
     /** Major part of [formatVersion], or null if it is malformed. */
     public val majorVersion: Int? get() = formatVersion.substringBefore('.').toIntOrNull()

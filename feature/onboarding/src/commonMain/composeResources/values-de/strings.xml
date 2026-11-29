@@ -52,4 +52,5 @@
     <string name="nickname_optional">Spitzname (optional)</string>
     <string name="nickname_optional_hint">Erscheint, wenn jemand auf deinen Avatar zeigt oder ihn gedrückt hält.</string>
     <string name="error_avatar_missing">Wähle einen Avatar.</string>
+    <string name="action_cancel_adding">Zurück zu meinen gemeinsamen Ordnern</string>
 </resources>
