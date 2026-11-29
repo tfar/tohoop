@@ -59,7 +59,10 @@ public class TaskCommands internal constructor(
     public suspend fun setDone(
         id: TaskId,
         done: Boolean,
-    ): Unit = coordinator.change(UndoKind.DONE) { setFields(ref(id), mapOf(Fields.DONE to FieldValues.bool(done))) }
+    ): Unit =
+        coordinator.change(if (done) UndoKind.DONE else UndoKind.CHANGE) {
+            setFields(ref(id), mapOf(Fields.DONE to FieldValues.bool(done)))
+        }
 
     /** Hides the task at once; the delete is written when the undo time ends (ADR-0019). */
     public suspend fun delete(id: TaskId): Unit = coordinator.deleteLater { listOf(ref(id)) }

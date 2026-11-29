@@ -1,5 +1,15 @@
 package io.github.tfar.tohoop.desktop
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.TrayState
 import androidx.compose.ui.window.Window
@@ -23,8 +33,10 @@ import io.github.tfar.tohoop.sharedModules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import java.awt.Desktop
@@ -59,7 +71,14 @@ fun main() {
         quit = ::exitApplication
         val title = stringResource(Res.string.app_name)
         if (isTraySupported) Tray(icon = painterResource(UiRes.drawable.ic_home), state = tray, tooltip = title)
-        Window(onCloseRequest = ::exitApplication, title = title) {
+        val scope = rememberCoroutineScope()
+        val sessions = remember { GlobalContext.get().get<SessionManager>() }
+        // Ctrl+Z (Cmd+Z on macOS) undoes the newest change (ADR-0019). Text fields handle it first.
+        Window(onCloseRequest = ::exitApplication, title = title, onKeyEvent = { event ->
+            val undo = isUndo(event)
+            if (undo) scope.launch { (sessions.state.value as? SessionState.Connected)?.coordinator?.undo() }
+            undo
+        }) {
             App()
         }
     }
@@ -73,3 +92,9 @@ private object BrowserUrlOpener : UrlOpener {
         }
     }
 }
+
+private fun isUndo(event: KeyEvent): Boolean =
+    event.type == KeyEventType.KeyDown &&
+        event.key == Key.Z &&
+        (event.isMetaPressed || event.isCtrlPressed) &&
+        !event.isShiftPressed

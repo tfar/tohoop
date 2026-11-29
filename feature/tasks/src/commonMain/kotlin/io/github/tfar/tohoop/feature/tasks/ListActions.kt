@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.UndoAction
 import io.github.tfar.tohoop.core.ui.resources.ic_account_tree
 import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_more_vert
@@ -43,7 +44,9 @@ internal fun ListActions(
     view: ListDetailViewModel.ViewEvents,
     tasks: ListDetailViewModel.TaskEvents,
     notifications: ListDetailViewModel.NotificationEvents,
+    canUndo: Boolean,
 ) {
+    UndoAction(canUndo, view::onUndo)
     IconAction(
         icon = if (state.flat) UiRes.drawable.ic_account_tree else UiRes.drawable.ic_view_agenda,
         label = stringResource(if (state.flat) Res.string.view_tree else Res.string.view_flat),

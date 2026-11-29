@@ -62,6 +62,17 @@ internal fun MainScreen(session: SessionState.Connected) {
     val backStack = rememberSaveable(saver = backStackSaver) { mutableStateListOf<Route>(Route.Lists) }
     val open: (ListId) -> Unit = { id -> backStack.add(Route.ListDetail(id)) }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    UndoHost(session.coordinator) { Panes(session, backStack, open, back) }
+}
+
+/** One pane on compact screens, two panes from [TWO_PANE_WIDTH]. */
+@Composable
+private fun Panes(
+    session: SessionState.Connected,
+    backStack: SnapshotStateList<Route>,
+    open: (ListId) -> Unit,
+    back: () -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= TWO_PANE_WIDTH) {
             Row(Modifier.fillMaxSize()) {
@@ -69,7 +80,7 @@ internal fun MainScreen(session: SessionState.Connected) {
                     ListsScreen(
                         listsViewModel(session),
                         onOpenList = { id -> replaceDetail(backStack, id) },
-                        headerActions = { AppActions { route -> showOnly(backStack, route) } },
+                        headerActions = { AppActions(session.coordinator) { route -> showOnly(backStack, route) } },
                     )
                 }
                 VerticalDivider()
@@ -100,7 +111,7 @@ internal fun MainScreen(session: SessionState.Connected) {
                         ListsScreen(
                             listsViewModel(session),
                             onOpenList = open,
-                            headerActions = { AppActions { route -> backStack.add(route) } },
+                            headerActions = { AppActions(session.coordinator) { route -> backStack.add(route) } },
                         )
                     is Route.ListDetail ->
                         ListDetailScreen(

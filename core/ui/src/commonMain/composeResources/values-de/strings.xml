@@ -22,4 +22,8 @@
     <string name="local_network_rationale">Dein Nextcloud-Server ist in deinem lokalen Netzwerk. Android fragt, ob Tohoop sich mit Geräten in diesem Netzwerk verbinden darf. Tohoop verbindet sich nur mit deinem Server.</string>
     <string name="local_network_allow">Weiter</string>
     <string name="avatar_taken">%1$s, schon vergeben</string>
+    <string name="undo_action">Rückgängig</string>
+    <string name="undo_deleted">Gelöscht</string>
+    <string name="undo_done">Als erledigt markiert</string>
+    <string name="undo_last_change">Letzte Änderung rückgängig machen</string>
 </resources>
