@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -98,11 +99,23 @@ private fun ListsBody(
     onOpenList: (ListId) -> Unit,
     modifier: Modifier,
 ) {
-    if (state.tree.isEmpty()) {
-        Text(stringResource(Res.string.lists_empty), modifier = modifier.padding(24.dp))
-        return
+    // Pull down to sync now.
+    PullToRefreshBox(isRefreshing = state.sync == SyncStatus.RUNNING, onRefresh = events::onSync, modifier = modifier) {
+        if (state.tree.isEmpty()) {
+            Text(stringResource(Res.string.lists_empty), modifier = Modifier.fillMaxSize().padding(24.dp))
+        } else {
+            ListRows(state, events, onOpenList)
+        }
     }
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+}
+
+@Composable
+private fun ListRows(
+    state: ListsUiState,
+    events: ListsViewModel.Events,
+    onOpenList: (ListId) -> Unit,
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (state.favorites.isNotEmpty()) {
             item(key = "favorites-header") { SectionHeader(Res.string.lists_favorites) }
             items(state.favorites, key = { "favorite-" + it.id.value }) { row ->

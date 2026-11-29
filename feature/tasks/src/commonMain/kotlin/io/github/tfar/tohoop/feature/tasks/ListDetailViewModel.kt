@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.feature.tasks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.TagDraft
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.data.ViewPreferences
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -61,6 +63,11 @@ public class ListDetailViewModel(
             ).build()
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ListDetailUiState())
 
+    private val syncingState = MutableStateFlow(false)
+
+    /** True while a pull-to-sync runs. */
+    public val syncing: StateFlow<Boolean> = syncingState.asStateFlow()
+
     /** True if the user has a change of this session to undo (ADR-0019). */
     public val canUndo: StateFlow<Boolean> =
         session.coordinator.undoable
@@ -98,6 +105,20 @@ public class ListDetailViewModel(
                 // With an active tag filter, a new task gets that tag, so it stays visible.
                 local.value.tagFilter?.let { commands.tasks.setTagged(id, it, true) }
             }
+        }
+
+        /** Swipe to delete. The task disappears at once; undo can bring it back (ADR-0019). */
+        public fun onDelete(id: TaskId) {
+            viewModelScope.launch { commands.tasks.delete(id) }
+        }
+
+        /** Drag to reorder in the manual order: [id] goes between [previous] and [next]. */
+        public fun onMove(
+            id: TaskId,
+            previous: TaskId?,
+            next: TaskId?,
+        ) {
+            viewModelScope.launch { commands.tasks.move(id, previous, next) }
         }
 
         /** A one-time task flips its done state. A repeating task records a completion (ADR-0011). */
@@ -223,6 +244,19 @@ public class ListDetailViewModel(
 
         public fun onSortMode(mode: SortMode) {
             viewModelScope.launch { commands.lists.setDefaultSort(listId, mode) }
+        }
+
+        /** Pull to sync. */
+        public fun onPullToSync() {
+            if (syncingState.value) return
+            syncingState.value = true
+            viewModelScope.launch {
+                try {
+                    session.coordinator.sync(SyncTrigger.MANUAL)
+                } finally {
+                    syncingState.value = false
+                }
+            }
         }
 
         /** Undoes the user's newest change of this session (ADR-0019). */

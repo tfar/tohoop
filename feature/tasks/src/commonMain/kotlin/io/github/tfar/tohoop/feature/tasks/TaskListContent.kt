@@ -1,23 +1,31 @@
 package io.github.tfar.tohoop.feature.tasks
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -25,7 +33,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ListBadge
@@ -68,30 +78,66 @@ internal fun TaskListContent(
     onOpenList: (ListId) -> Unit,
     modifier: Modifier,
 ) {
-    LazyColumn(modifier = modifier) {
-        if (state.filterTags.isNotEmpty()) item(key = "filter") { TagFilter(state, viewModel.view::onFilter) }
-        if (state.subLists.isNotEmpty()) {
-            item(key = "sub-lists-header") { SectionHeader(stringResource(Res.string.section_sub_lists)) }
-            items(state.subLists, key = { "sub-" + it.id.value }) { SubListItem(it, onOpenList) }
-        }
-        state.sections.forEach { section ->
-            if (section.title != SectionTitle.None) {
-                item(key = "header-" + section.title) { section.title.text()?.let { SectionHeader(it) } }
+    val listState = rememberLazyListState()
+    val reorder = remember { ReorderState() }
+    val syncing by viewModel.syncing.collectAsStateWithLifecycle()
+    PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel.view::onPullToSync, modifier = modifier) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            if (state.filterTags.isNotEmpty()) item(key = "filter") { TagFilter(state, viewModel.view::onFilter) }
+            if (state.subLists.isNotEmpty()) {
+                item(key = "sub-lists-header") { SectionHeader(stringResource(Res.string.section_sub_lists)) }
+                items(state.subLists, key = { "sub-" + it.id.value }) { SubListItem(it, onOpenList) }
             }
-            items(section.tasks, key = { "task-" + it.id.value }) { TaskItem(it, viewModel.tasks) }
+            taskSections(state, viewModel.tasks, listState, reorder)
+            footer(state)
         }
-        if (state.sections.isEmpty() && state.subLists.isEmpty() && state.hiddenCount == 0) {
-            item(key = "empty") { Text(stringResource(Res.string.empty_list), modifier = Modifier.padding(24.dp)) }
+    }
+}
+
+/** The task sections. Rows swipe (done, delete) and, in the manual order, drag (ADR-0019). */
+private fun LazyListScope.taskSections(
+    state: ListDetailUiState,
+    events: ListDetailViewModel.TaskEvents,
+    listState: LazyListState,
+    reorder: ReorderState,
+) {
+    // Drag to reorder only where the manual order is shown as it is stored.
+    val canReorder = state.sortMode == SortMode.MANUAL && !state.flat && state.tagFilter == null
+    state.sections.forEach { section ->
+        if (section.title != SectionTitle.None) {
+            item(key = "header-" + section.title) { section.title.text()?.let { SectionHeader(it) } }
         }
-        if (state.hideDone && state.hiddenCount > 0) {
-            item(key = "hidden") {
-                Text(
-                    countText(state.hiddenCount, Res.string.hidden_done_one, Res.string.hidden_done_other),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        val order = section.tasks.map { it.id }
+        val movable = canReorder && section.title != SectionTitle.Done
+        items(section.tasks, key = { ReorderState.KEY + it.id.value }) { row ->
+            SwipeableTask(row, events) {
+                TaskItem(
+                    row,
+                    events,
+                    Modifier.reorderable(row.id, movable, reorder) {
+                        reorder.drop(listState, order)?.let { (previous, next) ->
+                            events.onMove(row.id, previous, next)
+                        }
+                    },
                 )
             }
+        }
+    }
+}
+
+/** The empty text, or the count of tasks that "hide done" hides (ADR-0021). */
+private fun LazyListScope.footer(state: ListDetailUiState) {
+    if (state.sections.isEmpty() && state.subLists.isEmpty() && state.hiddenCount == 0) {
+        item(key = "empty") { Text(stringResource(Res.string.empty_list), modifier = Modifier.padding(24.dp)) }
+    }
+    if (state.hideDone && state.hiddenCount > 0) {
+        item(key = "hidden") {
+            Text(
+                countText(state.hiddenCount, Res.string.hidden_done_one, Res.string.hidden_done_other),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
     }
 }
@@ -187,11 +233,13 @@ private fun SubListItem(
 private fun TaskItem(
     row: TaskRow,
     events: ListDetailViewModel.TaskEvents,
+    modifier: Modifier = Modifier,
 ) {
     val toggleLabel = stringResource(if (row.done) Res.string.task_mark_open else Res.string.task_mark_done, row.title)
     Row(
         modifier =
-            Modifier
+            modifier
+                .background(MaterialTheme.colorScheme.surface)
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clickable(onClickLabel = row.title) { events.onOpen(row.id) }

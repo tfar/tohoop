@@ -92,4 +92,6 @@
     <string name="change_tag_removed">Tag removed</string>
     <string name="change_deleted">Deleted</string>
     <string name="change_other">Changed</string>
+    <string name="swipe_done">Done</string>
+    <string name="swipe_delete">Delete</string>
 </resources>

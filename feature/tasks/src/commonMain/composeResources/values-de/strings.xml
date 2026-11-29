@@ -93,4 +93,6 @@
     <string name="change_tag_removed">Schlagwort entfernt</string>
     <string name="change_deleted">Gelöscht</string>
     <string name="change_other">Geändert</string>
+    <string name="swipe_done">Erledigt</string>
+    <string name="swipe_delete">Löschen</string>
 </resources>
