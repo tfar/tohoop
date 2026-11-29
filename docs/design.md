@@ -139,6 +139,22 @@ sequenceDiagram
   B->>B: merge ops by HLC, update local DB
 ```
 
+**When the app syncs.** `SyncPolicy` decides per trigger. Three device settings
+control it: "Sync automatically" (`SyncFrequency`), "On battery, sync only when
+I ask" (on by default) and "Send changes after" (`SendDelay`, 30 s by default).
+
+| Trigger | When | Battery saver | On battery, only on demand | Only when I ask |
+|---|---|---|---|---|
+| `MANUAL` | "Sync now" | runs | runs | runs |
+| `LOCAL_CHANGES` | `SendDelay` after a change, batched | runs | runs | runs |
+| `APP_START` | the app becomes visible | skipped | runs | runs |
+| `DAILY_SUMMARY` | before the daily summary (ADR-0013) | skipped | runs | runs |
+| `TIMER` | `SyncFrequency` while open and in the background | skipped | skipped | skipped |
+
+Android runs background syncs with WorkManager, with `setRequiresCharging` when
+"only on demand" is on, and sends changes with one-time work. Desktop reads the
+battery from `pmset` (macOS) or the .NET power status (Windows).
+
 **Home servers on Android 17.** Android 17 blocks connections to the local network
 for apps that target API 37, unless the user grants `ACCESS_LOCAL_NETWORK`. The app
 asks only if the server address is on the local network: a `.local` name, or a name
@@ -165,7 +181,12 @@ Details: ADR-0011 (replaces ADR-0005).
 
 Details: ADR-0004 and ADR-0015.
 
-- A user has a `userId` and a nickname. A device has a `deviceId`.
+- A user has a `userId`, an avatar emoji and an optional nickname. A device has
+  a `deviceId`.
+- The avatar replaces the name everywhere: an emoji from a fixed set of 60
+  (`AvatarEmojis`), on the user color. Each person in a household has their own
+  emoji. The nickname shows only on hover or long press, and screen readers read
+  it as the avatar's description. Without an emoji, the app shows the nickname.
 - "Link a device" on the People screen writes a 6-character link code to the
   user record. The code expires after 15 minutes. The screen shows it as text
   and as a QR code `tohoop://link?v=1&repo=…&user=…&code=…`.
