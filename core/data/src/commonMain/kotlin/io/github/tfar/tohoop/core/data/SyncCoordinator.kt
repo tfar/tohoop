@@ -1,6 +1,8 @@
 package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.sync.Compactor
+import io.github.tfar.tohoop.core.sync.EntityRef
+import io.github.tfar.tohoop.core.sync.Op
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import io.github.tfar.tohoop.core.sync.SyncEngine
@@ -77,19 +79,77 @@ public class SyncCoordinator internal constructor(
     private val policy = SyncPolicy(power, settings)
     private val viewState = MutableStateFlow(replica.state.materialize())
     private val lastOutcomeState = MutableStateFlow<SyncOutcome?>(null)
+    private val history = UndoHistory()
+    private val undoState = MutableStateFlow<UndoInfo?>(null)
+
+    /** The newest change of this session that [undo] would reverse, or null (ADR-0019). */
+    public val undoable: StateFlow<UndoInfo?> = undoState.asStateFlow()
 
     /** The visible repository content. Updates after local changes and syncs. */
     public val view: StateFlow<RepositoryView> = viewState.asStateFlow()
 
     public val lastOutcome: StateFlow<SyncOutcome?> = lastOutcomeState.asStateFlow()
 
-    /** Applies a local change and plans its upload after the [SendDelay] setting. */
-    public suspend fun change(block: Replica.() -> Unit) {
+    /**
+     * Applies a local change and plans its upload after the [SendDelay] setting. The change
+     * can be undone (ADR-0019). Pending deletes are written first: another change ends them.
+     */
+    public suspend fun change(
+        kind: UndoKind = UndoKind.CHANGE,
+        block: Replica.() -> Unit,
+    ) {
         withContext(replicaDispatcher) {
-            replica.block()
-            viewState.value = replica.state.materialize()
+            writePendingDeletes()
+            val (_, steps) = replica.captureInverse(block)
+            history.pushSteps(kind, steps)
+            publish()
         }
         uploads.schedule(settings.sendDelay.first().duration)
+    }
+
+    /**
+     * Hides the entities from [select] at once, but writes the delete only with
+     * [commitPendingDeletes] or the next change, so [undo] can cancel it (ADR-0019 rule 3).
+     */
+    public suspend fun deleteLater(select: Replica.() -> List<EntityRef>) {
+        withContext(replicaDispatcher) {
+            writePendingDeletes()
+            history.pushDelete(replica.select())
+            publish()
+        }
+    }
+
+    /** Writes pending deletes. Call it when the undo snackbar closes or the app goes to the background. */
+    public suspend fun commitPendingDeletes() {
+        val wrote = withContext(replicaDispatcher) { writePendingDeletes().also { publish() } }
+        if (wrote) uploads.schedule(settings.sendDelay.first().duration)
+    }
+
+    /** Reverses the newest change of this session. Returns false if there is none. */
+    public suspend fun undo(): Boolean {
+        val entry =
+            withContext(replicaDispatcher) {
+                history.pop()?.also { entry ->
+                    if (entry is UndoHistory.Entry.Steps) replica.applyInverse(entry.steps)
+                    publish()
+                }
+            }
+        if (entry is UndoHistory.Entry.Steps) uploads.schedule(settings.sendDelay.first().duration)
+        return entry != null
+    }
+
+    /** Operations not uploaded yet. Read it on the replica dispatcher, for example in tests. */
+    internal val pendingOps: List<Op> get() = replica.pendingOps
+
+    private fun writePendingDeletes(): Boolean {
+        val refs = history.takePending()
+        refs.forEach { replica.delete(it) }
+        return refs.isNotEmpty()
+    }
+
+    private fun publish() {
+        viewState.value = replica.state.materialize().without(history.pending)
+        undoState.value = history.latest
     }
 
     public suspend fun sync(trigger: SyncTrigger): SyncOutcome =
@@ -97,7 +157,7 @@ public class SyncCoordinator internal constructor(
             val outcome =
                 policy.skip(trigger)
                     ?: SyncOutcome.Completed(engine.sync(replica), clock.now()).also { compactAfter(it) }
-            viewState.value = replica.state.materialize()
+            publish()
             lastOutcomeState.value = outcome
             outcome
         }

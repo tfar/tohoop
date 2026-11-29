@@ -37,7 +37,7 @@ public class CompletionCommands internal constructor(
         at: Instant? = null,
     ): CompletionId {
         var completion: CompletionId? = null
-        coordinator.change { completion = complete(id, at).completionId }
+        coordinator.change(UndoKind.DONE) { completion = complete(id, at).completionId }
         return checkNotNull(completion) { "The change block always records a completion" }
     }
 
