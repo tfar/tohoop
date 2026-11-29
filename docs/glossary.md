@@ -30,6 +30,7 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Statistics | statistics | Statistik | Statistik | |
 | Update (self-update) | update | Aktualisierung | Opfrischen | |
 | Server address | server address | Serveradresse | Serveradress | Onboarding |
+| Local network (Android 17 permission) | local network | lokales Netzwerk | lokaal Nettwark | nds: review |
 | Log in | log in | anmelden | anmellen | |
 | App password (Nextcloud) | app password | App-Passwort | App-Passwoort | Per device, can be revoked |
 | Battery saver mode | battery saver mode | Energiesparmodus | Stroomsparmodus | Android name; macOS: Low Power Mode |
