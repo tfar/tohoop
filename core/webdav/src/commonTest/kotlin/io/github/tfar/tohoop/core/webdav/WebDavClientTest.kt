@@ -137,12 +137,18 @@ class WebDavClientTest {
             val webDav =
                 client { request ->
                     when {
-                        request.method.value == "MKCOL" -> respond("", HttpStatusCode.Created)
+                        request.method.value == "MKCOL" -> {
+                            respond("", HttpStatusCode.Created)
+                        }
+
                         !created -> {
                             created = true
                             respond("", HttpStatusCode.Conflict)
                         }
-                        else -> respond("", HttpStatusCode.Created)
+
+                        else -> {
+                            respond("", HttpStatusCode.Created)
+                        }
                     }
                 }
             assertEquals(RemoteResult.Ok(Unit), webDav.createNew("ops/dev-a/0000000001.jsonl.zst", byteArrayOf(1)))

@@ -18,10 +18,17 @@ internal class SyncPolicy(
     /** Null if a sync started by [trigger] runs now, otherwise the outcome that explains the skip. */
     suspend fun skip(trigger: SyncTrigger): SyncOutcome? =
         when (trigger) {
-            SyncTrigger.MANUAL, SyncTrigger.LOCAL_CHANGES -> null
-            SyncTrigger.APP_START, SyncTrigger.DAILY_SUMMARY ->
+            SyncTrigger.MANUAL, SyncTrigger.LOCAL_CHANGES -> {
+                null
+            }
+
+            SyncTrigger.APP_START, SyncTrigger.DAILY_SUMMARY -> {
                 SyncOutcome.SkippedPowerSave.takeIf { power.isPowerSaveMode() }
-            SyncTrigger.TIMER -> skipTimer()
+            }
+
+            SyncTrigger.TIMER -> {
+                skipTimer()
+            }
         }
 
     private suspend fun skipTimer(): SyncOutcome? =

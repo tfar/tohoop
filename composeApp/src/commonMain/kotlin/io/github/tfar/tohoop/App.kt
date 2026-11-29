@@ -64,9 +64,15 @@ public fun App() {
         val scope = rememberCoroutineScope()
         LaunchedEffect(sessions) { sessions.open() }
         when (val s = state) {
-            SessionState.Loading -> LoadingScreen()
+            SessionState.Loading -> {
+                LoadingScreen()
+            }
+
             // A missing app password needs a new login (for example after a restore from backup).
-            SessionState.NotConnected, is SessionState.CredentialsMissing -> OnboardingScreen()
+            SessionState.NotConnected, is SessionState.CredentialsMissing -> {
+                OnboardingScreen()
+            }
+
             // One more shared folder (ADR-0017): the user can go back to the connected ones.
             SessionState.AddingFolder -> {
                 // A fresh onboarding each time: the key gives a new ViewModel.
@@ -76,8 +82,11 @@ public fun App() {
                     onCancel = { scope.launch { sessions.folders.cancelAdding() } },
                 )
             }
+
             // Each folder has its own navigation: lists of one folder do not exist in another.
-            is SessionState.Connected -> key(s.account.localId) { MainScreen(s) }
+            is SessionState.Connected -> {
+                key(s.account.localId) { MainScreen(s) }
+            }
         }
     }
 }

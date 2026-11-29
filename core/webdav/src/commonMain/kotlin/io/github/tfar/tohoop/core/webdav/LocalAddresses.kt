@@ -29,11 +29,18 @@ public object LocalAddresses {
      */
     public fun isLocal(address: ByteArray): Boolean =
         when (address.size) {
-            IPV4_BYTES -> IPV4_RANGES.any { it.contains(address) }
-            IPV6_BYTES ->
+            IPV4_BYTES -> {
+                IPV4_RANGES.any { it.contains(address) }
+            }
+
+            IPV6_BYTES -> {
                 IPV6_RANGES.any { it.contains(address) } ||
                     (IPV4_MAPPED.contains(address) && isLocal(address.copyOfRange(IPV6_BYTES - IPV4_BYTES, IPV6_BYTES)))
-            else -> false
+            }
+
+            else -> {
+                false
+            }
         }
 
     private class Range(

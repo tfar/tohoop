@@ -46,17 +46,33 @@ public class CrdtState {
         if (op.hlc.wallMillis < gcHorizon) return
         history.record(op)
         when (op) {
-            is Op.SetFields ->
+            is Op.SetFields -> {
                 record(op.entity, op.hlc).apply {
                     op.fields.forEach { (name, value) ->
                         setField(name, value, op.hlc)
                     }
                 }
-            is Op.Delete -> record(op.entity, op.hlc).setField(Fields.DELETED, JsonPrimitive(true), op.hlc)
-            is Op.AddToSet -> record(op.entity, op.hlc).set(op.field).add(op.element, op.hlc)
-            is Op.RemoveFromSet -> record(op.entity, op.hlc).set(op.field).remove(op.observed)
-            is Op.Complete -> completions.getOrPut(op.completionId) { op }
-            is Op.Revoke -> revoked += op.completion
+            }
+
+            is Op.Delete -> {
+                record(op.entity, op.hlc).setField(Fields.DELETED, JsonPrimitive(true), op.hlc)
+            }
+
+            is Op.AddToSet -> {
+                record(op.entity, op.hlc).set(op.field).add(op.element, op.hlc)
+            }
+
+            is Op.RemoveFromSet -> {
+                record(op.entity, op.hlc).set(op.field).remove(op.observed)
+            }
+
+            is Op.Complete -> {
+                completions.getOrPut(op.completionId) { op }
+            }
+
+            is Op.Revoke -> {
+                revoked += op.completion
+            }
         }
     }
 

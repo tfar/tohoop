@@ -225,13 +225,15 @@ public class SessionManager internal constructor(
         joinAs: JoinAs,
     ) {
         when (joinAs) {
-            is JoinAs.NewPerson ->
+            is JoinAs.NewPerson -> {
                 members.register(
                     settings.userId,
                     settings.deviceId,
                     Profile(joinAs.nickname, joinAs.emoji),
                     platform.name,
                 )
+            }
+
             is JoinAs.ExistingPerson -> {
                 // Never overwrite the person's profile; only add this device and use up the code.
                 members.registerDevice(settings.userId, settings.deviceId, platform.name)

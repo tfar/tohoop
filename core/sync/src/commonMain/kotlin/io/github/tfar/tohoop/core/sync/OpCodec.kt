@@ -104,11 +104,15 @@ public object OpCodec {
             val author = UserId(reader.required(user, "user"))
             val parsed =
                 when (op) {
-                    OP_SET -> Op.SetFields(hlc, author, reader.entity(), reader.fields())
+                    OP_SET -> {
+                        Op.SetFields(hlc, author, reader.entity(), reader.fields())
+                    }
 
-                    OP_DELETE -> Op.Delete(hlc, author, reader.entity())
+                    OP_DELETE -> {
+                        Op.Delete(hlc, author, reader.entity())
+                    }
 
-                    OP_ADD ->
+                    OP_ADD -> {
                         Op.AddToSet(
                             hlc,
                             author,
@@ -116,8 +120,9 @@ public object OpCodec {
                             reader.required(field, "field"),
                             reader.required(element, "element"),
                         )
+                    }
 
-                    OP_REMOVE ->
+                    OP_REMOVE -> {
                         Op.RemoveFromSet(
                             hlc,
                             author,
@@ -126,18 +131,24 @@ public object OpCodec {
                             reader.required(element, "element"),
                             reader.observed(),
                         )
+                    }
 
-                    OP_COMPLETE ->
+                    OP_COMPLETE -> {
                         Op.Complete(
                             hlc,
                             author,
                             TaskId(reader.required(task, "task")),
                             reader.instant(reader.required(at, "at")),
                         )
+                    }
 
-                    OP_REVOKE -> Op.Revoke(hlc, author, CompletionId(reader.required(completion, "completion")))
+                    OP_REVOKE -> {
+                        Op.Revoke(hlc, author, CompletionId(reader.required(completion, "completion")))
+                    }
 
-                    else -> throw UnknownName(op)
+                    else -> {
+                        throw UnknownName(op)
+                    }
                 }
             LineResult.Ok(parsed)
         } catch (e: UnknownName) {
@@ -146,7 +157,7 @@ public object OpCodec {
 
     private fun Op.toDto(): OpDto =
         when (this) {
-            is Op.SetFields ->
+            is Op.SetFields -> {
                 OpDto(
                     hlc.encode(),
                     OP_SET,
@@ -155,8 +166,13 @@ public object OpCodec {
                     entity.id,
                     fields = JsonObject(fields),
                 )
-            is Op.Delete -> OpDto(hlc.encode(), OP_DELETE, author.value, entity.type.wireName, entity.id)
-            is Op.AddToSet ->
+            }
+
+            is Op.Delete -> {
+                OpDto(hlc.encode(), OP_DELETE, author.value, entity.type.wireName, entity.id)
+            }
+
+            is Op.AddToSet -> {
                 OpDto(
                     hlc.encode(),
                     OP_ADD,
@@ -166,7 +182,9 @@ public object OpCodec {
                     field = field,
                     element = element,
                 )
-            is Op.RemoveFromSet ->
+            }
+
+            is Op.RemoveFromSet -> {
                 OpDto(
                     hlc.encode(),
                     OP_REMOVE,
@@ -177,8 +195,15 @@ public object OpCodec {
                     element = element,
                     observed = observed.sorted().map { it.encode() },
                 )
-            is Op.Complete -> OpDto(hlc.encode(), OP_COMPLETE, author.value, task = task.value, at = at.toString())
-            is Op.Revoke -> OpDto(hlc.encode(), OP_REVOKE, author.value, completion = completion.value)
+            }
+
+            is Op.Complete -> {
+                OpDto(hlc.encode(), OP_COMPLETE, author.value, task = task.value, at = at.toString())
+            }
+
+            is Op.Revoke -> {
+                OpDto(hlc.encode(), OP_REVOKE, author.value, completion = completion.value)
+            }
         }
 
     /** Reads required values of a [OpDto]. Missing or malformed values throw [IllegalArgumentException]. */

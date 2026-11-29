@@ -74,6 +74,7 @@ public class WebDavClient(
         when (val first = put(path, content)) {
             // 409: a parent folder is missing. Create the parents once, then retry.
             CONFLICT -> createParents(path).then { put(path, content).toResult() }
+
             else -> first.toResult()
         }
 
@@ -82,12 +83,19 @@ public class WebDavClient(
         // rejects. OkHttp (Android) asks for gzip unless the request names an encoding.
         requests.call(HttpMethod.Get, path, { header(HttpHeaders.AcceptEncoding, "identity") }) { response ->
             when (response.status) {
-                HttpStatusCode.OK ->
+                HttpStatusCode.OK -> {
                     response.limitedBody(MAX_FILE_BYTES).then {
                         RemoteResult.Ok(TaggedContent(it, response.headers[HttpHeaders.ETag]))
                     }
-                HttpStatusCode.NotFound -> RemoteResult.NotFound
-                else -> unavailable(response)
+                }
+
+                HttpStatusCode.NotFound -> {
+                    RemoteResult.NotFound
+                }
+
+                else -> {
+                    unavailable(response)
+                }
             }
         }
 
@@ -171,15 +179,22 @@ public class WebDavClient(
             setBody(TextContent(body, ContentType.Application.Xml))
         }) { response ->
             when (response.status) {
-                HttpStatusCode.MultiStatus ->
+                HttpStatusCode.MultiStatus -> {
                     response.limitedBody(MAX_LISTING_BYTES).then { bytes ->
                         Multistatus.parse(bytes.decodeToString()).fold(
                             onSuccess = { RemoteResult.Ok(it) },
                             onFailure = { RemoteResult.Unavailable("Malformed PROPFIND response") },
                         )
                     }
-                HttpStatusCode.NotFound -> RemoteResult.NotFound
-                else -> unavailable(response)
+                }
+
+                HttpStatusCode.NotFound -> {
+                    RemoteResult.NotFound
+                }
+
+                else -> {
+                    unavailable(response)
+                }
             }
         }
 

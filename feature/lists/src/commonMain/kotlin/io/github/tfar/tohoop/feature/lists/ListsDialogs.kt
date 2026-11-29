@@ -55,10 +55,17 @@ internal fun ListsDialogs(
     events: ListsViewModel.Events,
 ) {
     when (dialog) {
-        null -> Unit
-        is ListsDialog.Editor -> ListEditorDialog(dialog, events::onSave, events::onDismissDialog)
-        is ListsDialog.Move -> MoveDialog(dialog, events::onMoveTo, events::onDismissDialog)
-        is ListsDialog.ConfirmDelete ->
+        null -> {}
+
+        is ListsDialog.Editor -> {
+            ListEditorDialog(dialog, events::onSave, events::onDismissDialog)
+        }
+
+        is ListsDialog.Move -> {
+            MoveDialog(dialog, events::onMoveTo, events::onDismissDialog)
+        }
+
+        is ListsDialog.ConfirmDelete -> {
             AppAlertDialog(
                 onDismissRequest = events::onDismissDialog,
                 title = { Text(stringResource(Res.string.delete_title, dialog.name)) },
@@ -74,6 +81,7 @@ internal fun ListsDialogs(
                     ) { Text(stringResource(UiRes.string.uiCancel)) }
                 },
             )
+        }
     }
 }
 

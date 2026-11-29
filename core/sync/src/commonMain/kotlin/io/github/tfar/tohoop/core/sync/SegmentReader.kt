@@ -36,14 +36,18 @@ internal class SegmentReader(
         val stalled = mutableMapOf<DeviceId, StallReason>()
         for (device in devices) {
             when (val result = readDevice(replica, device)) {
-                is DeviceRead.Read -> applied += result.applied
+                is DeviceRead.Read -> {
+                    applied += result.applied
+                }
 
                 is DeviceRead.Stalled -> {
                     applied += result.applied
                     stalled[device] = result.reason
                 }
 
-                is DeviceRead.Failed -> return Step.Failed(result.failure)
+                is DeviceRead.Failed -> {
+                    return Step.Failed(result.failure)
+                }
             }
         }
         return Step.Done(Download(applied, stalled))
@@ -75,9 +79,11 @@ internal class SegmentReader(
                         RepositoryLayout.deviceFolder(device),
                     ).toStep(onNotFound = { Step.Done(emptyList()) })
         ) {
-            is Step.Failed -> DeviceRead.Failed(listing.failure)
+            is Step.Failed -> {
+                DeviceRead.Failed(listing.failure)
+            }
 
-            is Step.Done ->
+            is Step.Done -> {
                 readSegments(
                     replica,
                     device,
@@ -89,6 +95,7 @@ internal class SegmentReader(
                             )
                         }.toSet(),
                 )
+            }
         }
 
     private suspend fun readSegments(
@@ -107,9 +114,13 @@ internal class SegmentReader(
                     next++
                 }
 
-                is SegmentRead.Rejected -> stop = DeviceRead.Stalled(applied, segment.reason)
+                is SegmentRead.Rejected -> {
+                    stop = DeviceRead.Stalled(applied, segment.reason)
+                }
 
-                is SegmentRead.Failed -> stop = DeviceRead.Failed(segment.failure)
+                is SegmentRead.Failed -> {
+                    stop = DeviceRead.Failed(segment.failure)
+                }
             }
         }
         val gap = sequences.any { it > next }
@@ -147,19 +158,30 @@ internal class SegmentReader(
         val limit = SyncEngine.MAX_SEGMENT_BYTES
         val decoded = bytes.takeIf { it.size <= limit }?.let { compressor.decompress(it, limit) }?.let(OpCodec::decode)
         return when {
-            bytes.size > limit -> SegmentRead.Rejected(StallReason.SEGMENT_TOO_LARGE)
+            bytes.size > limit -> {
+                SegmentRead.Rejected(StallReason.SEGMENT_TOO_LARGE)
+            }
 
             // Damaged compression, or the content would exceed the limit.
-            decoded == null -> SegmentRead.Rejected(StallReason.INVALID_SEGMENT)
+            decoded == null -> {
+                SegmentRead.Rejected(StallReason.INVALID_SEGMENT)
+            }
 
-            decoded is SegmentDecodeResult.Valid && decoded.ops.all { it.hlc.node == device } ->
+            decoded is SegmentDecodeResult.Valid && decoded.ops.all { it.hlc.node == device } -> {
                 SegmentRead.Ok(decoded.ops)
+            }
 
-            decoded is SegmentDecodeResult.Valid -> SegmentRead.Rejected(StallReason.FOREIGN_OPERATION)
+            decoded is SegmentDecodeResult.Valid -> {
+                SegmentRead.Rejected(StallReason.FOREIGN_OPERATION)
+            }
 
-            decoded is SegmentDecodeResult.Invalid -> SegmentRead.Rejected(StallReason.INVALID_SEGMENT)
+            decoded is SegmentDecodeResult.Invalid -> {
+                SegmentRead.Rejected(StallReason.INVALID_SEGMENT)
+            }
 
-            else -> SegmentRead.Rejected(StallReason.UNSUPPORTED_OPERATION)
+            else -> {
+                SegmentRead.Rejected(StallReason.UNSUPPORTED_OPERATION)
+            }
         }
     }
 }

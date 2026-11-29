@@ -332,9 +332,15 @@ internal fun RecurrenceDraft.toRecurrence(
 ): RecurrenceChoice? {
     val interval = days.trim().toIntOrNull()?.takeIf { it in 1..MAX_INTERVAL_DAYS }
     return when (kind) {
-        RepeatKind.NONE -> RecurrenceChoice(null)
-        RepeatKind.AFTER_DONE -> interval?.let { RecurrenceChoice(Recurrence.Floating(it)) }
-        RepeatKind.EVERY_N_DAYS ->
+        RepeatKind.NONE -> {
+            RecurrenceChoice(null)
+        }
+
+        RepeatKind.AFTER_DONE -> {
+            interval?.let { RecurrenceChoice(Recurrence.Floating(it)) }
+        }
+
+        RepeatKind.EVERY_N_DAYS -> {
             interval?.let {
                 RecurrenceChoice(
                     Recurrence.EveryNDays(
@@ -343,7 +349,11 @@ internal fun RecurrenceDraft.toRecurrence(
                     ),
                 )
             }
-        RepeatKind.WEEKDAYS -> weekdays.takeIf { it.isNotEmpty() }?.let { RecurrenceChoice(Recurrence.Weekdays(it)) }
+        }
+
+        RepeatKind.WEEKDAYS -> {
+            weekdays.takeIf { it.isNotEmpty() }?.let { RecurrenceChoice(Recurrence.Weekdays(it)) }
+        }
     }
 }
 

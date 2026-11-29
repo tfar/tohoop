@@ -136,8 +136,11 @@ private fun Cell(
     val shape = RoundedCornerShape(3.dp)
     val modifier = Modifier.size(size)
     when {
-        day.date > heatMap.today -> Box(modifier)
-        day.date == heatMap.today ->
+        day.date > heatMap.today -> {
+            Box(modifier)
+        }
+
+        day.date == heatMap.today -> {
             Box(
                 modifier
                     .background(
@@ -145,7 +148,11 @@ private fun Cell(
                         shape,
                     ).border(1.dp, MaterialTheme.colorScheme.onSurface, shape),
             )
-        else -> Box(modifier.background(levelColor(level(day.count, max)), shape))
+        }
+
+        else -> {
+            Box(modifier.background(levelColor(level(day.count, max)), shape))
+        }
     }
 }
 

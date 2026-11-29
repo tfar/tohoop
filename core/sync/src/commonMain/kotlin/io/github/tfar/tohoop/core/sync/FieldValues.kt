@@ -33,19 +33,26 @@ public object FieldValues {
 
     public fun recurrence(recurrence: Recurrence?): JsonElement =
         when (recurrence) {
-            null -> JsonNull
-            is Recurrence.Floating ->
+            null -> {
+                JsonNull
+            }
+
+            is Recurrence.Floating -> {
                 buildJsonObject {
                     put(WireNames.KEY_KIND, WireNames.KIND_FLOATING)
                     put(WireNames.KEY_DAYS, recurrence.days)
                 }
-            is Recurrence.EveryNDays ->
+            }
+
+            is Recurrence.EveryNDays -> {
                 buildJsonObject {
                     put(WireNames.KEY_KIND, WireNames.KIND_EVERY_N_DAYS)
                     put(WireNames.KEY_DAYS, recurrence.days)
                     put(WireNames.KEY_ANCHOR, recurrence.anchor.toString())
                 }
-            is Recurrence.Weekdays ->
+            }
+
+            is Recurrence.Weekdays -> {
                 buildJsonObject {
                     put(WireNames.KEY_KIND, WireNames.KIND_WEEKDAYS)
                     put(
@@ -58,6 +65,7 @@ public object FieldValues {
                         ),
                     )
                 }
+            }
         }
 }
 
@@ -83,12 +91,16 @@ internal object FieldReader {
         val days = (obj[WireNames.KEY_DAYS] as? JsonPrimitive)?.intOrNull
         return runCatching {
             when (readString(obj[WireNames.KEY_KIND])) {
-                WireNames.KIND_FLOATING -> days?.let { Recurrence.Floating(it) }
+                WireNames.KIND_FLOATING -> {
+                    days?.let { Recurrence.Floating(it) }
+                }
+
                 WireNames.KIND_EVERY_N_DAYS -> {
                     val anchor = readString(obj[WireNames.KEY_ANCHOR])?.let(LocalDate::parse)
                     if (days != null && anchor != null) Recurrence.EveryNDays(days, anchor) else null
                 }
-                WireNames.KIND_WEEKDAYS ->
+
+                WireNames.KIND_WEEKDAYS -> {
                     (obj[WireNames.KEY_WEEKDAYS] as? JsonArray)
                         ?.mapNotNull {
                             (it as? JsonPrimitive)?.intOrNull?.takeIf { n ->
@@ -97,7 +109,11 @@ internal object FieldReader {
                         }?.map { DayOfWeek(it) }
                         ?.toSet()
                         ?.let { Recurrence.Weekdays(it) }
-                else -> null
+                }
+
+                else -> {
+                    null
+                }
             }
         }.getOrNull() // Invalid remote values (for example days = 0) read as "no recurrence".
     }

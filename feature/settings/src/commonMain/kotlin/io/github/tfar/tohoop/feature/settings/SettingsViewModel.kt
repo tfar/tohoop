@@ -138,8 +138,14 @@ public class SettingsViewModel(
                         installer.install(result.path)
                         UpdateStatus.Installing
                     }
-                    UpdateDownload.Untrusted -> UpdateStatus.Untrusted
-                    is UpdateDownload.Failed -> UpdateStatus.Failed
+
+                    UpdateDownload.Untrusted -> {
+                        UpdateStatus.Untrusted
+                    }
+
+                    is UpdateDownload.Failed -> {
+                        UpdateStatus.Failed
+                    }
                 }
         }
     }

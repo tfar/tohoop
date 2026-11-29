@@ -81,17 +81,33 @@ class OnboardingViewModelTest {
                         requests += request
                         val path = request.url.encodedPath
                         when {
-                            path == "/index.php/login/v2" -> respond(START, HttpStatusCode.OK, json)
-                            path == "/login/v2/poll" && !loginFinished -> respond("", HttpStatusCode.NotFound)
-                            path == "/login/v2/poll" -> respond(POLL_OK, HttpStatusCode.OK, json)
-                            request.method.value == "PROPFIND" -> respond(FOLDERS, HttpStatusCode.MultiStatus, xml)
-                            path.endsWith("/tohoop.json") && request.method.value == "GET" ->
+                            path == "/index.php/login/v2" -> {
+                                respond(START, HttpStatusCode.OK, json)
+                            }
+
+                            path == "/login/v2/poll" && !loginFinished -> {
+                                respond("", HttpStatusCode.NotFound)
+                            }
+
+                            path == "/login/v2/poll" -> {
+                                respond(POLL_OK, HttpStatusCode.OK, json)
+                            }
+
+                            request.method.value == "PROPFIND" -> {
+                                respond(FOLDERS, HttpStatusCode.MultiStatus, xml)
+                            }
+
+                            path.endsWith("/tohoop.json") && request.method.value == "GET" -> {
                                 if (markerExists) {
                                     respond("""{"formatVersion":"1.0","repoId":"r"}""", HttpStatusCode.OK, json)
                                 } else {
                                     respond("", HttpStatusCode.NotFound)
                                 }
-                            else -> respond("", HttpStatusCode.Created)
+                            }
+
+                            else -> {
+                                respond("", HttpStatusCode.Created)
+                            }
                         }
                     }
                 },

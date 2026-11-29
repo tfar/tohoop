@@ -61,9 +61,24 @@ internal fun inverseOf(
                 InverseStep.SetValues(op.entity, op.fields.keys.associateWith { record.fields[it]?.value ?: JsonNull })
             }
         }
-        is Op.AddToSet -> InverseStep.RemoveAdd(op.entity, op.field, op.element, op.hlc)
-        is Op.RemoveFromSet -> InverseStep.AddElement(op.entity, op.field, op.element)
-        is Op.Complete -> InverseStep.RevokeCompletion(op.completionId)
-        is Op.Revoke -> state.allCompletions[op.completion]?.let { InverseStep.CompleteAgain(it.task, it.at) }
-        is Op.Delete -> null
+
+        is Op.AddToSet -> {
+            InverseStep.RemoveAdd(op.entity, op.field, op.element, op.hlc)
+        }
+
+        is Op.RemoveFromSet -> {
+            InverseStep.AddElement(op.entity, op.field, op.element)
+        }
+
+        is Op.Complete -> {
+            InverseStep.RevokeCompletion(op.completionId)
+        }
+
+        is Op.Revoke -> {
+            state.allCompletions[op.completion]?.let { InverseStep.CompleteAgain(it.task, it.at) }
+        }
+
+        is Op.Delete -> {
+            null
+        }
     }

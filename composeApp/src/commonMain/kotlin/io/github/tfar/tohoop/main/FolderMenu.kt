@@ -92,13 +92,18 @@ internal fun FolderMenu(
         }
     }
     when (val d = dialog) {
-        is FolderDialog.Rename -> RenameDialog(d.folder, sessions) { dialog = null }
-        is FolderDialog.Remove ->
+        is FolderDialog.Rename -> {
+            RenameDialog(d.folder, sessions) { dialog = null }
+        }
+
+        is FolderDialog.Remove -> {
             RemoveDialog(d.folder, onRemove = { scope.launch { sessions.folders.remove(d.folder.localId) } }) {
                 dialog =
                     null
             }
-        null -> Unit
+        }
+
+        null -> {}
     }
 }
 

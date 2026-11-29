@@ -78,7 +78,9 @@ public class HlcClock(
         last =
             when {
                 wall > last.wallMillis -> Hlc(wall, 0, node)
+
                 last.counter < Hlc.MAX_COUNTER -> Hlc(last.wallMillis, last.counter + 1, node)
+
                 // Counter overflow within one millisecond: move the logical wall time forward.
                 else -> Hlc(last.wallMillis + 1, 0, node)
             }

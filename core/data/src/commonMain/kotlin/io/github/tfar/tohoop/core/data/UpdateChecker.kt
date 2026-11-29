@@ -51,15 +51,25 @@ public class UpdateChecker(
     public suspend fun check(force: Boolean = false): UpdateCheck {
         val last = settings.lastUpdateCheck.first()
         return when {
-            !force && !settings.checkForUpdates.first() -> UpdateCheck.Disabled
-            !force && last != null && clock.now() - last < CHECK_INTERVAL -> UpdateCheck.NotDue
-            target.assetSuffix == null -> UpdateCheck.NotSupported
-            else ->
+            !force && !settings.checkForUpdates.first() -> {
+                UpdateCheck.Disabled
+            }
+
+            !force && last != null && clock.now() - last < CHECK_INTERVAL -> {
+                UpdateCheck.NotDue
+            }
+
+            target.assetSuffix == null -> {
+                UpdateCheck.NotSupported
+            }
+
+            else -> {
                 latest().also { result ->
                     if (result !is UpdateCheck.Failed) settings.setLastUpdateCheck(clock.now())
                     if (result is UpdateCheck.Available) availableState.value = result.update
                     if (result == UpdateCheck.UpToDate) availableState.value = null
                 }
+            }
         }
     }
 
@@ -89,12 +99,19 @@ public class UpdateChecker(
         val sums = assets.firstOrNull { it.name == SUMS && trusted(it.url) }
         val signature = assets.firstOrNull { it.name == SIGNATURE && trusted(it.url) }
         return when {
-            asset == null -> UpdateCheck.NotSupported
-            sums == null || signature == null -> UpdateCheck.Untrusted
-            else ->
+            asset == null -> {
+                UpdateCheck.NotSupported
+            }
+
+            sums == null || signature == null -> {
+                UpdateCheck.Untrusted
+            }
+
+            else -> {
                 signedHash(sums.url, signature.url, asset.name)?.let { hash ->
                     UpdateCheck.Available(AvailableUpdate(version, asset.name, asset.url, asset.size, hash))
                 } ?: UpdateCheck.Untrusted
+            }
         }
     }
 

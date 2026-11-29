@@ -95,12 +95,16 @@ public class FakeRemoteStore : RemoteStore {
     ): RemoteResult<Unit> =
         gate.request(path) {
             when {
-                path in files -> RemoteResult.AlreadyExists
+                path in files -> {
+                    RemoteResult.AlreadyExists
+                }
+
                 loseNextCreateResponse -> {
                     loseNextCreateResponse = false
                     put(path, content.copyOf())
                     RemoteResult.Unavailable("Connection reset")
                 }
+
                 else -> {
                     put(path, content.copyOf())
                     RemoteResult.Ok(Unit)

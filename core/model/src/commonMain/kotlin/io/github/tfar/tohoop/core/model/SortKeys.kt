@@ -52,10 +52,19 @@ public object SortKeys {
             val u = (if (upperBound) upper.getOrNull(i) else null) ?: ABOVE
             val mid = (l.code + u.code) / 2
             when {
-                l == u -> key.append(l)
-                mid > l.code -> result = key.append(mid.toChar()).toString()
+                l == u -> {
+                    key.append(l)
+                }
+
+                mid > l.code -> {
+                    result = key.append(mid.toChar()).toString()
+                }
+
                 // Nothing sorts below "a".
-                l == BELOW -> i = MAX_LENGTH
+                l == BELOW -> {
+                    i = MAX_LENGTH
+                }
+
                 // Neighbors such as "c" and "d": keep "c", then any suffix sorts below "d".
                 else -> {
                     key.append(l)

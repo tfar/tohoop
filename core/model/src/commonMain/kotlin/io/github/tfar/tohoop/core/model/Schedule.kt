@@ -66,7 +66,9 @@ public object Scheduler {
         timeZone: TimeZone,
     ): Instant =
         when (recurrence) {
-            is Recurrence.Floating -> createdAt
+            is Recurrence.Floating -> {
+                createdAt
+            }
 
             is Recurrence.Fixed -> {
                 val created = createdAt.toLocalDateTime(timeZone).date
@@ -81,7 +83,9 @@ public object Scheduler {
         timeZone: TimeZone,
     ): Instant =
         when (recurrence) {
-            is Recurrence.Floating -> lastDone.plus(recurrence.days, DateTimeUnit.DAY, timeZone)
+            is Recurrence.Floating -> {
+                lastDone.plus(recurrence.days, DateTimeUnit.DAY, timeZone)
+            }
 
             is Recurrence.Fixed -> {
                 val covered = coveredDate(recurrence, lastDone.toLocalDateTime(timeZone).date)
@@ -114,10 +118,11 @@ public object Scheduler {
                 }
             }
 
-            is Recurrence.Weekdays ->
+            is Recurrence.Weekdays -> {
                 (0 until DAYS_PER_WEEK)
                     .map { date.minus(it, DateTimeUnit.DAY) }
                     .first { it.dayOfWeek in recurrence.days }
+            }
         }
 
     /** The earliest scheduled date after [date]. */
@@ -132,10 +137,11 @@ public object Scheduler {
                 recurrence.anchor.plus(steps * recurrence.days, DateTimeUnit.DAY)
             }
 
-            is Recurrence.Weekdays ->
+            is Recurrence.Weekdays -> {
                 (1..DAYS_PER_WEEK)
                     .map { date.plus(it, DateTimeUnit.DAY) }
                     .first { it.dayOfWeek in recurrence.days }
+            }
         }
 
     private const val DAYS_PER_WEEK = 7
@@ -160,23 +166,29 @@ public object TaskOrdering {
         tagNames: Map<TagId, String> = emptyMap(),
     ): List<Task> =
         when (mode) {
-            SortMode.MANUAL -> tasks.sortedWith(compareBy<Task> { it.sortKey }.thenBy { it.id.value })
+            SortMode.MANUAL -> {
+                tasks.sortedWith(compareBy<Task> { it.sortKey }.thenBy { it.id.value })
+            }
 
-            SortMode.ALPHABETICAL -> tasks.sortedWith(byTitle)
+            SortMode.ALPHABETICAL -> {
+                tasks.sortedWith(byTitle)
+            }
 
-            SortMode.MOST_OVERDUE ->
+            SortMode.MOST_OVERDUE -> {
                 tasks.sortedWith(
                     compareBy<Task> { schedules[it.id]?.overdueRatio == null }
                         .thenByDescending { schedules[it.id]?.overdueRatio }
                         .then(byTitle),
                 )
+            }
 
-            SortMode.TAG ->
+            SortMode.TAG -> {
                 tasks.sortedWith(
                     compareBy<Task> { firstTagName(it, tagNames) == null }
                         .thenBy(nullsLast(String.CASE_INSENSITIVE_ORDER)) { firstTagName(it, tagNames) }
                         .then(byTitle),
                 )
+            }
         }
 
     private fun firstTagName(
