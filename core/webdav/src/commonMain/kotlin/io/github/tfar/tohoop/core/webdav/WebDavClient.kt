@@ -78,7 +78,9 @@ public class WebDavClient(
         }
 
     override suspend fun readTagged(path: String): RemoteResult<TaggedContent> =
-        requests.call(HttpMethod.Get, path) { response ->
+        // No compression: Apache gives a gzip response the ETag "<tag>-gzip", which If-Match then
+        // rejects. OkHttp (Android) asks for gzip unless the request names an encoding.
+        requests.call(HttpMethod.Get, path, { header(HttpHeaders.AcceptEncoding, "identity") }) { response ->
             when (response.status) {
                 HttpStatusCode.OK ->
                     response.limitedBody(MAX_FILE_BYTES).then {

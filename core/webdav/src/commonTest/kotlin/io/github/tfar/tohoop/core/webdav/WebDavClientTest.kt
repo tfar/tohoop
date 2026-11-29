@@ -177,6 +177,8 @@ class WebDavClientTest {
                 client { respond(ByteReadChannel("head"), HttpStatusCode.OK, headersOf(HttpHeaders.ETag, "\"e1\"")) }
             val result = assertIs<RemoteResult.Ok<TaggedContent>>(webDav.readTagged("HEAD.json"))
             assertEquals("\"e1\"", result.value.tag)
+            // A gzip response would carry another ETag ("e1-gzip"), and If-Match would fail.
+            assertEquals("identity", requests.single().headers[HttpHeaders.AcceptEncoding])
             assertContentEquals("head".encodeToByteArray(), result.value.content)
         }
 
