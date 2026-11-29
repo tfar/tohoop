@@ -52,9 +52,20 @@ public fun ListsScreen(
     headerActions: @Composable RowScope.() -> Unit = {},
     /** The shared folder name (ADR-0018). Null shows "Lists". */
     title: String? = null,
+    /** Opens the folder menu from the title (ADR-0017). Null: the title is not a button. */
+    onTitleClick: (() -> Unit)? = null,
+    titleClickLabel: String? = null,
+    titleMenu: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ListsContent(state, viewModel.events, onOpenList, modifier, headerActions, title)
+    ListsContent(
+        state,
+        viewModel.events,
+        onOpenList,
+        modifier,
+        headerActions,
+        ListsTitle(title, onTitleClick, titleClickLabel, titleMenu),
+    )
     ListsDialogs(state.dialog, viewModel.events)
 }
 
@@ -65,13 +76,16 @@ private fun ListsContent(
     onOpenList: (ListId) -> Unit,
     modifier: Modifier,
     headerActions: @Composable RowScope.() -> Unit,
-    title: String?,
+    title: ListsTitle,
 ) {
     Scaffold(
         modifier = modifier,
         topBar = {
             ScreenHeader(
-                title = title ?: stringResource(Res.string.lists_title),
+                title = title.text ?: stringResource(Res.string.lists_title),
+                onTitleClick = title.onClick,
+                titleClickLabel = title.clickLabel,
+                titleMenu = title.menu,
                 subtitle = stringResource(state.sync.label()),
                 actions = {
                     headerActions()
@@ -152,3 +166,11 @@ private fun SyncStatus.label(): StringResource =
         SyncStatus.ON_BATTERY -> Res.string.sync_on_battery
         SyncStatus.MANUAL_ONLY -> Res.string.sync_manual_only
     }
+
+/** The header title: the folder name, and the folder menu behind it (ADR-0017). */
+private class ListsTitle(
+    val text: String?,
+    val onClick: (() -> Unit)?,
+    val clickLabel: String?,
+    val menu: @Composable () -> Unit,
+)

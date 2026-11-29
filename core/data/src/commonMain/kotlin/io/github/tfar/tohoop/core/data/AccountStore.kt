@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.UserId
+import io.ktor.http.Url
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -38,9 +39,14 @@ public data class AccountSettings(
     val credentialKey: String
         get() = if (localId == MAIN_FOLDER) "$serverUrl|$loginName" else "$serverUrl|$loginName|$localId"
 
-    /** The shared name, else the last part of the folder path. */
+    /**
+     * The shared name, else the last part of the folder path, else (for the root folder of an
+     * account) the server host. Never empty: it is the title of the lists screen.
+     */
     val displayName: String
-        get() = repoName ?: repositoryPath.trimEnd('/').substringAfterLast('/').ifEmpty { repositoryPath }
+        get() =
+            repoName?.takeIf { it.isNotBlank() }
+                ?: repositoryPath.trimEnd('/').substringAfterLast('/').ifBlank { Url(serverUrl).host }
 
     public companion object {
         /** Local id of the first folder. Its database is `tohoop.db`, as before several folders. */
