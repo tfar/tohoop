@@ -21,3 +21,11 @@ style:
       - '**/androidHostTest/**'
       - '**/desktopIntegrationTest/**'
       - '**/*.kts'
+  ForbiddenImport:
+    # Dialogs must stay above the software keyboard (AGENTS.md §7.4): use AppAlertDialog.
+    active: true
+    forbiddenImports:
+      - value: 'androidx.compose.material3.AlertDialog'
+        reason: 'Use io.github.tfar.tohoop.core.ui.AppAlertDialog: it keeps the buttons above the keyboard.'
+    excludes:
+      - '**/AppAlertDialog.kt'

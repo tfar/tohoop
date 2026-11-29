@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.AvatarPicker
 import io.github.tfar.tohoop.core.ui.ListColor
 import io.github.tfar.tohoop.core.ui.StyledQrCode
@@ -56,7 +56,7 @@ internal fun PeopleDialogs(
     state.offer?.let { OfferDialog(it, state.people.firstOrNull { p -> p.isMe }, viewModel::onCloseOffer) }
     state.profile?.let { ProfileDialog(it, viewModel) }
     state.confirmRemove?.let { device ->
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = viewModel::onDismissRemove,
             title = { Text(stringResource(Res.string.remove_title, device.name)) },
             text = { Text(stringResource(Res.string.remove_text)) },
@@ -80,7 +80,7 @@ private fun OfferDialog(
     me: PersonRow?,
     onClose: () -> Unit,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(Res.string.offer_title)) },
         text = {
@@ -134,7 +134,7 @@ private fun ProfileDialog(
     draft: ProfileDraft,
     viewModel: PeopleViewModel,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = viewModel::onDismissProfile,
         title = { Text(stringResource(Res.string.profile_title)) },
         text = {
