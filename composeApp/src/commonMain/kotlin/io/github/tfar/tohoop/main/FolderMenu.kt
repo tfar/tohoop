@@ -1,7 +1,5 @@
 package io.github.tfar.tohoop.main
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -18,8 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.data.FolderInfo
 import io.github.tfar.tohoop.core.data.SessionManager
-import io.github.tfar.tohoop.core.ui.IconAction
-import io.github.tfar.tohoop.core.ui.resources.ic_folder
+import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.folder_add
 import io.github.tfar.tohoop.resources.folder_name
@@ -27,7 +24,6 @@ import io.github.tfar.tohoop.resources.folder_remove
 import io.github.tfar.tohoop.resources.folder_remove_text
 import io.github.tfar.tohoop.resources.folder_rename
 import io.github.tfar.tohoop.resources.folder_rename_failed
-import io.github.tfar.tohoop.resources.folders_action
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -47,53 +43,52 @@ private sealed interface FolderDialog {
 
 /**
  * The shared folders of this install (ADR-0017): switch, add, rename (ADR-0018) and remove
- * from this device.
+ * from this device. The lists header title opens it.
  */
 @Composable
-internal fun FolderMenu() {
+internal fun FolderMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+) {
     val sessions = koinInject<SessionManager>()
     val folders by sessions.folderList.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<FolderDialog?>(null) }
     val active = folders.firstOrNull { it.active }
-    Box {
-        IconAction(UiRes.drawable.ic_folder, stringResource(Res.string.folders_action), { open = true })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            folders.forEach { folder ->
-                DropdownMenuItem(
-                    text = { Text(folder.name) },
-                    leadingIcon = { RadioButton(selected = folder.active, onClick = null) },
-                    onClick = {
-                        open = false
-                        scope.launch { sessions.folders.switchTo(folder.localId) }
-                    },
-                )
-            }
-            HorizontalDivider()
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        folders.forEach { folder ->
             DropdownMenuItem(
-                text = { Text(stringResource(Res.string.folder_add)) },
+                text = { Text(folder.name) },
+                leadingIcon = { RadioButton(selected = folder.active, onClick = null) },
                 onClick = {
-                    open = false
-                    scope.launch { sessions.folders.startAdding() }
+                    onDismiss()
+                    scope.launch { sessions.folders.switchTo(folder.localId) }
                 },
             )
-            if (active != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.folder_rename)) },
-                    onClick = {
-                        open = false
-                        dialog = FolderDialog.Rename(active)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.folder_remove)) },
-                    onClick = {
-                        open = false
-                        dialog = FolderDialog.Remove(active)
-                    },
-                )
-            }
+        }
+        HorizontalDivider()
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.folder_add)) },
+            onClick = {
+                onDismiss()
+                scope.launch { sessions.folders.startAdding() }
+            },
+        )
+        if (active != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.folder_rename)) },
+                onClick = {
+                    onDismiss()
+                    dialog = FolderDialog.Rename(active)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.folder_remove)) },
+                onClick = {
+                    onDismiss()
+                    dialog = FolderDialog.Remove(active)
+                },
+            )
         }
     }
     when (val d = dialog) {
@@ -117,7 +112,7 @@ private fun RenameDialog(
     var name by remember { mutableStateOf(folder.name) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(Res.string.folder_rename)) },
         text = {
@@ -152,7 +147,7 @@ private fun RemoveDialog(
     onRemove: () -> Unit,
     onClose: () -> Unit,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(Res.string.folder_remove)) },
         text = { Text(stringResource(Res.string.folder_remove_text, folder.name)) },

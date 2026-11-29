@@ -14,8 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.choose_list
+import io.github.tfar.tohoop.resources.folders_action
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -78,12 +81,9 @@ private fun Panes(
         if (maxWidth >= TWO_PANE_WIDTH) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(LIST_PANE_WEIGHT).fillMaxHeight()) {
-                    ListsScreen(
-                        listsViewModel(session),
-                        onOpenList = { id -> replaceDetail(backStack, id) },
-                        headerActions = { AppActions(session.coordinator) { route -> showOnly(backStack, route) } },
-                        title = session.account.displayName,
-                    )
+                    ListsPane(session, onOpenList = { id ->
+                        replaceDetail(backStack, id)
+                    }) { route -> showOnly(backStack, route) }
                 }
                 VerticalDivider()
                 Box(Modifier.weight(1f - LIST_PANE_WEIGHT).fillMaxHeight()) {
@@ -110,12 +110,7 @@ private fun Panes(
                     Route.Stats -> StatsScreen(koinViewModel { parametersOf(session) }, onBack = back)
                     Route.Settings -> SettingsScreen(koinViewModel(), onBack = back)
                     Route.Lists ->
-                        ListsScreen(
-                            listsViewModel(session),
-                            onOpenList = open,
-                            headerActions = { AppActions(session.coordinator) { route -> backStack.add(route) } },
-                            title = session.account.displayName,
-                        )
+                        ListsPane(session, onOpenList = open) { route -> backStack.add(route) }
                     is Route.ListDetail ->
                         ListDetailScreen(
                             detailViewModel(session, route.id),
@@ -145,6 +140,25 @@ private fun Pane(
                 rememberViewModelStoreNavEntryDecorator(),
             ),
         entryProvider = { route -> NavEntry(route) { content(it) } },
+    )
+}
+
+/** The lists of the shown folder. The title is the folder name and opens the folder menu (ADR-0017). */
+@Composable
+private fun ListsPane(
+    session: SessionState.Connected,
+    onOpenList: (ListId) -> Unit,
+    onOpenRoute: (Route) -> Unit,
+) {
+    var folderMenu by remember { mutableStateOf(false) }
+    ListsScreen(
+        listsViewModel(session),
+        onOpenList = onOpenList,
+        headerActions = { AppActions(session.coordinator, onOpenRoute) },
+        title = session.account.displayName,
+        onTitleClick = { folderMenu = true },
+        titleClickLabel = stringResource(Res.string.folders_action),
+        titleMenu = { FolderMenu(folderMenu) { folderMenu = false } },
     )
 }
 

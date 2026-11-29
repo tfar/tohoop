@@ -61,6 +61,14 @@ class AccountStoreTest {
         }
 
     @Test
+    fun theDisplayNameIsNeverEmpty() {
+        assertEquals("Family", folder("Familie", "a").copy(repoName = "Family").displayName)
+        assertEquals("Familie", folder("Haushalt/Familie/", "a").displayName)
+        assertEquals("cloud.example.org", folder("", "a").displayName, "the root folder of an account")
+        assertEquals("Familie", folder("Familie", "a").copy(repoName = " ").displayName)
+    }
+
+    @Test
     fun moreFoldersRemoveAndActive() =
         runTest {
             val store = DataStoreAccountStore(MemoryDataStore())
