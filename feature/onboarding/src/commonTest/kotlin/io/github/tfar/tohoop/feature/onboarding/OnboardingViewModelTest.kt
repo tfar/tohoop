@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.data.JoinAs
 import io.github.tfar.tohoop.core.data.PersonLookup
 import io.github.tfar.tohoop.core.data.RepositoryConnector
 import io.github.tfar.tohoop.core.data.RepositorySetup
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.webdav.NextcloudAccount
 import io.github.tfar.tohoop.core.webdav.NextcloudLogin
@@ -39,6 +40,7 @@ class OnboardingViewModelTest {
     private val opened = mutableListOf<String>()
     private val connected = mutableListOf<Pair<String, JoinAs>>()
     private var lookup: PersonLookup = PersonLookup.NotFound
+    private var usedAvatars: Set<String> = emptySet()
 
     private val connector =
         object : RepositoryConnector {
@@ -56,6 +58,11 @@ class OnboardingViewModelTest {
                 code: String,
                 expectedUser: UserId?,
             ): PersonLookup = lookup
+
+            override suspend fun usedAvatars(
+                account: NextcloudAccount,
+                path: String,
+            ): Set<String> = usedAvatars
         }
     private val requests = mutableListOf<HttpRequestData>()
     private var loginFinished = false
@@ -154,17 +161,19 @@ class OnboardingViewModelTest {
             advanceUntilIdle()
             viewModel.folder.onUse()
             advanceUntilIdle()
-            assertEquals(true, (viewModel.state.value as OnboardingUiState.EnterNickname).createsRepository)
+            assertEquals(true, (viewModel.state.value as OnboardingUiState.EnterProfile).createsRepository)
 
-            viewModel.nickname.onFinish()
+            viewModel.profile.onNicknameChange("  Anna ")
+            viewModel.profile.onFinish()
             assertEquals(
-                OnboardingError.NICKNAME_EMPTY,
-                (viewModel.state.value as OnboardingUiState.EnterNickname).error,
+                OnboardingError.AVATAR_MISSING,
+                (viewModel.state.value as OnboardingUiState.EnterProfile).error,
+                "the avatar is required, the nickname is not enough",
             )
-            viewModel.nickname.onChange("  Anna ")
-            viewModel.nickname.onFinish()
+            viewModel.profile.onEmoji("🌻")
+            viewModel.profile.onFinish()
             advanceUntilIdle()
-            assertEquals(listOf<Pair<String, JoinAs>>("Familie" to JoinAs.NewPerson("Anna")), connected)
+            assertEquals(listOf<Pair<String, JoinAs>>("Familie" to JoinAs.NewPerson("🌻", "Anna")), connected)
             val marker = requests.single { it.method.value == "PUT" }
             assertEquals("/remote.php/dav/files/anna/Familie/tohoop.json", marker.url.encodedPath)
         }
@@ -180,12 +189,33 @@ class OnboardingViewModelTest {
             advanceUntilIdle()
             assertIs<OnboardingUiState.ChoosePerson>(viewModel.state.value)
             viewModel.join.onNewPerson()
-            assertEquals(false, (viewModel.state.value as OnboardingUiState.EnterNickname).createsRepository)
-            viewModel.nickname.onChange("Ben")
-            viewModel.nickname.onFinish()
+            assertEquals(false, (viewModel.state.value as OnboardingUiState.EnterProfile).createsRepository)
+            // Without a nickname: the avatar alone is enough.
+            viewModel.profile.onEmoji("🦊")
+            viewModel.profile.onFinish()
             advanceUntilIdle()
-            assertEquals(listOf<Pair<String, JoinAs>>("" to JoinAs.NewPerson("Ben")), connected)
+            assertEquals(listOf<Pair<String, JoinAs>>("" to JoinAs.NewPerson("🦊", null)), connected)
             assertEquals(0, requests.count { it.method.value == "PUT" })
+        }
+
+    @Test
+    fun avatarsOfOtherPeopleCannotBeChosen() =
+        runTest(dispatcher) {
+            markerExists = true
+            usedAvatars = setOf("🌻")
+            val viewModel = viewModel()
+            submitServer(viewModel)
+            finishLogin()
+            viewModel.folder.onUse()
+            advanceUntilIdle()
+            viewModel.join.onNewPerson()
+            viewModel.profile.onEmoji("🌻")
+            advanceUntilIdle()
+            val profile = viewModel.state.value as OnboardingUiState.EnterProfile
+            assertEquals(setOf("🌻"), profile.taken)
+            assertEquals(null, profile.emoji, "a taken avatar is not selected")
+            viewModel.profile.onEmoji("🦊")
+            assertEquals("🦊", (viewModel.state.value as OnboardingUiState.EnterProfile).emoji)
         }
 
     @Test
@@ -238,11 +268,11 @@ class OnboardingViewModelTest {
             viewModel.join.onFind()
             assertEquals(OnboardingError.CODE_INVALID, (viewModel.state.value as OnboardingUiState.JoinPerson).error)
 
-            lookup = PersonLookup.Found(UserId("usr-anna"), "Anna")
+            lookup = PersonLookup.Found(PersonLabel(UserId("usr-anna"), "Anna", "🌻", null))
             viewModel.join.onCodeChange("k7p 2qx")
             viewModel.join.onFind()
             advanceUntilIdle()
-            assertEquals("Anna", (viewModel.state.value as OnboardingUiState.JoinPerson).found?.nickname)
+            assertEquals("Anna", (viewModel.state.value as OnboardingUiState.JoinPerson).found?.person?.nickname)
             viewModel.join.onConfirm()
             advanceUntilIdle()
             assertEquals(listOf<Pair<String, JoinAs>>("" to JoinAs.ExistingPerson(UserId("usr-anna"))), connected)

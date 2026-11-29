@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.tfar.tohoop.core.ui.LocalQrScanner
+import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.feature.onboarding.resources.Res
 import io.github.tfar.tohoop.feature.onboarding.resources.action_existing_person
 import io.github.tfar.tohoop.feature.onboarding.resources.action_find
@@ -73,7 +74,8 @@ internal fun JoinPersonStep(
     when {
         state.busy -> Busy()
         found != null -> {
-            Text(stringResource(Res.string.join_found, found.nickname), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.join_found), style = MaterialTheme.typography.titleMedium)
+            PersonName(found.person, size = 48.dp)
             Button(onClick = events::onConfirm) { Text(stringResource(Res.string.action_join)) }
         }
         else ->

@@ -39,9 +39,9 @@
     <string name="overdue_one">%1$d Tag überfällig</string>
     <string name="overdue_other">%1$d Tage überfällig</string>
     <string name="never_done">Noch nie erledigt</string>
-    <string name="done_today_by">Zuletzt heute erledigt von %1$s</string>
-    <string name="done_ago_one">Zuletzt vor %1$d Tag erledigt von %2$s</string>
-    <string name="done_ago_other">Zuletzt vor %1$d Tagen erledigt von %2$s</string>
+    <string name="last_done_today">Zuletzt heute erledigt</string>
+    <string name="last_done_ago_one">Zuletzt vor %1$d Tag erledigt</string>
+    <string name="last_done_ago_other">Zuletzt vor %1$d Tagen erledigt</string>
     <string name="editor_repeat">Wiederholen</string>
     <string name="repeat_none">Keine Wiederholung</string>
     <string name="repeat_after_done">Tage nach dem letzten Erledigen</string>
@@ -57,9 +57,9 @@
     <string name="weekday_saturday">Samstag</string>
     <string name="weekday_sunday">Sonntag</string>
     <string name="history_title">Verlauf</string>
-    <string name="history_today_by">Heute, %1$s</string>
-    <string name="history_ago_one">Vor %1$d Tag, %2$s</string>
-    <string name="history_ago_other">Vor %1$d Tagen, %2$s</string>
+    <string name="history_today">Heute</string>
+    <string name="history_days_ago_one">Vor %1$d Tag</string>
+    <string name="history_days_ago_other">Vor %1$d Tagen</string>
     <string name="action_undo">Rückgängig</string>
     <string name="action_notifications">Benachrichtigungen</string>
     <string name="notify_title">Tägliche Übersicht</string>

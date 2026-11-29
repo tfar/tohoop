@@ -29,20 +29,21 @@ import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ListBadge
+import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_chevron_right
 import io.github.tfar.tohoop.core.ui.resources.ic_sell
 import io.github.tfar.tohoop.core.ui.resources.ic_shopping_cart
 import io.github.tfar.tohoop.feature.tasks.resources.Res
-import io.github.tfar.tohoop.feature.tasks.resources.done_ago_one
-import io.github.tfar.tohoop.feature.tasks.resources.done_ago_other
-import io.github.tfar.tohoop.feature.tasks.resources.done_today_by
 import io.github.tfar.tohoop.feature.tasks.resources.due_in_one
 import io.github.tfar.tohoop.feature.tasks.resources.due_in_other
 import io.github.tfar.tohoop.feature.tasks.resources.due_today
 import io.github.tfar.tohoop.feature.tasks.resources.empty_list
 import io.github.tfar.tohoop.feature.tasks.resources.filter_all
+import io.github.tfar.tohoop.feature.tasks.resources.last_done_ago_one
+import io.github.tfar.tohoop.feature.tasks.resources.last_done_ago_other
+import io.github.tfar.tohoop.feature.tasks.resources.last_done_today
 import io.github.tfar.tohoop.feature.tasks.resources.never_done
 import io.github.tfar.tohoop.feature.tasks.resources.open_tasks_one
 import io.github.tfar.tohoop.feature.tasks.resources.open_tasks_other
@@ -242,8 +243,16 @@ private fun ScheduleLines(schedule: ScheduleInfo) {
     val last =
         when {
             by == null || ago == null -> stringResource(Res.string.never_done)
-            ago <= 0 -> stringResource(Res.string.done_today_by, by.text)
-            else -> countText(ago, Res.string.done_ago_one, Res.string.done_ago_other, by.text)
+            ago <= 0 -> stringResource(Res.string.last_done_today)
+            else -> countText(ago, Res.string.last_done_ago_one, Res.string.last_done_ago_other)
         }
-    Text(last, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // The avatar names the person; screen readers hear "Anna, last done today" as one item.
+    Row(
+        Modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (by != null && ago != null) PersonName(by, size = 20.dp)
+        Text(last, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

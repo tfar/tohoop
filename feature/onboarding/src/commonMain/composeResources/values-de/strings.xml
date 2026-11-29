@@ -30,10 +30,7 @@
     <string name="error_folder_newer">Dieser Ordner verwendet eine neuere Tohoop-Version. Aktualisiere zuerst die App.</string>
     <string name="nickname_title_join">Dem gemeinsamen Ordner beitreten</string>
     <string name="nickname_title_create">Neuen gemeinsamen Ordner anlegen</string>
-    <string name="nickname_label">Dein Spitzname</string>
-    <string name="nickname_text">Die anderen in deinem Haushalt sehen diesen Namen bei den Aufgaben, die du erledigt hast.</string>
     <string name="action_finish">Fertig</string>
-    <string name="error_nickname_empty">Gib einen Spitznamen ein.</string>
     <string name="error_setup_failed">Der gemeinsame Ordner konnte nicht eingerichtet werden. Versuche es noch einmal.</string>
     <string name="choose_title">Wer bist du?</string>
     <string name="choose_text">Dieser gemeinsame Ordner wird schon verwendet.</string>
@@ -44,11 +41,15 @@
     <string name="join_code_label">Code</string>
     <string name="action_scan">QR-Code scannen</string>
     <string name="action_find">Suchen</string>
-    <string name="join_found">Als %1$s beitreten?</string>
+    <string name="join_found">Als diese Person beitreten?</string>
     <string name="action_join">Beitreten</string>
     <string name="error_code_invalid">Gib den 6-stelligen Code ein.</string>
     <string name="error_code_not_found">Keine Person hat diesen Code. Prüfe, ob das andere Gerät synchronisiert hat, und versuche es noch einmal.</string>
     <string name="error_code_expired">Dieser Code ist abgelaufen. Erstelle auf dem anderen Gerät einen neuen.</string>
     <string name="error_code_other_folder">Dieser QR-Code gehört zu einem anderen gemeinsamen Ordner.</string>
     <string name="error_local_network_denied">Ohne Zugriff auf dein lokales Netzwerk erreicht Tohoop keinen Server darin. Versuche es noch einmal oder erlaube es in den Systemeinstellungen von Tohoop unter Berechtigungen.</string>
+    <string name="profile_text">Wähle deinen Avatar. Andere in deinem Haushalt sehen ihn neben den Aufgaben, die du erledigt hast.</string>
+    <string name="nickname_optional">Spitzname (optional)</string>
+    <string name="nickname_optional_hint">Erscheint, wenn jemand auf deinen Avatar zeigt oder ihn gedrückt hält.</string>
+    <string name="error_avatar_missing">Wähle einen Avatar.</string>
 </resources>

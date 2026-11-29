@@ -4,11 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SyncTrigger
+import io.github.tfar.tohoop.core.model.AvatarEmojis
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.DeviceId
 import io.github.tfar.tohoop.core.model.LinkCodes
 import io.github.tfar.tohoop.core.model.LinkRequest
-import io.github.tfar.tohoop.core.model.UserId
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -32,18 +33,18 @@ public data class DeviceRow(
 )
 
 public data class PersonRow(
-    val id: UserId,
-    val nickname: String,
-    val emoji: String?,
-    val color: ColorToken?,
+    val person: PersonLabel,
     val isMe: Boolean,
     val devices: List<DeviceRow>,
 )
 
+/** The profile being edited. The avatar is required, the nickname optional (shown on hover). */
 public data class ProfileDraft(
     val nickname: String,
-    val emoji: String,
+    val emoji: String?,
     val color: ColorToken?,
+    /** Avatars of the other people. Each person has their own. */
+    val taken: Set<String> = emptySet(),
 )
 
 /** The open "Add a device" offer (ADR-0015). [uri] is null if the repository id is unknown. */
@@ -82,12 +83,12 @@ public class PeopleViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, PeopleUiState())
 
     public fun onEditProfile() {
-        val user = session.coordinator.view.value.users[me]
-        local.update {
-            it.copy(
-                profile = ProfileDraft(user?.nickname.orEmpty(), user?.avatarEmoji.orEmpty(), user?.color),
-            )
-        }
+        val users = session.coordinator.view.value.users
+        val user = users[me]
+        val taken = AvatarEmojis.taken(users.values, me)
+        // An avatar that someone else also chose (at the same time, on another device) must change.
+        val emoji = user?.avatarEmoji?.takeIf { it.isNotBlank() && it !in taken }
+        local.update { it.copy(profile = ProfileDraft(user?.nickname.orEmpty(), emoji, user?.color, taken)) }
     }
 
     public fun onProfileChange(draft: ProfileDraft) {
@@ -96,7 +97,7 @@ public class PeopleViewModel(
 
     public fun onSaveProfile() {
         val draft = local.value.profile ?: return
-        if (draft.nickname.isBlank()) return
+        if (draft.emoji == null || draft.emoji in draft.taken) return
         local.update { it.copy(profile = null) }
         viewModelScope.launch { members.updateProfile(me, draft.nickname, draft.emoji, draft.color) }
     }
@@ -147,8 +148,8 @@ public class PeopleViewModel(
                         .filter { it.userId == user.id }
                         .sortedBy { it.id != thisDevice }
                         .map { DeviceRow(it.id, it.name, it.id == thisDevice) }
-                PersonRow(user.id, user.nickname, user.avatarEmoji, user.color, user.id == me, devices)
-            }.sortedWith(compareBy<PersonRow>({ !it.isMe }, { it.nickname.lowercase() }))
+                PersonRow(PersonLabel.of(user.id, user), user.id == me, devices)
+            }.sortedWith(compareBy<PersonRow>({ !it.isMe }, { it.person.text.lowercase() }))
     }
 }
 

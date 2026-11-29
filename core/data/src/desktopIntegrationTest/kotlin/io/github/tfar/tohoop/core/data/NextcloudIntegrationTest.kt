@@ -196,7 +196,7 @@ class NextcloudIntegrationTest {
                 assertIs<RemoteResult.Ok<Unit>>(setup.createFolder(account, folder))
                 assertIs<RemoteResult.Ok<*>>(setup.createRepository(account, folder))
                 val phone = sessionManager()
-                phone.connect(account, folder, JoinAs.NewPerson("Anna"))
+                phone.connect(account, folder, JoinAs.NewPerson(emoji = "🌻", nickname = "Anna"))
                 val anna = phone.state.value as SessionState.Connected
                 val offer =
                     anna.commands.members.createLinkCode(
@@ -210,7 +210,14 @@ class NextcloudIntegrationTest {
                 val laptop = sessionManager()
                 assertEquals(PersonLookup.NotFound, laptop.findPerson(account, folder, "AAAAAA"))
                 val found = laptop.findPerson(account, folder, offer.code, expectedUser = anna.account.userId)
-                assertEquals(PersonLookup.Found(anna.account.userId, "Anna"), found)
+                assertEquals(
+                    PersonLookup.Found(
+                        io.github.tfar.tohoop.core.model
+                            .PersonLabel(anna.account.userId, "Anna", "🌻", null),
+                    ),
+                    found,
+                )
+                assertEquals(setOf("🌻"), laptop.usedAvatars(account, folder))
                 laptop.connect(account, folder, JoinAs.ExistingPerson(anna.account.userId))
                 val joined = laptop.state.value as SessionState.Connected
                 joined.coordinator.sync(SyncTrigger.MANUAL)

@@ -39,9 +39,9 @@
     <string name="overdue_one">%1$d Dag överfällig</string>
     <string name="overdue_other">%1$d Daag överfällig</string>
     <string name="never_done">Noch nie daan</string>
-    <string name="done_today_by">Toletzt vundaag daan vun %1$s</string>
-    <string name="done_ago_one">Toletzt vör %1$d Dag daan vun %2$s</string>
-    <string name="done_ago_other">Toletzt vör %1$d Daag daan vun %2$s</string>
+    <string name="last_done_today">Toletzt vundaag daan</string>
+    <string name="last_done_ago_one">Toletzt vör %1$d Dag daan</string>
+    <string name="last_done_ago_other">Toletzt vör %1$d Daag daan</string>
     <string name="editor_repeat">Wedderhalen</string>
     <string name="repeat_none">Keen Wedderhalen</string>
     <string name="repeat_after_done">Daag na dat letzte Doon</string>
@@ -57,9 +57,9 @@
     <string name="weekday_saturday">Sünnavend</string>
     <string name="weekday_sunday">Sünndag</string>
     <string name="history_title">Verloop</string>
-    <string name="history_today_by">Vundaag, %1$s</string>
-    <string name="history_ago_one">Vör %1$d Dag, %2$s</string>
-    <string name="history_ago_other">Vör %1$d Daag, %2$s</string>
+    <string name="history_today">Vundaag</string>
+    <string name="history_days_ago_one">Vör %1$d Dag</string>
+    <string name="history_days_ago_other">Vör %1$d Daag</string>
     <string name="action_undo">Trüchnehmen</string>
     <string name="action_notifications">Benarichtigungen</string>
     <string name="notify_title">Dääglich Översicht</string>

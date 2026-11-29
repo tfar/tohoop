@@ -1,11 +1,14 @@
 package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.data.db.TohoopDatabase
+import io.github.tfar.tohoop.core.model.AvatarEmojis
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.Compressor
 import io.github.tfar.tohoop.core.sync.Replica
+import io.github.tfar.tohoop.core.sync.RepositoryView
 import io.github.tfar.tohoop.core.sync.SyncEngine
 import io.github.tfar.tohoop.core.sync.SyncResult
 import io.github.tfar.tohoop.core.sync.materialize
@@ -45,9 +48,10 @@ public sealed interface SessionState {
 
 /** How this install joins a repository (ADR-0015). */
 public sealed interface JoinAs {
-    /** A new person with this nickname. */
+    /** A new person with this avatar emoji and an optional nickname. */
     public data class NewPerson(
-        val nickname: String,
+        val emoji: String,
+        val nickname: String? = null,
     ) : JoinAs
 
     /** An existing person, found by link code ([RepositoryConnector.findPerson]). */
@@ -59,8 +63,7 @@ public sealed interface JoinAs {
 /** Result of looking up a link code in a repository. */
 public sealed interface PersonLookup {
     public data class Found(
-        val user: UserId,
-        val nickname: String,
+        val person: PersonLabel,
     ) : PersonLookup
 
     /** No person has this code. The other device may not have synced yet. */
@@ -88,6 +91,12 @@ public interface RepositoryConnector {
         code: String,
         expectedUser: UserId? = null,
     ): PersonLookup
+
+    /** The avatar emojis that people in the repository at [path] use. Empty if it cannot be read. */
+    public suspend fun usedAvatars(
+        account: NextcloudAccount,
+        path: String,
+    ): Set<String>
 }
 
 /**
@@ -159,7 +168,7 @@ public class SessionManager internal constructor(
                     members.register(
                         settings.userId,
                         settings.deviceId,
-                        joinAs.nickname,
+                        Profile(joinAs.nickname, joinAs.emoji),
                         platform.name,
                     )
                 is JoinAs.ExistingPerson -> {
@@ -177,11 +186,11 @@ public class SessionManager internal constructor(
         code: String,
         expectedUser: UserId?,
     ): PersonLookup {
-        // A throwaway in-memory replica reads the repository. It uploads nothing.
-        val probe = Replica(DeviceId("probe-" + Uuid.random()), UserId("probe"), clock)
-        val result = SyncEngine(setup.repositoryClient(account, path), compressor).sync(probe)
-        if (result is SyncResult.Failure) return PersonLookup.Unavailable(result.failure.toString())
-        val view = probe.state.materialize()
+        val view =
+            when (val read = readRepository(account, path)) {
+                is RepositoryRead.Failed -> return PersonLookup.Unavailable(read.message)
+                is RepositoryRead.Read -> read.view
+            }
         val match =
             view.linkOffers.entries.firstOrNull { (user, offer) ->
                 offer.code == code &&
@@ -190,8 +199,41 @@ public class SessionManager internal constructor(
         return when {
             match == null -> PersonLookup.NotFound
             !match.value.isValidAt(clock.now()) -> PersonLookup.Expired
-            else -> PersonLookup.Found(match.key, view.users[match.key]?.nickname.orEmpty())
+            else -> PersonLookup.Found(PersonLabel.of(match.key, view.users[match.key]))
         }
+    }
+
+    override suspend fun usedAvatars(
+        account: NextcloudAccount,
+        path: String,
+    ): Set<String> =
+        when (val read = readRepository(account, path)) {
+            is RepositoryRead.Failed -> emptySet()
+            is RepositoryRead.Read -> AvatarEmojis.taken(read.view.users.values, me = null)
+        }
+
+    /** Reads the repository into a throwaway in-memory replica. It uploads nothing. */
+    private suspend fun readRepository(
+        account: NextcloudAccount,
+        path: String,
+    ): RepositoryRead {
+        val probe = Replica(DeviceId("probe-" + Uuid.random()), UserId("probe"), clock)
+        val result = SyncEngine(setup.repositoryClient(account, path), compressor).sync(probe)
+        return if (result is SyncResult.Failure) {
+            RepositoryRead.Failed(result.failure.toString())
+        } else {
+            RepositoryRead.Read(probe.state.materialize())
+        }
+    }
+
+    private sealed interface RepositoryRead {
+        data class Read(
+            val view: RepositoryView,
+        ) : RepositoryRead
+
+        data class Failed(
+            val message: String,
+        ) : RepositoryRead
     }
 
     /** Fills in the repository id for installs from before M5, once. Offline: try again next start. */

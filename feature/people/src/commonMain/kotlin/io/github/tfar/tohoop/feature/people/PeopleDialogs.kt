@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.github.tfar.tohoop.core.ui.AvatarPicker
 import io.github.tfar.tohoop.core.ui.ListColor
 import io.github.tfar.tohoop.core.ui.StyledQrCode
 import io.github.tfar.tohoop.core.ui.formatShort
@@ -34,6 +35,7 @@ import io.github.tfar.tohoop.feature.people.resources.offer_valid_until
 import io.github.tfar.tohoop.feature.people.resources.profile_color
 import io.github.tfar.tohoop.feature.people.resources.profile_emoji
 import io.github.tfar.tohoop.feature.people.resources.profile_nickname
+import io.github.tfar.tohoop.feature.people.resources.profile_nickname_hint
 import io.github.tfar.tohoop.feature.people.resources.profile_title
 import io.github.tfar.tohoop.feature.people.resources.remove_text
 import io.github.tfar.tohoop.feature.people.resources.remove_title
@@ -88,9 +90,9 @@ private fun OfferDialog(
                 if (uri != null && !offer.expired) {
                     StyledQrCode(
                         text = uri,
-                        accent = ListColor.of(me?.color)?.shade() ?: MaterialTheme.colorScheme.primary,
-                        centerEmoji = me?.emoji,
-                        description = stringResource(Res.string.offer_qr_description, me?.nickname.orEmpty()),
+                        accent = ListColor.of(me?.person?.color)?.shade() ?: MaterialTheme.colorScheme.primary,
+                        centerEmoji = me?.person?.emoji,
+                        description = stringResource(Res.string.offer_qr_description, me?.person?.text.orEmpty()),
                         modifier = Modifier.widthIn(max = 280.dp),
                     )
                 }
@@ -137,17 +139,13 @@ private fun ProfileDialog(
         title = { Text(stringResource(Res.string.profile_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.profile_emoji), style = MaterialTheme.typography.titleSmall)
+                AvatarPicker(draft.emoji, draft.taken, { viewModel.onProfileChange(draft.copy(emoji = it)) })
                 OutlinedTextField(
                     draft.nickname,
                     { viewModel.onProfileChange(draft.copy(nickname = it)) },
                     label = { Text(stringResource(Res.string.profile_nickname)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    draft.emoji,
-                    { viewModel.onProfileChange(draft.copy(emoji = it.take(MAX_EMOJI_CHARS))) },
-                    label = { Text(stringResource(Res.string.profile_emoji)) },
+                    supportingText = { Text(stringResource(Res.string.profile_nickname_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -169,7 +167,7 @@ private fun ProfileDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = viewModel::onSaveProfile, enabled = draft.nickname.isNotBlank()) {
+            TextButton(onClick = viewModel::onSaveProfile, enabled = draft.emoji != null) {
                 Text(stringResource(UiRes.string.uiSave))
             }
         },
@@ -181,5 +179,4 @@ private fun ProfileDialog(
     )
 }
 
-private const val MAX_EMOJI_CHARS = 8
 private const val CODE_GROUP = 3

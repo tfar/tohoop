@@ -40,9 +40,9 @@ import io.github.tfar.tohoop.feature.onboarding.resources.Res
 import io.github.tfar.tohoop.feature.onboarding.resources.action_cancel
 import io.github.tfar.tohoop.feature.onboarding.resources.action_continue
 import io.github.tfar.tohoop.feature.onboarding.resources.action_create_folder
-import io.github.tfar.tohoop.feature.onboarding.resources.action_finish
 import io.github.tfar.tohoop.feature.onboarding.resources.action_open_login_again
 import io.github.tfar.tohoop.feature.onboarding.resources.action_use_folder
+import io.github.tfar.tohoop.feature.onboarding.resources.error_avatar_missing
 import io.github.tfar.tohoop.feature.onboarding.resources.error_code_expired
 import io.github.tfar.tohoop.feature.onboarding.resources.error_code_invalid
 import io.github.tfar.tohoop.feature.onboarding.resources.error_code_not_found
@@ -52,7 +52,6 @@ import io.github.tfar.tohoop.feature.onboarding.resources.error_folder_unavailab
 import io.github.tfar.tohoop.feature.onboarding.resources.error_local_network_denied
 import io.github.tfar.tohoop.feature.onboarding.resources.error_login_timeout
 import io.github.tfar.tohoop.feature.onboarding.resources.error_network
-import io.github.tfar.tohoop.feature.onboarding.resources.error_nickname_empty
 import io.github.tfar.tohoop.feature.onboarding.resources.error_server_credentials
 import io.github.tfar.tohoop.feature.onboarding.resources.error_server_empty
 import io.github.tfar.tohoop.feature.onboarding.resources.error_server_malformed
@@ -68,10 +67,6 @@ import io.github.tfar.tohoop.feature.onboarding.resources.folder_up
 import io.github.tfar.tohoop.feature.onboarding.resources.login_text
 import io.github.tfar.tohoop.feature.onboarding.resources.login_title
 import io.github.tfar.tohoop.feature.onboarding.resources.new_folder_label
-import io.github.tfar.tohoop.feature.onboarding.resources.nickname_label
-import io.github.tfar.tohoop.feature.onboarding.resources.nickname_text
-import io.github.tfar.tohoop.feature.onboarding.resources.nickname_title_create
-import io.github.tfar.tohoop.feature.onboarding.resources.nickname_title_join
 import io.github.tfar.tohoop.feature.onboarding.resources.onboarding_title
 import io.github.tfar.tohoop.feature.onboarding.resources.progress
 import io.github.tfar.tohoop.feature.onboarding.resources.server_hint
@@ -111,12 +106,7 @@ public fun OnboardingScreen(viewModel: OnboardingViewModel = koinViewModel()) {
                     is OnboardingUiState.PickFolder -> FolderStep(s, viewModel.folder)
                     is OnboardingUiState.ChoosePerson -> ChoosePersonStep(viewModel.join)
                     is OnboardingUiState.JoinPerson -> JoinPersonStep(s, viewModel.join)
-                    is OnboardingUiState.EnterNickname ->
-                        NicknameStep(
-                            s,
-                            viewModel.nickname::onChange,
-                            viewModel.nickname::onFinish,
-                        )
+                    is OnboardingUiState.EnterProfile -> ProfileStep(s, viewModel.profile)
                 }
             }
         }
@@ -234,29 +224,6 @@ private fun FolderStep(
     if (state.busy) Busy() else Button(onClick = actions::onUse) { Text(stringResource(Res.string.action_use_folder)) }
 }
 
-@Composable
-private fun NicknameStep(
-    state: OnboardingUiState.EnterNickname,
-    onInput: (String) -> Unit,
-    onFinish: () -> Unit,
-) {
-    Title(if (state.createsRepository) Res.string.nickname_title_create else Res.string.nickname_title_join)
-    Text(stringResource(Res.string.nickname_text), style = MaterialTheme.typography.bodyLarge)
-    OutlinedTextField(
-        value = state.nickname,
-        onValueChange = onInput,
-        label = { Text(stringResource(Res.string.nickname_label)) },
-        isError = state.error != null,
-        singleLine = true,
-        enabled = !state.busy,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onFinish() }),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    ErrorText(state.error)
-    if (state.busy) Busy() else Button(onClick = onFinish) { Text(stringResource(Res.string.action_finish)) }
-}
-
 internal fun OnboardingError.message(): StringResource = ERROR_MESSAGES.getValue(this)
 
 /** Message per error. OnboardingErrorMessagesTest checks that every error has one. */
@@ -272,7 +239,7 @@ internal val ERROR_MESSAGES: Map<OnboardingError, StringResource> =
         OnboardingError.LOGIN_TIMEOUT to Res.string.error_login_timeout,
         OnboardingError.FOLDER_UNAVAILABLE to Res.string.error_folder_unavailable,
         OnboardingError.FOLDER_NEWER_FORMAT to Res.string.error_folder_newer,
-        OnboardingError.NICKNAME_EMPTY to Res.string.error_nickname_empty,
+        OnboardingError.AVATAR_MISSING to Res.string.error_avatar_missing,
         OnboardingError.SETUP_FAILED to Res.string.error_setup_failed,
         OnboardingError.CODE_INVALID to Res.string.error_code_invalid,
         OnboardingError.CODE_NOT_FOUND to Res.string.error_code_not_found,

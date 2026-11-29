@@ -48,7 +48,9 @@ public enum class OnboardingError {
     LOGIN_TIMEOUT,
     FOLDER_UNAVAILABLE,
     FOLDER_NEWER_FORMAT,
-    NICKNAME_EMPTY,
+
+    /** No avatar emoji chosen. The nickname is optional. */
+    AVATAR_MISSING,
     SETUP_FAILED,
     CODE_INVALID,
     CODE_NOT_FOUND,
@@ -98,10 +100,14 @@ public sealed interface OnboardingUiState {
         val busy: Boolean = false,
     ) : OnboardingUiState
 
-    public data class EnterNickname(
+    /** The new person's avatar emoji (required) and nickname (optional, shown on hover). */
+    public data class EnterProfile(
         val path: String,
         val createsRepository: Boolean,
+        val emoji: String? = null,
         val nickname: String = "",
+        /** Avatars of the people already in the folder. Each person has their own. */
+        val taken: Set<String> = emptySet(),
         val error: OnboardingError? = null,
         val busy: Boolean = false,
     ) : OnboardingUiState
@@ -109,8 +115,8 @@ public sealed interface OnboardingUiState {
 
 /**
  * Connects the app to a shared Nextcloud folder (ADR-0008): server address, browser login,
- * folder choice, nickname. On success [SessionManager] reports a connected session.
- * Events are grouped per step: [server], [folder] and [nickname].
+ * folder choice, avatar and nickname. On success [SessionManager] reports a connected session.
+ * Events are grouped per step: [server], [folder], [join] and [profile].
  */
 public class OnboardingViewModel(
     private val login: NextcloudLogin,
@@ -127,7 +133,7 @@ public class OnboardingViewModel(
 
     public val server: ServerEvents = ServerEvents()
     public val folder: FolderEvents = FolderEvents()
-    public val nickname: NicknameEvents = NicknameEvents()
+    public val profile: ProfileEvents = ProfileEvents()
     public val join: JoinEvents = JoinEvents()
 
     /** Server address and browser login. */
@@ -252,7 +258,7 @@ public class OnboardingViewModel(
                 stateFlow.value =
                     when (val folder = setup.inspect(account, current.path)) {
                         FolderState.NotARepository ->
-                            OnboardingUiState.EnterNickname(
+                            OnboardingUiState.EnterProfile(
                                 current.path,
                                 createsRepository = true,
                             )
@@ -294,7 +300,8 @@ public class OnboardingViewModel(
     public inner class JoinEvents internal constructor() {
         public fun onNewPerson() {
             val current = stateFlow.value as? OnboardingUiState.ChoosePerson ?: return
-            stateFlow.value = OnboardingUiState.EnterNickname(current.path, createsRepository = false)
+            stateFlow.value = OnboardingUiState.EnterProfile(current.path, createsRepository = false)
+            profile.loadTaken(current.path)
         }
 
         public fun onExistingPerson() {
@@ -367,30 +374,52 @@ public class OnboardingViewModel(
             val account = account
             if (current == null || found == null || account == null) return
             stateFlow.value = current.copy(busy = true)
-            viewModelScope.launch { connector.connect(account, current.path, JoinAs.ExistingPerson(found.user)) }
+            viewModelScope.launch { connector.connect(account, current.path, JoinAs.ExistingPerson(found.person.id)) }
         }
     }
 
-    /** Nickname and the final setup. */
-    public inner class NicknameEvents internal constructor() {
-        public fun onChange(nickname: String) {
-            stateFlow.update { (it as? OnboardingUiState.EnterNickname)?.copy(nickname = nickname, error = null) ?: it }
+    /** Avatar, nickname and the final setup. */
+    public inner class ProfileEvents internal constructor() {
+        public fun onEmoji(emoji: String) {
+            stateFlow.update { state ->
+                (state as? OnboardingUiState.EnterProfile)
+                    ?.takeIf { emoji !in it.taken }
+                    ?.copy(emoji = emoji, error = null) ?: state
+            }
+        }
+
+        public fun onNicknameChange(nickname: String) {
+            stateFlow.update { (it as? OnboardingUiState.EnterProfile)?.copy(nickname = nickname) ?: it }
+        }
+
+        /** Reads the avatars in use. A chosen avatar that turns out to be taken is cleared. */
+        internal fun loadTaken(path: String) {
+            val account = account ?: return
+            viewModelScope.launch {
+                val taken = connector.usedAvatars(account, path)
+                stateFlow.update { state ->
+                    (state as? OnboardingUiState.EnterProfile)?.let {
+                        it.copy(taken = taken, emoji = it.emoji?.takeIf { emoji -> emoji !in taken })
+                    } ?: state
+                }
+            }
         }
 
         public fun onFinish() {
-            val current = stateFlow.value as? OnboardingUiState.EnterNickname
+            val current = stateFlow.value as? OnboardingUiState.EnterProfile
             val account = account
             if (current == null || account == null) return
-            val nickname = current.nickname.trim()
-            if (nickname.isEmpty()) {
-                stateFlow.value = current.copy(error = OnboardingError.NICKNAME_EMPTY)
+            val emoji = current.emoji
+            val nickname = current.nickname.trim().takeIf { it.isNotEmpty() }
+            if (emoji == null) {
+                stateFlow.value = current.copy(error = OnboardingError.AVATAR_MISSING)
             } else {
                 stateFlow.value = current.copy(busy = true, error = null)
                 viewModelScope.launch {
                     val ready =
                         !current.createsRepository || setup.createRepository(account, current.path) is RemoteResult.Ok
                     if (ready) {
-                        connector.connect(account, current.path, JoinAs.NewPerson(nickname))
+                        connector.connect(account, current.path, JoinAs.NewPerson(emoji, nickname))
                     } else {
                         stateFlow.value = current.copy(busy = false, error = OnboardingError.SETUP_FAILED)
                     }

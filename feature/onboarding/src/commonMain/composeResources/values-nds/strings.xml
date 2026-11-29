@@ -30,10 +30,7 @@
     <string name="error_folder_newer">Disse Ordner bruukt en neeger Tohoop-Version. Frisch toeerst de App op.</string>
     <string name="nickname_title_join">Bi den gemeensamen Ordner mitmaken</string>
     <string name="nickname_title_create">Nee'n gemeensamen Ordner anleggen</string>
-    <string name="nickname_label">Dien Ökelnaam</string>
-    <string name="nickname_text">De annern in dien Huushoolt seht dissen Naam bi de Opgaven, de du daan hest.</string>
     <string name="action_finish">Klaar</string>
-    <string name="error_nickname_empty">Giff en Ökelnaam in.</string>
     <string name="error_setup_failed">De gemeensame Ordner kunn nich inricht warrn. Versöök dat noch mal.</string>
     <string name="choose_title">Wokeen büst du?</string>
     <string name="choose_text">Disse gemeensame Ordner warrt al bruukt.</string>
@@ -44,11 +41,15 @@
     <string name="join_code_label">Code</string>
     <string name="action_scan">QR-Code scannen</string>
     <string name="action_find">Söken</string>
-    <string name="join_found">As %1$s mitmaken?</string>
+    <string name="join_found">As disse Person mitmaken?</string>
     <string name="action_join">Mitmaken</string>
     <string name="error_code_invalid">Giff den 6-stelligen Code in.</string>
     <string name="error_code_not_found">Keen Person hett dissen Code. Pröv, wat dat anner Reedschop synchroniseert hett, un versöök dat noch mal.</string>
     <string name="error_code_expired">Disse Code is aflopen. Maak op dat anner Reedschop en nee'n.</string>
     <string name="error_code_other_folder">Disse QR-Code höört to en annern gemeensamen Ordner.</string>
     <string name="error_local_network_denied">Ahn Togriff op dien lokaal Nettwark is för Tohoop keen Server dor in to kriegen. Versöök dat noch mal oder verlööv dat in de Systeeminstellen vun Tohoop ünner Verlöven.</string>
+    <string name="profile_text">Söök dien Avatar ut. Anner in dien Huushoolt seht em blangen de Opgaven, de du daan hest.</string>
+    <string name="nickname_optional">Ökelnaam (wenn du wullt)</string>
+    <string name="nickname_optional_hint">Is to sehn, wenn een op dien Avatar wiest oder em drückt höllt.</string>
+    <string name="error_avatar_missing">Söök en Avatar ut.</string>
 </resources>

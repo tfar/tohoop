@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.ui.IconAction
-import io.github.tfar.tohoop.core.ui.ListBadge
+import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.core.ui.ScreenHeader
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
 import io.github.tfar.tohoop.core.ui.resources.ic_delete
@@ -80,7 +80,7 @@ public fun PeopleScreen(
                     .PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(state.people, key = { it.id.value }) { PersonCard(it, viewModel) }
+            items(state.people, key = { it.person.id.value }) { PersonCard(it, viewModel) }
         }
     }
     PeopleDialogs(state, viewModel)
@@ -94,13 +94,12 @@ private fun PersonCard(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ListBadge(person.nickname, person.emoji, person.color)
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    if (person.isMe) stringResource(Res.string.people_me, person.nickname) else person.nickname,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
+                // The nickname shows on hover if the person has an avatar emoji, else next to it.
+                PersonName(person.person, size = 40.dp, modifier = Modifier.weight(1f))
+                if (person.isMe) {
+                    Spacer(Modifier.width(16.dp))
+                    Text(stringResource(Res.string.people_me), style = MaterialTheme.typography.titleMedium)
+                }
             }
             person.devices.forEach { device ->
                 DeviceLine(device, removable = person.isMe && !device.isThisDevice, viewModel)
