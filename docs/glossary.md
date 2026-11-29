@@ -22,7 +22,8 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Repeat (recurrence) | repeat | wiederholen | wedderhalen | |
 | Interval | every N days | alle N Tage | all N Daag | Use plurals |
 | `User` | person | Person | Person | UI says "person", code says `User` |
-| Nickname | nickname | Spitzname | Ökelnaam | |
+| Avatar (`avatarEmoji`) | avatar | Avatar | Avatar | An emoji; unique per household |
+| Nickname | nickname | Spitzname | Ökelnaam | Optional; shown on hover if the person has an avatar |
 | `Device` | device | Gerät | Reedschop | |
 | Link a device | link device | Gerät verknüpfen | Reedschop verknütten | |
 | Repository (code) | shared folder | gemeinsamer Ordner | gemeensam Ordner | UI never says "repository" |
@@ -35,6 +36,9 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | App password (Nextcloud) | app password | App-Passwort | App-Passwoort | Per device, can be revoked |
 | Battery saver mode | battery saver mode | Energiesparmodus | Stroomsparmodus | Android name; macOS: Low Power Mode |
 | Sync now | sync now | jetzt synchronisieren | nu synchroniseren | Manual sync |
+| `SyncFrequency` | sync automatically | automatisch synchronisieren | automaatsch synchroniseren | Often, Normal, Rarely, Only when I ask |
+| On battery, only on demand | on battery, sync only when I ask | im Akkubetrieb nur auf Wunsch synchronisieren | op Akku blots synchroniseren, wenn ik dat will | Device setting |
+| `SendDelay` | send changes after | Änderungen senden nach | Ännern sennen na | Device setting |
 | Up to date | up to date | auf dem neuesten Stand | op'n nieesten Stand | Sync status |
 | Item (shopping list entry) | item | Artikel | Artikel | UI word for a task in a shopping list |
 | Open (not done) | open | offen | apen | "3 open" |
