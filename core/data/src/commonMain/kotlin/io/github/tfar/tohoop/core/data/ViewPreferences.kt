@@ -4,8 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tfar.tohoop.core.model.ListId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
@@ -21,7 +23,40 @@ public interface ViewPreferences {
         list: ListId,
         flat: Boolean?,
     )
+
+    /** Lists this device moved lists or tasks to, newest first, at most [MAX_RECENT] (ADR-0022). */
+    public val recentMoveTargets: Flow<List<ListId>>
+
+    /** Puts [list] first in [recentMoveTargets]. */
+    public suspend fun addRecentMoveTarget(list: ListId)
+
+    /** Keeps the preferences in memory, for tests and previews. */
+    public class InMemory : ViewPreferences {
+        override val flatOverrides: MutableStateFlow<Map<ListId, Boolean>> = MutableStateFlow(emptyMap())
+        override val recentMoveTargets: MutableStateFlow<List<ListId>> = MutableStateFlow(emptyList())
+
+        override suspend fun setFlatOverride(
+            list: ListId,
+            flat: Boolean?,
+        ) {
+            flatOverrides.value = if (flat == null) flatOverrides.value - list else flatOverrides.value + (list to flat)
+        }
+
+        override suspend fun addRecentMoveTarget(list: ListId) {
+            recentMoveTargets.value = withRecent(recentMoveTargets.value, list)
+        }
+    }
+
+    public companion object {
+        public const val MAX_RECENT: Int = 3
+    }
 }
+
+/** [list] first, without duplicates, at most [ViewPreferences.MAX_RECENT] entries. */
+internal fun withRecent(
+    recent: List<ListId>,
+    list: ListId,
+): List<ListId> = (listOf(list) + (recent - list)).take(ViewPreferences.MAX_RECENT)
 
 internal class DataStoreViewPreferences(
     private val store: DataStore<Preferences>,
@@ -46,7 +81,30 @@ internal class DataStoreViewPreferences(
         }
     }
 
+    override val recentMoveTargets: Flow<List<ListId>> =
+        store.data.map { prefs ->
+            prefs[RECENT_KEY]
+                ?.split(SEPARATOR)
+                ?.filter { it.isNotEmpty() }
+                ?.map(::ListId)
+                .orEmpty()
+        }
+
+    override suspend fun addRecentMoveTarget(list: ListId) {
+        store.edit { prefs ->
+            val recent =
+                prefs[RECENT_KEY]
+                    ?.split(SEPARATOR)
+                    ?.filter { it.isNotEmpty() }
+                    ?.map(::ListId)
+                    .orEmpty()
+            prefs[RECENT_KEY] = withRecent(recent, list).joinToString(SEPARATOR) { it.value }
+        }
+    }
+
     private companion object {
         const val FLAT_PREFIX = "flat."
+        const val SEPARATOR = ","
+        val RECENT_KEY = stringPreferencesKey("recent_move_targets")
     }
 }

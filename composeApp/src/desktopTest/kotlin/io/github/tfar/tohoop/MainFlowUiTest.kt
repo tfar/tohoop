@@ -56,7 +56,7 @@ class MainFlowUiTest {
     fun createAList() =
         runComposeUiTest {
             val data = SampleData(dispatcher)
-            setContent { TohoopTheme { ListsScreen(ListsViewModel(data.session), onOpenList = {}) } }
+            setContent { TohoopTheme { ListsScreen(ListsViewModel(data.session, data.preferences), onOpenList = {}) } }
             onNodeWithText("New list", useUnmergedTree = true).performClick()
             onNodeWithText("Name").performTextInput("Garten")
             onNodeWithText("Save").performClick()

@@ -26,4 +26,9 @@
     <string name="undo_deleted">Gelöscht</string>
     <string name="undo_done">Als erledigt markiert</string>
     <string name="undo_last_change">Letzte Änderung rückgängig machen</string>
+    <string name="move_search">Listen suchen</string>
+    <string name="move_recent">Zuletzt verwendet</string>
+    <string name="move_all">Alle Listen</string>
+    <string name="move_current">%1$s, aktueller Ort</string>
+    <string name="move_no_match">Keine Liste passt</string>
 </resources>

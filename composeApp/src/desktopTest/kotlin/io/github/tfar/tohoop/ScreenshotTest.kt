@@ -68,7 +68,7 @@ class ScreenshotTest {
             val data = SampleData(dispatcher).apply { fill() }
             val screens =
                 mapOf<String, @Composable () -> Unit>(
-                    "lists" to { ListsScreen(ListsViewModel(data.session), onOpenList = {}) },
+                    "lists" to { ListsScreen(ListsViewModel(data.session, data.preferences), onOpenList = {}) },
                     "shopping" to { ListDetailScreen(detail(data, data.shopping.value), onBack = {}, onOpenList = {}) },
                     "household" to
                         { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },

@@ -7,16 +7,19 @@ import io.github.tfar.tohoop.core.data.MoveResult
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SyncOutcome
 import io.github.tfar.tohoop.core.data.SyncTrigger
+import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.TaskList
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import io.github.tfar.tohoop.core.sync.SyncResult
+import io.github.tfar.tohoop.core.ui.MoveTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,13 +41,6 @@ public data class ListRow(
     val openTasks: Int,
 )
 
-/** A possible new parent in the move dialog. A null [id] means "top level". */
-public data class MoveTarget(
-    val id: ListId?,
-    val name: String,
-    val depth: Int,
-)
-
 public sealed interface ListsDialog {
     /** Create a list under [parent], or edit list [editing]. */
     public data class Editor(
@@ -53,10 +49,12 @@ public sealed interface ListsDialog {
         val editing: ListId? = null,
     ) : ListsDialog
 
+    /** "Move to…": [targets] start with the top level (a null id, empty name). */
     public data class Move(
         val list: ListId,
         val name: String,
         val targets: List<MoveTarget>,
+        val recent: List<ListId> = emptyList(),
     ) : ListsDialog
 
     public data class ConfirmDelete(
@@ -78,6 +76,7 @@ public data class ListsUiState(
 /** The list overview: favorites and the list tree. */
 public class ListsViewModel(
     private val session: SessionState.Connected,
+    private val preferences: ViewPreferences,
 ) : ViewModel() {
     private val collapsed = MutableStateFlow<Set<ListId>>(emptySet())
     private val dialog = MutableStateFlow<ListsDialog?>(null)
@@ -132,7 +131,10 @@ public class ListsViewModel(
         public fun onMove(id: ListId) {
             val lists = session.coordinator.view.value.lists
             val list = lists[id] ?: return
-            dialog.value = ListsDialog.Move(id, list.name, moveTargets(lists, id))
+            viewModelScope.launch {
+                val recent = preferences.recentMoveTargets.first()
+                dialog.value = ListsDialog.Move(id, list.name, moveTargets(lists, id), recent)
+            }
         }
 
         public fun onDelete(id: ListId) {
@@ -177,6 +179,7 @@ public class ListsViewModel(
                 // The dialog offers only valid targets, so a refusal means a concurrent change.
                 if (session.commands.lists.move(move.list, parent) == MoveResult.MOVED) {
                     parent?.let { p -> collapsed.update { it - p } }
+                    parent?.let { preferences.addRecentMoveTarget(it) }
                 }
             }
         }
@@ -268,20 +271,21 @@ internal fun subtreeOf(
     return result
 }
 
-/** All lists except [moving] and its sub-lists, in tree order, after "top level". */
+/** All lists except [moving] and its sub-lists, in tree order, after "top level". Marks the current parent. */
 private fun moveTargets(
     lists: Map<ListId, TaskList>,
     moving: ListId,
 ): List<MoveTarget> {
     val excluded = subtreeOf(lists, moving)
-    val targets = mutableListOf(MoveTarget(null, "", 0))
+    val currentParent = lists[moving]?.parentId
+    val targets = mutableListOf(MoveTarget(null, "", current = currentParent == null))
 
     fun visit(
         parent: ListId?,
         depth: Int,
     ) {
         children(lists, parent).filter { it.id !in excluded }.forEach {
-            targets += MoveTarget(it.id, it.name, depth)
+            targets += MoveTarget(it.id, it.name, it.emoji, it.color, depth, current = it.id == currentParent)
             visit(it.id, depth + 1)
         }
     }
