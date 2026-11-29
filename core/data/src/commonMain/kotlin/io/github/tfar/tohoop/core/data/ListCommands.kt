@@ -103,13 +103,12 @@ public class ListCommands internal constructor(
 
     /** Deletes [id], its sub-lists and all their tasks. */
     public suspend fun delete(id: ListId): Unit =
-        coordinator.change {
+        coordinator.deleteLater {
             val view = state.materialize()
             val doomed = subtree(view.lists, id)
             view.tasks.values
                 .filter { it.listId in doomed }
-                .forEach { delete(EntityRef(EntityType.TASK, it.id.value)) }
-            doomed.forEach { delete(ref(it)) }
+                .map { EntityRef(EntityType.TASK, it.id.value) } + doomed.map { ref(it) }
         }
 
     /** The shared default order of the list (ADR-0011 rule 4). */

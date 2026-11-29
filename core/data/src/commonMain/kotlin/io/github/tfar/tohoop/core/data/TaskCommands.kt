@@ -59,19 +59,20 @@ public class TaskCommands internal constructor(
     public suspend fun setDone(
         id: TaskId,
         done: Boolean,
-    ): Unit = coordinator.change { setFields(ref(id), mapOf(Fields.DONE to FieldValues.bool(done))) }
+    ): Unit = coordinator.change(UndoKind.DONE) { setFields(ref(id), mapOf(Fields.DONE to FieldValues.bool(done))) }
 
-    public suspend fun delete(id: TaskId): Unit = coordinator.change { delete(ref(id)) }
+    /** Hides the task at once; the delete is written when the undo time ends (ADR-0019). */
+    public suspend fun delete(id: TaskId): Unit = coordinator.deleteLater { listOf(ref(id)) }
 
     /** Deletes all done tasks in [lists], for example bought items of a shopping list. */
     public suspend fun deleteDone(lists: Set<ListId>): Unit =
-        coordinator.change {
+        coordinator.deleteLater {
             state
                 .materialize()
                 .tasks
                 .values
                 .filter { it.listId in lists && it.done && it.recurrence == null }
-                .forEach { delete(ref(it.id)) }
+                .map { ref(it.id) }
         }
 
     public suspend fun setTagged(
@@ -118,7 +119,7 @@ public class TagCommands internal constructor(
     ): Unit = coordinator.change { setFields(ref(id), draft.fields()) }
 
     /** Deletes the tag. Tasks keep the id in their set, but the materializer shows only live tags. */
-    public suspend fun delete(id: TagId): Unit = coordinator.change { delete(ref(id)) }
+    public suspend fun delete(id: TagId): Unit = coordinator.deleteLater { listOf(ref(id)) }
 
     private fun ref(id: TagId) = EntityRef(EntityType.TAG, id.value)
 

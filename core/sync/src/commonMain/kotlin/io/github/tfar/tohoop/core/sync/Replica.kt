@@ -175,8 +175,53 @@ public class Replica(
     /** Calls of [SyncEngine], [SnapshotReader] and [Compactor]. Kept apart from the local change API. */
     internal val sync: SyncSide = SyncSide()
 
+    /** Inverse steps of the operations recorded while [captureInverse] runs, or null. */
+    private var capture: MutableList<InverseStep>? = null
+
+    /**
+     * Runs [block] and returns its result with the steps that reverse its operations, in the
+     * order to apply them (ADR-0019).
+     */
+    public fun <T> captureInverse(block: Replica.() -> T): Pair<T, List<InverseStep>> {
+        val steps = mutableListOf<InverseStep>()
+        capture = steps
+        try {
+            return block() to steps.asReversed().toList()
+        } finally {
+            capture = null
+        }
+    }
+
+    /** Applies [steps] from [captureInverse] as new local operations. */
+    public fun applyInverse(steps: List<InverseStep>) {
+        steps.forEach { step ->
+            when (step) {
+                is InverseStep.SetValues -> setFields(step.entity, step.fields)
+                is InverseStep.DeleteEntity -> delete(step.entity)
+                is InverseStep.AddElement -> addToSet(step.entity, step.field, step.element)
+                is InverseStep.RemoveAdd -> removeAdd(step)
+                is InverseStep.RevokeCompletion -> revoke(step.completion)
+                is InverseStep.CompleteAgain -> complete(step.task, step.at)
+            }
+        }
+    }
+
+    private fun removeAdd(step: InverseStep.RemoveAdd) {
+        val live =
+            state
+                .entity(step.entity)
+                ?.sets
+                ?.get(step.field)
+                ?.liveTags(step.element)
+                .orEmpty()
+        if (step.tag in live) {
+            record { Op.RemoveFromSet(it, userId, step.entity, step.field, step.element, setOf(step.tag)) }
+        }
+    }
+
     private fun <T : Op> record(build: (Hlc) -> T): T {
         val op = build(hlcClock.now())
+        capture?.let { steps -> inverseOf(op, state)?.let(steps::add) }
         state.apply(op)
         outbox += op
         journal.onLocalOp(op)
