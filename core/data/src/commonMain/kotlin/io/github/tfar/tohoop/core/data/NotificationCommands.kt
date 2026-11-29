@@ -48,12 +48,14 @@ public class NotificationCommands internal constructor(
     public suspend fun setMySummaryTime(time: LocalTime): Unit = setMine(Fields.NOTIFY_TIME, time.toString())
 
     /** Marks the summary of [date] as dismissed on all my devices. */
-    public suspend fun dismissSummary(date: LocalDate): Unit = setMine(Fields.DISMISSED_SUMMARY, date.toString())
+    public suspend fun dismissSummary(date: LocalDate): Unit =
+        setMine(Fields.DISMISSED_SUMMARY, date.toString(), undoable = false)
 
     private suspend fun setMine(
         field: String,
         value: String?,
-    ) = coordinator.change {
+        undoable: Boolean = true,
+    ) = coordinator.change(UndoKind.CHANGE.takeIf { undoable }) {
         setFields(
             EntityRef(EntityType.USER, me.value),
             mapOf(field to FieldValues.string(value)),

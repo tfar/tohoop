@@ -55,6 +55,19 @@ class UndoTest {
         }
 
     @Test
+    fun registrationOfThisDeviceCannotBeUndone() =
+        runTest {
+            val session = session()
+            session.commands.members.register(
+                session.account.userId,
+                session.account.deviceId,
+                Profile("Anna", "🌻"),
+                "Android",
+            )
+            assertNull(session.coordinator.undoable.value, "undo must never remove the own registration")
+        }
+
+    @Test
     fun aDeleteWaitsAndUndoCancelsIt() =
         runTest {
             val session = session()
@@ -79,6 +92,26 @@ class UndoTest {
                     .title,
             )
             assertTrue(session.coordinator.replicaDeletes().isEmpty())
+        }
+
+    @Test
+    fun aRepeatedDeleteOfTheSameTaskStaysUndoable() =
+        runTest {
+            val session = session()
+            val list = session.commands.lists.create(ListDraft("Shop"))
+            val milk = session.commands.tasks.create(list, TaskDraft("Milk"))
+            session.commands.tasks.delete(milk)
+            session.commands.tasks.delete(milk) // for example a swipe that reports twice
+            assertTrue(session.coordinator.replicaDeletes().isEmpty(), "nothing final yet")
+            session.coordinator.undo()
+            assertEquals(
+                "Milk",
+                session
+                    .view()
+                    .tasks
+                    .getValue(milk)
+                    .title,
+            )
         }
 
     @Test

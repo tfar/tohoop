@@ -103,16 +103,17 @@ public class SyncCoordinator internal constructor(
 
     /**
      * Applies a local change and plans its upload after the [SendDelay] setting. The change
-     * can be undone (ADR-0019). Pending deletes are written first: another change ends them.
+     * can be undone (ADR-0019) unless [kind] is null, for example the registration of this
+     * device. Pending deletes are written first: another change ends them.
      */
     public suspend fun change(
-        kind: UndoKind = UndoKind.CHANGE,
+        kind: UndoKind? = UndoKind.CHANGE,
         block: Replica.() -> Unit,
     ) {
         withContext(replicaDispatcher) {
             writePendingDeletes()
             val (_, steps) = replica.captureInverse(block)
-            history.pushSteps(kind, steps)
+            if (kind != null) history.pushSteps(kind, steps)
             publish()
         }
         uploads.schedule(settings.sendDelay.first().duration)
@@ -124,9 +125,14 @@ public class SyncCoordinator internal constructor(
      */
     public suspend fun deleteLater(select: Replica.() -> List<EntityRef>) {
         withContext(replicaDispatcher) {
-            writePendingDeletes()
-            history.pushDelete(replica.select())
-            publish()
+            // A second request for the same entities (a double tap or swipe) changes nothing: it
+            // must not make the first delete final, or undo could not bring the entities back.
+            val refs = replica.select().filterNot { it in history.pending }
+            if (refs.isNotEmpty()) {
+                writePendingDeletes()
+                history.pushDelete(refs)
+                publish()
+            }
         }
     }
 
