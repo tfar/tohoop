@@ -65,6 +65,7 @@ erDiagram
   USER ||--o{ DEVICE : "linked to"
   LIST ||--o{ LIST : "parent of"
   LIST ||--o{ TASK : contains
+  TASK ||--o{ TASK : "parent of (one level)"
   TASK }o--o{ TAG : "tagged with"
   TASK ||--o{ COMPLETION : "has"
   USER ||--o{ COMPLETION : "did"
@@ -77,7 +78,7 @@ erDiagram
 | User | `nickname`, `avatarEmoji`, `colorToken`, `deleted` |
 | Device | `userId`, `name`, `platform`, `deleted` |
 | List | `name`, `emoji`, `colorToken`, `parentId`, `sortKey`, `defaultSort`, `showFlat` (shared default; each device can override it locally), `kind` (`shopping` / `household` / `plain`), `hideDone` (ADR-0021), `deleted` |
-| Task | `listId`, `title`, `notes`, `quantity`, `sortKey`, `recurrence`, `done` (non-repeating tasks only), `deleted`; `tags` is an add-wins set |
+| Task | `listId`, `parentId` (parent task, ADR-0022), `title`, `notes`, `quantity`, `sortKey`, `recurrence`, `done` (non-repeating tasks only), `deleted`; `tags` is an add-wins set |
 | Tag | `name`, `emoji`, `colorToken`, `kind` (`shop` / `general`), `deleted` |
 | Completion | Immutable fact: `taskId`, `userId`, `deviceId`, `at`. Can be revoked by id (undo). |
 | Favorite | Add-wins set per user of list ids |
@@ -85,6 +86,14 @@ erDiagram
 - `colorToken` is a palette key (for example `teal`), not a hex value. The
   theme maps it to light, dark and dynamic colors (AGENTS.md §8.2).
 - `sortKey` is a fractional index string. Manual reordering changes one item only.
+- **Sub-tasks (ADR-0022).** One level, in the same list as the parent. Read-time rules
+  show a sub-task at top level when its parent is missing, in another list, or a sub-task
+  itself, so concurrent edits give the same tree on every device. A sub-task's `sortKey`
+  orders it among its siblings. Completing a repeating parent resets its sub-tasks.
+- **Moving.** "Move to…" is a bottom sheet on phones and a dialog on wide windows, with
+  search and the 3 lists this device used last. Every change to the order or the
+  hierarchy also works without drag: screen reader actions, and Alt+arrow keys on a
+  focused row.
 - IDs are random UUIDv7 strings, so a new entity never collides.
 - **Times and history (ADR-0020).** Created, last changed and done times come from
   the HLCs of the field registers; the HLC's device leads to the person. The state
