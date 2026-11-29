@@ -73,7 +73,8 @@ private fun kindOf(
             TaskChangeKind.REPEAT
         }
 
-        Fields.LIST_ID -> {
+        // A new parent task (ADR-0022) is a move, too.
+        Fields.LIST_ID, Fields.PARENT_ID -> {
             TaskChangeKind.MOVED
         }
 

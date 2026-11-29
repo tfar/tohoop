@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.data
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.SortKeys
+import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
@@ -12,6 +13,7 @@ import io.github.tfar.tohoop.core.sync.EntityType
 import io.github.tfar.tohoop.core.sync.FieldValues
 import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.materialize
+import kotlinx.serialization.json.JsonElement
 
 /** Editable properties of a task or shopping item. */
 public data class TaskDraft(
@@ -36,7 +38,7 @@ public class TaskCommands internal constructor(
                 state
                     .materialize()
                     .tasks.values
-                    .filter { it.listId == list }
+                    .filter { it.listId == list && it.parentId == null }
                     .map { it.sortKey }
             setFields(
                 ref(id),
@@ -66,7 +68,7 @@ public class TaskCommands internal constructor(
 
     /**
      * Moves [id] between [previous] and [next] in the manual order (null: start or end). If no
-     * key fits between them, the tasks of the list get new keys in the new order.
+     * key fits between them, the task and its siblings get new keys in the new order.
      */
     public suspend fun move(
         id: TaskId,
@@ -75,14 +77,15 @@ public class TaskCommands internal constructor(
     ): Unit =
         coordinator.change {
             val tasks = state.materialize().tasks
-            val list = tasks[id]?.listId ?: return@change
+            val task = tasks[id] ?: return@change
             val key = SortKeys.between(previous?.let { tasks[it]?.sortKey }, next?.let { tasks[it]?.sortKey })
             if (key != null) {
                 setFields(ref(id), mapOf(Fields.SORT_KEY to FieldValues.string(key)))
             } else {
                 val others =
                     tasks.values
-                        .filter { it.listId == list && it.id != id }
+                        // Only siblings: sub-tasks keep their order under their parent (ADR-0022).
+                        .filter { it.listId == task.listId && it.parentId == task.parentId && it.id != id }
                         .sortedWith(compareBy({ it.sortKey }, { it.id.value }))
                         .map { it.id }
                 val at = previous?.let { others.indexOf(it) + 1 } ?: 0
@@ -94,16 +97,23 @@ public class TaskCommands internal constructor(
         }
 
     /** Hides the task at once; the delete is written when the undo time ends (ADR-0019). */
-    public suspend fun delete(id: TaskId): Unit = coordinator.deleteLater { listOf(ref(id)) }
+    public suspend fun delete(id: TaskId): Unit =
+        coordinator.deleteLater {
+            // A parent takes its sub-tasks along; one undo brings back all of them (ADR-0022).
+            val children = SubTasks.childrenOf(id, state.materialize().tasks.values)
+            listOf(ref(id)) + children.map { ref(it.id) }
+        }
 
-    /** Deletes all done tasks in [lists], for example bought items of a shopping list. */
+    /**
+     * Deletes all done tasks in [lists], for example bought items of a shopping list. A done
+     * parent stays while it has open sub-tasks (ADR-0022).
+     */
     public suspend fun deleteDone(lists: Set<ListId>): Unit =
         coordinator.deleteLater {
-            state
-                .materialize()
-                .tasks
-                .values
-                .filter { it.listId in lists && it.done && it.recurrence == null }
+            val tasks = state.materialize().tasks.values
+            val openParents = tasks.filter { !it.done }.mapNotNullTo(mutableSetOf()) { it.parentId }
+            tasks
+                .filter { it.listId in lists && it.done && it.recurrence == null && it.id !in openParents }
                 .map { ref(it.id) }
         }
 
@@ -117,14 +127,15 @@ public class TaskCommands internal constructor(
         }
 
     private fun ref(id: TaskId) = EntityRef(EntityType.TASK, id.value)
-
-    private fun TaskDraft.fields() =
-        mapOf(
-            Fields.TITLE to FieldValues.string(title.trim()),
-            Fields.NOTES to FieldValues.string(notes.trim()),
-            Fields.QUANTITY to FieldValues.string(quantity?.trim()?.takeIf { it.isNotEmpty() }),
-        )
 }
+
+/** The stored fields of a task draft. */
+internal fun TaskDraft.fields(): Map<String, JsonElement> =
+    mapOf(
+        Fields.TITLE to FieldValues.string(title.trim()),
+        Fields.NOTES to FieldValues.string(notes.trim()),
+        Fields.QUANTITY to FieldValues.string(quantity?.trim()?.takeIf { it.isNotEmpty() }),
+    )
 
 /** Editable properties of a tag. */
 public data class TagDraft(
@@ -172,6 +183,9 @@ public class RepositoryCommands internal constructor(
 ) {
     public val lists: ListCommands = ListCommands(coordinator, ids)
     public val tasks: TaskCommands = TaskCommands(coordinator, ids)
+
+    /** Sub-tasks and moves between lists (ADR-0022). */
+    public val taskTree: TaskTreeCommands = TaskTreeCommands(coordinator, ids)
     public val tags: TagCommands = TagCommands(coordinator, ids)
     public val members: MemberCommands = MemberCommands(coordinator)
     public val completions: CompletionCommands = CompletionCommands(coordinator)

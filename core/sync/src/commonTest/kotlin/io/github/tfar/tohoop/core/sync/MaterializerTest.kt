@@ -48,6 +48,37 @@ class MaterializerTest {
     private fun view(vararg ops: Op) = CrdtState().apply { ops.forEach(::apply) }.materialize()
 
     @Test
+    fun aTaskReadsItsParentTaskAndOlderTasksStayTopLevel() {
+        val result =
+            view(
+                list("l"),
+                set(hlc(2), taskRef("p"), Fields.LIST_ID to str("l"), Fields.TITLE to str("Bathroom")),
+                set(hlc(3), taskRef("c"), Fields.LIST_ID to str("l"), Fields.PARENT_ID to str("p")),
+                set(hlc(4), taskRef("x"), Fields.LIST_ID to str("l"), Fields.PARENT_ID to str("")),
+            )
+        assertEquals(TaskId("p"), result.tasks.getValue(TaskId("c")).parentId)
+        assertNull(result.tasks.getValue(TaskId("p")).parentId, "tasks from before ADR-0022 have no parent")
+        assertNull(result.tasks.getValue(TaskId("x")).parentId, "an empty parent means top level")
+    }
+
+    @Test
+    fun concurrentSubTaskEditsGiveTheSameTreeInAnyOrder() {
+        val ops =
+            listOf(
+                list("l"),
+                set(hlc(2), taskRef("a"), Fields.LIST_ID to str("l")),
+                set(hlc(3), taskRef("b"), Fields.LIST_ID to str("l")),
+                set(hlc(10, node = "dev_a"), taskRef("a"), Fields.PARENT_ID to str("b")),
+                set(hlc(11, node = "dev_b"), taskRef("b"), Fields.PARENT_ID to str("a")),
+            )
+        val forward = view(*ops.toTypedArray()).tasks
+        val backward = view(*ops.reversed().toTypedArray()).tasks
+        assertEquals(forward, backward)
+        assertNull(forward.getValue(TaskId("a")).parentId)
+        assertNull(forward.getValue(TaskId("b")).parentId)
+    }
+
+    @Test
     fun concurrentMovesIntoCycleIgnoreNewestParentWrite() {
         // a and b start as top-level lists. dev_a moves a under b, dev_b concurrently moves b under a.
         val result =
