@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -27,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
 import io.github.tfar.tohoop.core.ui.formatShort
 import io.github.tfar.tohoop.feature.tasks.resources.Res
@@ -60,7 +60,7 @@ internal fun NotificationDialogView(
             action()
         }
     }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = events::onClose,
         title = { Text(stringResource(Res.string.notify_title)) },
         text = {

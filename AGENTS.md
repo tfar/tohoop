@@ -294,6 +294,19 @@ versions before it.**
 ### 7.4 Platform quality
 
 - Draw edge-to-edge and handle insets correctly. Support predictive back.
+- **Software keyboard:** every text field and the buttons that belong to it stay
+  reachable while the keyboard is open. This follows Android's edge-to-edge and
+  insets guidance:
+  - The activity sets `android:windowSoftInputMode="adjustResize"`, so the app
+    receives the keyboard (IME) insets.
+  - A screen with text fields consumes the IME insets once: `imePadding()` (or
+    `fitInside(WindowInsetsRulers.Ime.current)`) on the container, before
+    `verticalScroll`. `Scaffold` leaves IME insets out of `innerPadding` by
+    default. Do not apply them twice.
+  - Dialogs use `AppAlertDialog` from `core/ui`, never `AlertDialog` directly
+    (detekt `ForbiddenImport`). It ends the dialog at the top of the keyboard,
+    so its body scrolls and its buttons stay visible.
+  - Check it on the emulator with the keyboard open (§3, step 3).
 - Support light and dark theme, dynamic color (Material 3), font scaling,
   and large screens and foldables (adaptive layouts, no orientation lock).
 - **Accessibility:** every interactive element has a content description or

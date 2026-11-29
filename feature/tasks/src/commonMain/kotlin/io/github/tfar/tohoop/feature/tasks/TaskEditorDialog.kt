@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.model.TagKind
+import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.resources.ic_add
 import io.github.tfar.tohoop.feature.tasks.resources.Res
@@ -40,7 +40,7 @@ internal fun TaskEditorDialog(
     editor: TaskEditor,
     events: ListDetailViewModel.EditorEvents,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = events::onDismiss,
         title = { Text(stringResource(Res.string.editor_title)) },
         text = {

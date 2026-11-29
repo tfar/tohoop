@@ -1,6 +1,5 @@
 package io.github.tfar.tohoop.core.ui
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +41,7 @@ public fun LocalNetworkDialog(
     onAllow: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.local_network_title)) },
         text = { Text(stringResource(Res.string.local_network_rationale)) },

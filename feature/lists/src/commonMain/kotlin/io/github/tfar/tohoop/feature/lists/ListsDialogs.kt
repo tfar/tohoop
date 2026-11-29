@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.data.ListDraft
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.ListBadge
 import io.github.tfar.tohoop.core.ui.ListColor
 import io.github.tfar.tohoop.core.ui.countText
@@ -59,7 +59,7 @@ internal fun ListsDialogs(
         is ListsDialog.Editor -> ListEditorDialog(dialog, events::onSave, events::onDismissDialog)
         is ListsDialog.Move -> MoveDialog(dialog, events::onMoveTo, events::onDismissDialog)
         is ListsDialog.ConfirmDelete ->
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = events::onDismissDialog,
                 title = { Text(stringResource(Res.string.delete_title, dialog.name)) },
                 text = { Text(countText(dialog.tasks, Res.string.delete_text_one, Res.string.delete_text_other)) },
@@ -84,7 +84,7 @@ private fun ListEditorDialog(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(editor) { mutableStateOf(editor.draft) }
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -167,7 +167,7 @@ private fun MoveDialog(
     onMoveTo: (io.github.tfar.tohoop.core.model.ListId?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.move_title, move.name)) },
         text = {
