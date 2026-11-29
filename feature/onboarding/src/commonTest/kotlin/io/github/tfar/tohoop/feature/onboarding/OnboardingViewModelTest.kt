@@ -189,6 +189,32 @@ class OnboardingViewModelTest {
         }
 
     @Test
+    fun hostToCheckIsTheParsedHostOfAValidAddress() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.server.onInputChange("https://192.168.1.10:8443/nextcloud")
+            assertEquals("192.168.1.10", viewModel.server.hostToCheck())
+            viewModel.server.onInputChange("http://192.168.1.10")
+            assertEquals(null, viewModel.server.hostToCheck())
+        }
+
+    @Test
+    fun refusedLocalNetworkShowsAnErrorWithoutRequests() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.server.onInputChange("nas.local")
+            viewModel.server.onLocalNetworkDenied()
+            assertEquals(
+                OnboardingUiState.EnterServer("nas.local", OnboardingError.LOCAL_NETWORK_DENIED),
+                viewModel.state.value,
+            )
+            assertEquals(emptyList(), requests)
+            // Typing again clears the error.
+            viewModel.server.onInputChange("nas.local.")
+            assertEquals(null, (viewModel.state.value as OnboardingUiState.EnterServer).error)
+        }
+
+    @Test
     fun cancelReturnsToTheServerStep() =
         runTest(dispatcher) {
             val viewModel = viewModel()

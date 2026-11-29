@@ -41,6 +41,9 @@ public enum class OnboardingError {
     SERVER_NOT_HTTPS,
     SERVER_CONTAINS_CREDENTIALS,
     NETWORK,
+
+    /** The user refused the Android local network permission, which a home server needs. */
+    LOCAL_NETWORK_DENIED,
     SERVER_REJECTED,
     LOGIN_TIMEOUT,
     FOLDER_UNAVAILABLE,
@@ -151,6 +154,23 @@ public class OnboardingViewModel(
                         }
                     }
                 }
+            }
+        }
+
+        /**
+         * The host of a valid address, so the screen can ask for the local network permission
+         * before [onSubmit]. Null if the address is invalid: [onSubmit] then shows the problem.
+         */
+        public fun hostToCheck(): String? {
+            val current = stateFlow.value as? OnboardingUiState.EnterServer ?: return null
+            return (ServerUrl.parse(current.input) as? ServerUrlResult.Valid)?.url?.host
+        }
+
+        /** The user refused the local network permission. The server cannot be reached without it. */
+        public fun onLocalNetworkDenied() {
+            stateFlow.update {
+                (it as? OnboardingUiState.EnterServer)?.copy(error = OnboardingError.LOCAL_NETWORK_DENIED, busy = false)
+                    ?: it
             }
         }
 

@@ -16,4 +16,8 @@
     <string name="action_back">Back</string>
     <string name="action_more">More options</string>
     <string name="action_sync_now">Sync now</string>
+    <string name="action_not_now">Not now</string>
+    <string name="local_network_title">Access to your local network</string>
+    <string name="local_network_rationale">Your Nextcloud server is on your local network. Android asks if Tohoop may connect to devices on this network. Tohoop connects only to your server.</string>
+    <string name="local_network_allow">Continue</string>
 </resources>

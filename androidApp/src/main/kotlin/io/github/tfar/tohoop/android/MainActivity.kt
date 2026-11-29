@@ -9,13 +9,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
 import io.github.tfar.tohoop.App
 import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.ui.LocalLocalNetworkPermission
 import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
 import io.github.tfar.tohoop.core.ui.LocalQrScanner
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
     private val permission = ActivityNotificationPermission(this)
+    private val localNetwork = ActivityLocalNetworkPermission(this, Dispatchers.IO)
     private val sessions: SessionManager by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +28,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(
                 LocalNotificationPermission provides permission,
+                LocalLocalNetworkPermission provides localNetwork,
                 LocalQrScanner provides CameraQrScanner,
             ) { App() }
         }

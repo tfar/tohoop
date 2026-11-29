@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Self-update outside the Play Store (ADR-0014, approved in ADR-0006). Android asks the user. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 17 blocks home servers on the local network without it (ADR-0012). Asked at
+         runtime, in context, and only for a server on the local network. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Devices without a camera can still install the app and type the code. -->
     <uses-feature
         android:name="android.hardware.camera"

@@ -49,6 +49,7 @@ import io.github.tfar.tohoop.feature.onboarding.resources.error_code_not_found
 import io.github.tfar.tohoop.feature.onboarding.resources.error_code_other_folder
 import io.github.tfar.tohoop.feature.onboarding.resources.error_folder_newer
 import io.github.tfar.tohoop.feature.onboarding.resources.error_folder_unavailable
+import io.github.tfar.tohoop.feature.onboarding.resources.error_local_network_denied
 import io.github.tfar.tohoop.feature.onboarding.resources.error_login_timeout
 import io.github.tfar.tohoop.feature.onboarding.resources.error_network
 import io.github.tfar.tohoop.feature.onboarding.resources.error_nickname_empty
@@ -98,11 +99,9 @@ public fun OnboardingScreen(viewModel: OnboardingViewModel = koinViewModel()) {
             ) {
                 when (val s = state) {
                     is OnboardingUiState.EnterServer ->
-                        ServerStep(
-                            s,
-                            viewModel.server::onInputChange,
-                            viewModel.server::onSubmit,
-                        )
+                        LocalNetworkGate(viewModel.server) { onSubmit ->
+                            ServerStep(s, viewModel.server::onInputChange, onSubmit)
+                        }
                     is OnboardingUiState.WaitingForLogin ->
                         LoginStep(
                             s,
@@ -268,6 +267,7 @@ internal val ERROR_MESSAGES: Map<OnboardingError, StringResource> =
         OnboardingError.SERVER_NOT_HTTPS to Res.string.error_server_not_https,
         OnboardingError.SERVER_CONTAINS_CREDENTIALS to Res.string.error_server_credentials,
         OnboardingError.NETWORK to Res.string.error_network,
+        OnboardingError.LOCAL_NETWORK_DENIED to Res.string.error_local_network_denied,
         OnboardingError.SERVER_REJECTED to Res.string.error_server_rejected,
         OnboardingError.LOGIN_TIMEOUT to Res.string.error_login_timeout,
         OnboardingError.FOLDER_UNAVAILABLE to Res.string.error_folder_unavailable,
