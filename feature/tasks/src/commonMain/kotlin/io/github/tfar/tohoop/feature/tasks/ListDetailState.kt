@@ -5,6 +5,7 @@ import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
@@ -47,7 +48,7 @@ public data class ScheduleInfo(
     val dueInDays: Int,
     /** Days since the last completion, or null if never done. */
     val lastDoneDaysAgo: Int?,
-    val lastDoneBy: String?,
+    val lastDoneBy: PersonLabel?,
 )
 
 public data class SubListRow(
@@ -105,7 +106,7 @@ public data class RecurrenceDraft(
 /** One entry of a task's completion history. */
 public data class HistoryEntry(
     val id: CompletionId,
-    val by: String,
+    val by: PersonLabel,
     val daysAgo: Int,
     /** True for the newest completion if the current user made it: it can be undone. */
     val canUndo: Boolean,

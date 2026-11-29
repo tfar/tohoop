@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.NotificationSettings
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.SortMode
@@ -143,7 +144,7 @@ internal class ListDetailBuilder(
                         .date
                         .daysUntil(today)
                 },
-            lastDoneBy = last?.let { nickname(it.userId) },
+            lastDoneBy = last?.let { person(it.userId) },
         )
     }
 
@@ -158,7 +159,7 @@ internal class ListDetailBuilder(
         return newestFirst.take(HISTORY_SIZE).mapIndexed { index, completion ->
             HistoryEntry(
                 id = completion.id,
-                by = nickname(completion.userId),
+                by = person(completion.userId),
                 daysAgo =
                     completion.at
                         .toLocalDateTime(timeZone)
@@ -169,7 +170,7 @@ internal class ListDetailBuilder(
         }
     }
 
-    private fun nickname(user: UserId): String = view.users[user]?.nickname?.takeIf { it.isNotBlank() } ?: user.value
+    private fun person(user: UserId): PersonLabel = PersonLabel.of(user, view.users[user])
 
     private fun Task.toRow() =
         TaskRow(
