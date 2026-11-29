@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.lists
 
 import io.github.tfar.tohoop.core.data.ListDraft
+import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.inMemorySession
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.testing.FakeClock
@@ -44,7 +45,7 @@ class ListsViewModelTest {
             session.commands.lists.create(ListDraft("Kitchen"), parent = home)
             session.commands.lists.create(ListDraft("Bath"), parent = home)
             session.commands.lists.create(ListDraft("Groceries"))
-            val viewModel = ListsViewModel(session)
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
             advanceUntilIdle()
             assertEquals(
                 listOf("Home" to 0, "Kitchen" to 1, "Bath" to 1, "Groceries" to 0),
@@ -64,7 +65,7 @@ class ListsViewModelTest {
     fun favoritesAppearInTheirOwnSection() =
         runTest(dispatcher) {
             session.commands.lists.create(ListDraft("Home"))
-            val viewModel = ListsViewModel(session)
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
             advanceUntilIdle()
             viewModel.events.onToggleFavorite(
                 viewModel.state.value.tree
@@ -87,7 +88,7 @@ class ListsViewModelTest {
     @Test
     fun createSaveAndBlankNamesAreIgnored() =
         runTest(dispatcher) {
-            val viewModel = ListsViewModel(session)
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
             viewModel.events.onCreate()
             viewModel.events.onSave(ListDraft("   "))
             advanceUntilIdle()
@@ -104,12 +105,33 @@ class ListsViewModelTest {
         }
 
     @Test
+    fun moveMarksTheCurrentPlaceAndRemembersRecentTargets() =
+        runTest(dispatcher) {
+            val home = session.commands.lists.create(ListDraft("Home"))
+            val garden = session.commands.lists.create(ListDraft("Garden"))
+            val shed = session.commands.lists.create(ListDraft("Shed"), parent = home)
+            val preferences = ViewPreferences.InMemory()
+            val viewModel = ListsViewModel(session, preferences)
+            advanceUntilIdle()
+            viewModel.events.onMove(shed)
+            advanceUntilIdle()
+            val move = assertIs<ListsDialog.Move>(viewModel.state.value.dialog)
+            assertEquals(listOf(home), move.targets.filter { it.current }.map { it.id }, "Shed is in Home now")
+            viewModel.events.onMoveTo(garden)
+            advanceUntilIdle()
+            assertEquals(listOf(garden), preferences.recentMoveTargets.value)
+            viewModel.events.onMove(shed)
+            advanceUntilIdle()
+            assertEquals(listOf(garden), assertIs<ListsDialog.Move>(viewModel.state.value.dialog).recent)
+        }
+
+    @Test
     fun moveDialogOffersOnlyValidTargets() =
         runTest(dispatcher) {
             val home = session.commands.lists.create(ListDraft("Home"))
             val kitchen = session.commands.lists.create(ListDraft("Kitchen"), parent = home)
             session.commands.lists.create(ListDraft("Garden"))
-            val viewModel = ListsViewModel(session)
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
             advanceUntilIdle()
             viewModel.events.onMove(home)
             advanceUntilIdle()
@@ -137,7 +159,7 @@ class ListsViewModelTest {
         runTest(dispatcher) {
             val home = session.commands.lists.create(ListDraft("Home"))
             session.commands.lists.create(ListDraft("Kitchen"), parent = home)
-            val viewModel = ListsViewModel(session)
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
             viewModel.events.onDelete(home)
             advanceUntilIdle()
             val confirm = assertIs<ListsDialog.ConfirmDelete>(viewModel.state.value.dialog)

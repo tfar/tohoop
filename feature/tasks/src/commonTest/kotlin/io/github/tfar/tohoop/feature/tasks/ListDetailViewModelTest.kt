@@ -18,7 +18,6 @@ import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -43,23 +42,12 @@ import kotlin.time.Instant
 // Dispatchers.setMain is the documented way to test viewModelScope; it is still marked experimental.
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListDetailViewModelTest {
-    private class MemoryViewPreferences : ViewPreferences {
-        override val flatOverrides = MutableStateFlow<Map<ListId, Boolean>>(emptyMap())
-
-        override suspend fun setFlatOverride(
-            list: ListId,
-            flat: Boolean?,
-        ) {
-            flatOverrides.value = if (flat == null) flatOverrides.value - list else flatOverrides.value + (list to flat)
-        }
-    }
-
     private val dispatcher = StandardTestDispatcher()
     private var nextId = 0
     private val clock = FakeClock(Instant.parse("2026-11-28T10:00:00Z"))
     private val berlin = TimeZone.of("Europe/Berlin")
     private val session = inMemorySession(FakeRemoteStore.withRepository(), clock, dispatcher, { "id${++nextId}" })
-    private val preferences = MemoryViewPreferences()
+    private val preferences = ViewPreferences.InMemory()
     private val commands = session.commands
 
     @BeforeTest

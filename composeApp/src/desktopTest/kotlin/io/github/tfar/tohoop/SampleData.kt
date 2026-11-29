@@ -29,7 +29,6 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -47,7 +46,7 @@ internal class SampleData(
             { "id${++nextId}" },
             repoId = "4f1c2d3e-aaaa-bbbb-cccc-1234567890ab",
         )
-    val preferences = MemoryViewPreferences()
+    val preferences = ViewPreferences.InMemory()
     var household: ListId = ListId("")
         private set
     var shopping: ListId = ListId("")
@@ -82,17 +81,6 @@ internal class SampleData(
         val milk = c.tasks.create(shopping, TaskDraft("Milch", quantity = "2 l"))
         c.tasks.setTagged(bread, bakery, true)
         c.tasks.setDone(milk, true)
-    }
-}
-
-internal class MemoryViewPreferences : ViewPreferences {
-    override val flatOverrides = MutableStateFlow<Map<ListId, Boolean>>(emptyMap())
-
-    override suspend fun setFlatOverride(
-        list: ListId,
-        flat: Boolean?,
-    ) {
-        flatOverrides.value = if (flat == null) flatOverrides.value - list else flatOverrides.value + (list to flat)
     }
 }
 

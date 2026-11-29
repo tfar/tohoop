@@ -1,12 +1,9 @@
 package io.github.tfar.tohoop.feature.lists
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
@@ -26,6 +23,7 @@ import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.ListBadge
 import io.github.tfar.tohoop.core.ui.ListColor
+import io.github.tfar.tohoop.core.ui.MoveSheet
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.feature.lists.resources.Res
 import io.github.tfar.tohoop.feature.lists.resources.delete_text_one
@@ -175,27 +173,13 @@ private fun MoveDialog(
     onMoveTo: (io.github.tfar.tohoop.core.model.ListId?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.move_title, move.name)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                move.targets.forEach { target ->
-                    Text(
-                        target.id?.let { target.name } ?: stringResource(Res.string.move_top_level),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable { onMoveTo(target.id) }
-                                .padding(start = 16.dp * target.depth, top = 12.dp, bottom = 12.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiRes.string.uiCancel)) } },
+    val topLevel = stringResource(Res.string.move_top_level)
+    MoveSheet(
+        title = stringResource(Res.string.move_title, move.name),
+        targets = move.targets.map { if (it.id == null) it.copy(name = topLevel) else it },
+        recent = move.recent,
+        onPick = onMoveTo,
+        onDismiss = onDismiss,
     )
 }
 

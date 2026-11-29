@@ -26,4 +26,9 @@
     <string name="undo_deleted">Wegdaan</string>
     <string name="undo_done">As daan markeert</string>
     <string name="undo_last_change">Letzt Ännern trüchnehmen</string>
+    <string name="move_search">Listen söken</string>
+    <string name="move_recent">Tolest bruukt</string>
+    <string name="move_all">All Listen</string>
+    <string name="move_current">%1$s, jüst hier</string>
+    <string name="move_no_match">Keen List passt</string>
 </resources>
