@@ -139,6 +139,14 @@ sequenceDiagram
   B->>B: merge ops by HLC, update local DB
 ```
 
+**Home servers on Android 17.** Android 17 blocks connections to the local network
+for apps that target API 37, unless the user grants `ACCESS_LOCAL_NETWORK`. The app
+asks only if the server address is on the local network: a `.local` name, or a name
+or IP address in a private, link-local or shared range (`LocalAddresses`). It asks in
+the onboarding before the login, and at app start if the permission is missing. A
+short explanation (`LocalNetworkDialog`) comes before the system prompt. ADR-0012
+covers HTTPS and private CAs for these servers.
+
 ## 6. Household tasks
 
 Details: ADR-0011 (replaces ADR-0005).
