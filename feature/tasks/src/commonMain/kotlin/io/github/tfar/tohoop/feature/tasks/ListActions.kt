@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.tasks
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -20,6 +21,7 @@ import io.github.tfar.tohoop.core.ui.resources.ic_view_agenda
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.action_notifications
 import io.github.tfar.tohoop.feature.tasks.resources.action_sort
+import io.github.tfar.tohoop.feature.tasks.resources.hide_done
 import io.github.tfar.tohoop.feature.tasks.resources.remove_done
 import io.github.tfar.tohoop.feature.tasks.resources.sort_alphabetical
 import io.github.tfar.tohoop.feature.tasks.resources.sort_manual
@@ -101,6 +103,14 @@ private fun MoreMenu(
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.hide_done)) },
+                leadingIcon = { Checkbox(checked = state.hideDone, onCheckedChange = null) },
+                onClick = {
+                    open = false
+                    view.onHideDone(!state.hideDone)
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.action_notifications)) },
                 onClick = {

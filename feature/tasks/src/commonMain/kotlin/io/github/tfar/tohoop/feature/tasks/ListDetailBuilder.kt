@@ -16,6 +16,7 @@ import io.github.tfar.tohoop.core.model.TaskOrdering
 import io.github.tfar.tohoop.core.model.TaskSchedule
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
@@ -41,8 +42,17 @@ internal class ListDetailBuilder(
         val flat = flatOverride ?: list.showFlat
         val inScope = if (flat) subtreeOf(view, listId) else setOf(listId)
         val scopeTasks = view.tasks.values.filter { it.listId in inScope }
-        val visible = scopeTasks.filter { task -> local.tagFilter == null || local.tagFilter in task.tags }
-        val (done, open) = visible.partition { it.done && it.recurrence == null }
+        val filtered = scopeTasks.filter { task -> local.tagFilter == null || local.tagFilter in task.tags }
+        val (allDone, allOpen) = filtered.partition { it.done && it.recurrence == null }
+        // ADR-0021: with hideDone, done items leave the list, and a repeating task waits for its due date.
+        val done = if (list.hideDone) emptyList() else allDone
+        val open =
+            if (list.hideDone) {
+                allOpen.filterNot { isResting(it, completionsByTask[it.id].orEmpty(), schedule(it), today, timeZone) }
+            } else {
+                allOpen
+            }
+        val hidden = (allDone.size - done.size) + (allOpen.size - open.size)
         val mode = list.defaultSort.takeIf { it in OFFERED_SORT_MODES } ?: SortMode.MANUAL
         return ListDetailUiState(
             header = ListHeader(list.id, list.name, list.emoji, list.color, list.kind),
@@ -59,7 +69,9 @@ internal class ListDetailBuilder(
                     .mapNotNull { view.tags[it]?.toChip() }
                     .sortedBy { it.name.lowercase() },
             tagFilter = local.tagFilter,
-            doneCount = done.size,
+            doneCount = allDone.size,
+            hideDone = list.hideDone,
+            hiddenCount = hidden,
             newTaskTitle = local.newTaskTitle,
             editor = editor(),
             notifications = notificationDialog(view, list, local, me),
@@ -226,4 +238,16 @@ internal fun notificationDialog(
     if (!local.notificationsOpen) return null
     val settings = view.notificationSettings[me] ?: NotificationSettings()
     return NotificationDialog(list.notify, settings.listOverrides[list.id], settings.summaryTime)
+}
+
+/** A repeating task that was done and is not due yet. Hidden with hideDone (ADR-0021). */
+internal fun isResting(
+    task: Task,
+    completions: List<Completion>,
+    schedule: TaskSchedule,
+    today: LocalDate,
+    timeZone: TimeZone,
+): Boolean {
+    val due = schedule.due?.toLocalDateTime(timeZone)?.date
+    return task.recurrence != null && completions.isNotEmpty() && due != null && today.daysUntil(due) > 0
 }

@@ -104,6 +104,9 @@ public object Fields {
     public const val SORT_KEY: String = "sortKey"
     public const val DEFAULT_SORT: String = "defaultSort"
     public const val SHOW_FLAT: String = "showFlat"
+
+    /** List: hide done tasks (ADR-0021). Added in format 1.x; older apps ignore it. */
+    public const val HIDE_DONE: String = "hideDone"
     public const val KIND: String = "kind"
     public const val LIST_ID: String = "listId"
     public const val TITLE: String = "title"

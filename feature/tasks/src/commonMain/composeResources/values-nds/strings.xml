@@ -72,4 +72,7 @@
     <string name="notify_time">Mien Klocktiet för de Översicht</string>
     <string name="notify_blocked">Benarichtigungen för Tohoop sünd in de Systeeminstellungen ut.</string>
     <string name="action_close">Tomaken</string>
+    <string name="hide_done">Daane Opgaven utblennen</string>
+    <string name="hidden_done_one">%1$d daane Opgaav utblendt</string>
+    <string name="hidden_done_other">%1$d daane Opgaven utblendt</string>
 </resources>

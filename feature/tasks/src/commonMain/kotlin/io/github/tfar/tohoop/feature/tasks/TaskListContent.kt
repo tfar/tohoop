@@ -41,6 +41,8 @@ import io.github.tfar.tohoop.feature.tasks.resources.due_in_other
 import io.github.tfar.tohoop.feature.tasks.resources.due_today
 import io.github.tfar.tohoop.feature.tasks.resources.empty_list
 import io.github.tfar.tohoop.feature.tasks.resources.filter_all
+import io.github.tfar.tohoop.feature.tasks.resources.hidden_done_one
+import io.github.tfar.tohoop.feature.tasks.resources.hidden_done_other
 import io.github.tfar.tohoop.feature.tasks.resources.last_done_ago_one
 import io.github.tfar.tohoop.feature.tasks.resources.last_done_ago_other
 import io.github.tfar.tohoop.feature.tasks.resources.last_done_today
@@ -78,8 +80,18 @@ internal fun TaskListContent(
             }
             items(section.tasks, key = { "task-" + it.id.value }) { TaskItem(it, viewModel.tasks) }
         }
-        if (state.sections.isEmpty() && state.subLists.isEmpty()) {
+        if (state.sections.isEmpty() && state.subLists.isEmpty() && state.hiddenCount == 0) {
             item(key = "empty") { Text(stringResource(Res.string.empty_list), modifier = Modifier.padding(24.dp)) }
+        }
+        if (state.hideDone && state.hiddenCount > 0) {
+            item(key = "hidden") {
+                Text(
+                    countText(state.hiddenCount, Res.string.hidden_done_one, Res.string.hidden_done_other),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
         }
     }
 }
