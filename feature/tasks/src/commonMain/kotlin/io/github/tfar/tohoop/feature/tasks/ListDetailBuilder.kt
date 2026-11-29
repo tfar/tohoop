@@ -4,9 +4,7 @@ import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.NotificationSettings
-import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Recurrence
-import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.Tag
 import io.github.tfar.tohoop.core.model.TagKind
@@ -36,7 +34,7 @@ internal class ListDetailBuilder(
     private val list: TaskList? = view.lists[listId]
     private val tagNames = view.tags.mapValues { it.value.name }
     private val today = now.toLocalDateTime(timeZone).date
-    private val completionsByTask = view.completions.groupBy { it.taskId }
+    private val rows = TaskRowMapper(view, listId, now, timeZone, me)
     private val activity = TaskActivityMapper(view, timeZone, today)
 
     fun build(): ListDetailUiState {
@@ -50,7 +48,7 @@ internal class ListDetailBuilder(
         val done = if (list.hideDone) emptyList() else allDone
         val open =
             if (list.hideDone) {
-                allOpen.filterNot { isResting(it, completionsByTask[it.id].orEmpty(), schedule(it), today, timeZone) }
+                allOpen.filterNot { isResting(it, rows.completions(it.id), rows.schedule(it), today, timeZone) }
             } else {
                 allOpen
             }
@@ -68,7 +66,7 @@ internal class ListDetailBuilder(
                     .flatMap {
                         it.tags
                     }.distinct()
-                    .mapNotNull { view.tags[it]?.toChip() }
+                    .mapNotNull { view.tags[it]?.let(rows::chip) }
                     .sortedBy { it.name.lowercase() },
             tagFilter = local.tagFilter,
             doneCount = allDone.size,
@@ -97,13 +95,13 @@ internal class ListDetailBuilder(
         open: List<Task>,
         mode: SortMode,
     ): List<TaskSection> {
-        val schedules = open.filter { it.recurrence != null }.associate { it.id to schedule(it) }
+        val schedules = open.filter { it.recurrence != null }.associate { it.id to rows.schedule(it) }
         val sorted = TaskOrdering.sort(open, mode, schedules, tagNames)
         if (mode !=
             SortMode.TAG
         ) {
             return listOf(
-                TaskSection(SectionTitle.None, sorted.map { it.toRow() }),
+                TaskSection(SectionTitle.None, sorted.map(rows::row)),
             ).filter { it.tasks.isNotEmpty() }
         }
         // Group by the first tag name, the same key the sort uses. Untagged tasks go last.
@@ -113,7 +111,7 @@ internal class ListDetailBuilder(
             .map { (name, tasks) ->
                 val rows =
                     tasks.map { task ->
-                        task.toRow().let { row ->
+                        rows.row(task).let { row ->
                             row.copy(
                                 tags =
                                     row.tags.filterNot {
@@ -131,14 +129,14 @@ internal class ListDetailBuilder(
         done
             .sortedWith(compareBy({ it.title.lowercase() }, { it.id.value }))
             .takeIf { it.isNotEmpty() }
-            ?.let { TaskSection(SectionTitle.Done, it.map { task -> task.toRow() }) }
+            ?.let { TaskSection(SectionTitle.Done, it.map(rows::row)) }
 
     private fun editor(): TaskEditor? {
         val task = local.editing?.let { view.tasks[it] } ?: return null
         val tags =
             view.tags.values
                 .sortedWith(compareBy({ it.kind != TagKind.SHOP }, { it.name.lowercase() }))
-                .map { TagChoice(it.toChip(), it.id in task.tags) }
+                .map { TagChoice(rows.chip(it), it.id in task.tags) }
         val draft = local.editorDraft ?: TaskDraft(task.title, task.notes, task.quantity)
         val recurrence = local.recurrenceDraft ?: task.recurrence.toDraft()
         return TaskEditor(
@@ -148,71 +146,10 @@ internal class ListDetailBuilder(
             local.newTagName,
             local.newTagKind,
             recurrence,
-            history(task),
+            rows.history(task),
             activity.details(task.id),
             activity.changes(task.id),
         )
-    }
-
-    private fun schedule(task: Task): TaskSchedule =
-        Scheduler.schedule(task, completionsByTask[task.id].orEmpty(), now, timeZone)
-
-    private fun scheduleInfo(task: Task): ScheduleInfo? {
-        val due = schedule(task).due ?: return null
-        val last = completionsByTask[task.id]?.maxByOrNull { it.at }
-        return ScheduleInfo(
-            dueInDays = today.daysUntil(due.toLocalDateTime(timeZone).date),
-            lastDoneDaysAgo =
-                last?.let {
-                    it.at
-                        .toLocalDateTime(timeZone)
-                        .date
-                        .daysUntil(today)
-                },
-            lastDoneBy = last?.let { person(it.userId) },
-        )
-    }
-
-    /** The newest completions first. Only the newest can be undone, and only by its author. */
-    private fun history(task: Task): List<HistoryEntry> {
-        val newestFirst =
-            completionsByTask[task.id].orEmpty().sortedWith(
-                compareByDescending<Completion> {
-                    it.at
-                }.thenBy { it.id.value },
-            )
-        return newestFirst.take(HISTORY_SIZE).mapIndexed { index, completion ->
-            HistoryEntry(
-                id = completion.id,
-                by = person(completion.userId),
-                daysAgo =
-                    completion.at
-                        .toLocalDateTime(timeZone)
-                        .date
-                        .daysUntil(today),
-                canUndo = index == 0 && completion.userId == me,
-            )
-        }
-    }
-
-    private fun person(user: UserId): PersonLabel = PersonLabel.of(user, view.users[user])
-
-    private fun Task.toRow() =
-        TaskRow(
-            id = id,
-            title = title,
-            quantity = quantity,
-            done = done,
-            tags = tags.mapNotNull { view.tags[it]?.toChip() }.sortedBy { it.name.lowercase() },
-            listName = view.lists[listId]?.takeIf { listId != this@ListDetailBuilder.listId }?.name,
-            schedule = recurrence?.let { scheduleInfo(this) },
-            doneStamp = if (done && recurrence == null) activity.doneStamp(id) else null,
-        )
-
-    private fun Tag.toChip() = TagChip(id, name, kind)
-
-    private companion object {
-        const val HISTORY_SIZE = 10
     }
 }
 
