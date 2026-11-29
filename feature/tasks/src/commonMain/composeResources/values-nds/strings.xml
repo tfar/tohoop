@@ -93,4 +93,6 @@
     <string name="change_tag_removed">Stichwoort wegdaan</string>
     <string name="change_deleted">Wegdaan</string>
     <string name="change_other">Ännert</string>
+    <string name="swipe_done">Daan</string>
+    <string name="swipe_delete">Wegdoon</string>
 </resources>

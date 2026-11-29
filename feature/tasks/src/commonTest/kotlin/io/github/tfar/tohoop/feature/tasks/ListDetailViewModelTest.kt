@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.tasks
 
 import io.github.tfar.tohoop.core.data.ListDraft
+import io.github.tfar.tohoop.core.data.SyncOutcome
 import io.github.tfar.tohoop.core.data.TagDraft
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.data.ViewPreferences
@@ -315,6 +316,18 @@ class ListDetailViewModelTest {
             assertEquals(listOf("Bread rolls"), viewModel.state.value.allTitles())
             assertEquals("", viewModel.state.value.newTaskTitle)
             assertEquals(emptyList(), viewModel.state.value.suggestions)
+        }
+
+    @Test
+    fun pullToSyncRunsAManualSync() =
+        runTest(dispatcher) {
+            val list = commands.lists.create(ListDraft("Shop"))
+            val viewModel = viewModel(list)
+            viewModel.view.onPullToSync()
+            assertTrue(viewModel.syncing.value)
+            advanceUntilIdle()
+            assertTrue(session.coordinator.lastOutcome.value is SyncOutcome.Completed)
+            assertEquals(false, viewModel.syncing.value)
         }
 
     private fun ListDetailUiState.allTitles() = sections.flatMap { section -> section.tasks.map { it.title } }

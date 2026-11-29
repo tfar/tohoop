@@ -64,6 +64,35 @@ public class TaskCommands internal constructor(
             setFields(ref(id), mapOf(Fields.DONE to FieldValues.bool(done)))
         }
 
+    /**
+     * Moves [id] between [previous] and [next] in the manual order (null: start or end). If no
+     * key fits between them, the tasks of the list get new keys in the new order.
+     */
+    public suspend fun move(
+        id: TaskId,
+        previous: TaskId?,
+        next: TaskId?,
+    ): Unit =
+        coordinator.change {
+            val tasks = state.materialize().tasks
+            val list = tasks[id]?.listId ?: return@change
+            val key = SortKeys.between(previous?.let { tasks[it]?.sortKey }, next?.let { tasks[it]?.sortKey })
+            if (key != null) {
+                setFields(ref(id), mapOf(Fields.SORT_KEY to FieldValues.string(key)))
+            } else {
+                val others =
+                    tasks.values
+                        .filter { it.listId == list && it.id != id }
+                        .sortedWith(compareBy({ it.sortKey }, { it.id.value }))
+                        .map { it.id }
+                val at = previous?.let { others.indexOf(it) + 1 } ?: 0
+                val order = others.take(at) + id + others.drop(at)
+                order.zip(SortKeys.spread(order.size)).forEach { (task, sortKey) ->
+                    setFields(ref(task), mapOf(Fields.SORT_KEY to FieldValues.string(sortKey)))
+                }
+            }
+        }
+
     /** Hides the task at once; the delete is written when the undo time ends (ADR-0019). */
     public suspend fun delete(id: TaskId): Unit = coordinator.deleteLater { listOf(ref(id)) }
 
