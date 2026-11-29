@@ -100,6 +100,8 @@ public object Fields {
     public const val EMOJI: String = "emoji"
     public const val AVATAR_EMOJI: String = "avatarEmoji"
     public const val COLOR: String = "colorToken"
+
+    /** List: parent list. Task: parent task (ADR-0022, added in format 1.x). */
     public const val PARENT_ID: String = "parentId"
     public const val SORT_KEY: String = "sortKey"
     public const val DEFAULT_SORT: String = "defaultSort"

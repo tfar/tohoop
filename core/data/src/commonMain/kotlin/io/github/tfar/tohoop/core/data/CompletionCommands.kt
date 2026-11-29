@@ -2,11 +2,13 @@ package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.Recurrence
+import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.sync.EntityRef
 import io.github.tfar.tohoop.core.sync.EntityType
 import io.github.tfar.tohoop.core.sync.FieldValues
 import io.github.tfar.tohoop.core.sync.Fields
+import io.github.tfar.tohoop.core.sync.materialize
 import kotlin.time.Instant
 
 /**
@@ -31,13 +33,24 @@ public class CompletionCommands internal constructor(
             )
         }
 
-    /** Records that the current user did [id] at [at] (default: now) and returns the completion id. */
+    /**
+     * Records that the current user did [id] at [at] (default: now) and returns the completion id.
+     * The sub-tasks of a repeating task are a checklist: they reset to open (ADR-0022).
+     */
     public suspend fun complete(
         id: TaskId,
         at: Instant? = null,
     ): CompletionId {
         var completion: CompletionId? = null
-        coordinator.change(UndoKind.DONE) { completion = complete(id, at).completionId }
+        coordinator.change(UndoKind.DONE) {
+            completion = complete(id, at).completionId
+            val tasks = state.materialize().tasks
+            if (tasks[id]?.recurrence != null) {
+                SubTasks.childrenOf(id, tasks.values).filter { it.done }.forEach { child ->
+                    setFields(EntityRef(EntityType.TASK, child.id.value), mapOf(Fields.DONE to FieldValues.bool(false)))
+                }
+            }
+        }
         return checkNotNull(completion) { "The change block always records a completion" }
     }
 

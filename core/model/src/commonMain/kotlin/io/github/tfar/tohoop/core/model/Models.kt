@@ -47,7 +47,8 @@ public data class TaskList(
 
 /**
  * A task or a shopping item. [done] applies to tasks without [recurrence] only.
- * Repeating tasks derive their state from [Completion]s.
+ * Repeating tasks derive their state from [Completion]s. [parentId] is the parent task of
+ * a sub-task (ADR-0022), or null at top level.
  */
 public data class Task(
     val id: TaskId,
@@ -60,6 +61,7 @@ public data class Task(
     val done: Boolean,
     val tags: Set<TagId>,
     val createdAt: Instant,
+    val parentId: TaskId? = null,
 )
 
 public data class Tag(

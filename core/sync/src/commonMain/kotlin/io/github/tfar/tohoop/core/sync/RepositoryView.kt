@@ -11,6 +11,7 @@ import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.PastTitle
 import io.github.tfar.tohoop.core.model.SortMode
+import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.Tag
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
@@ -56,6 +57,7 @@ public data class RepositoryView(
  *   cycle is ignored (ADR-0002). Every device gets the same tree.
  * - A task whose list is missing or deleted is hidden.
  * - A task shows only tags that exist and are not deleted.
+ * - Sub-tasks follow the read-time rules of ADR-0022 ([SubTasks.resolve]).
  */
 public fun CrdtState.materialize(): RepositoryView {
     val devices =
@@ -71,6 +73,7 @@ public fun CrdtState.materialize(): RepositoryView {
             // Deleted or unknown tags stay in the set field but are not shown.
             .map { task -> task.copy(tags = task.tags.filterTo(mutableSetOf()) { it in tags }) }
             .associateBy { it.id }
+            .let(SubTasks::resolve)
     val completions =
         activeCompletions()
             .filter { it.task in tasks }
@@ -130,6 +133,7 @@ private fun EntityRecord.toTask(id: TaskId): Task? {
                 .map(::TagId)
                 .toSet(),
         createdAt = Instant.fromEpochMilliseconds(firstSeen.wallMillis),
+        parentId = string(Fields.PARENT_ID)?.takeIf { it.isNotEmpty() }?.let(::TaskId),
     )
 }
 
