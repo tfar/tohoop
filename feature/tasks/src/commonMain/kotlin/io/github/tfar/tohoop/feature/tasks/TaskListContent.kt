@@ -215,6 +215,7 @@ private fun TaskItem(
                 textDecoration = if (row.done) TextDecoration.LineThrough else null,
             )
             row.schedule?.let { ScheduleLines(it) }
+            row.doneStamp?.let { StampLine(it) }
             val details =
                 listOfNotNull(row.listName?.let { stringResource(Res.string.task_in_list, it) }) +
                     row.tags.map { it.name }

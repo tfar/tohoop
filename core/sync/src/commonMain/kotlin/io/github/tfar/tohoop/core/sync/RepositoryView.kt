@@ -14,8 +14,10 @@ import io.github.tfar.tohoop.core.model.Tag
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.Task
+import io.github.tfar.tohoop.core.model.TaskChange
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.TaskList
+import io.github.tfar.tohoop.core.model.TaskTimes
 import io.github.tfar.tohoop.core.model.User
 import io.github.tfar.tohoop.core.model.UserId
 import kotlin.time.Instant
@@ -36,6 +38,10 @@ public data class RepositoryView(
     val linkOffers: Map<UserId, LinkOffer>,
     /** Occurrence credits of completions that compaction folded (ADR-0003 rule 3). */
     val folded: List<FoldedCount>,
+    /** Created, changed and done times per task (ADR-0020). */
+    val taskTimes: Map<TaskId, TaskTimes> = emptyMap(),
+    /** Recent changes per task, newest first (ADR-0020). */
+    val taskHistory: Map<TaskId, List<TaskChange>> = emptyMap(),
 )
 
 /**
@@ -79,6 +85,8 @@ public fun CrdtState.materialize(): RepositoryView {
         members.notificationSettings,
         members.linkOffers,
         Folding.toModel(foldedCounts()),
+        taskTimes(tasks.keys),
+        taskHistory(tasks.keys),
     )
 }
 

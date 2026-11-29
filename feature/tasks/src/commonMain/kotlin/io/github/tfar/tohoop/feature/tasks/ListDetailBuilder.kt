@@ -36,6 +36,7 @@ internal class ListDetailBuilder(
     private val tagNames = view.tags.mapValues { it.value.name }
     private val today = now.toLocalDateTime(timeZone).date
     private val completionsByTask = view.completions.groupBy { it.taskId }
+    private val activity = TaskActivityMapper(view, timeZone, today)
 
     fun build(): ListDetailUiState {
         val list = list ?: return ListDetailUiState(missing = true)
@@ -138,7 +139,17 @@ internal class ListDetailBuilder(
                 .map { TagChoice(it.toChip(), it.id in task.tags) }
         val draft = local.editorDraft ?: TaskDraft(task.title, task.notes, task.quantity)
         val recurrence = local.recurrenceDraft ?: task.recurrence.toDraft()
-        return TaskEditor(task.id, draft, tags, local.newTagName, local.newTagKind, recurrence, history(task))
+        return TaskEditor(
+            task.id,
+            draft,
+            tags,
+            local.newTagName,
+            local.newTagKind,
+            recurrence,
+            history(task),
+            activity.details(task.id),
+            activity.changes(task.id),
+        )
     }
 
     private fun schedule(task: Task): TaskSchedule =
@@ -193,6 +204,7 @@ internal class ListDetailBuilder(
             tags = tags.mapNotNull { view.tags[it]?.toChip() }.sortedBy { it.name.lowercase() },
             listName = view.lists[listId]?.takeIf { listId != this@ListDetailBuilder.listId }?.name,
             schedule = recurrence?.let { scheduleInfo(this) },
+            doneStamp = if (done && recurrence == null) activity.doneStamp(id) else null,
         )
 
     private fun Tag.toChip() = TagChip(id, name, kind)

@@ -75,4 +75,22 @@
     <string name="hide_done">Daane Opgaven utblennen</string>
     <string name="hidden_done_one">%1$d daane Opgaav utblendt</string>
     <string name="hidden_done_other">%1$d daane Opgaven utblendt</string>
+    <string name="date_time">%1$s, %2$s</string>
+    <string name="detail_created">Anleggt</string>
+    <string name="detail_changed">Toletzt ännert</string>
+    <string name="detail_done">Daan</string>
+    <string name="changes_title">Ännern</string>
+    <string name="change_created">Anleggt</string>
+    <string name="change_title">Ümnöömt in „%1$s“</string>
+    <string name="change_notes">Notizen ännert</string>
+    <string name="change_quantity">Menge ännert</string>
+    <string name="change_done">As daan markeert</string>
+    <string name="change_reopened">As nich daan markeert</string>
+    <string name="change_repeat">Wedderhalen ännert</string>
+    <string name="change_moved">In en anner List verschaven</string>
+    <string name="change_order">Reeg ännert</string>
+    <string name="change_tag_added">Stichwoort tofögt</string>
+    <string name="change_tag_removed">Stichwoort wegdaan</string>
+    <string name="change_deleted">Wegdaan</string>
+    <string name="change_other">Ännert</string>
 </resources>
