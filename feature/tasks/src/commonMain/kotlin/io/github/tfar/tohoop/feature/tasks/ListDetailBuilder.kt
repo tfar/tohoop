@@ -6,15 +6,15 @@ import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
-import io.github.tfar.tohoop.core.model.Tag
+import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.Task
 import io.github.tfar.tohoop.core.model.TaskList
-import io.github.tfar.tohoop.core.model.TaskOrdering
 import io.github.tfar.tohoop.core.model.TaskSchedule
 import io.github.tfar.tohoop.core.model.TitleSuggestions
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
+import io.github.tfar.tohoop.core.ui.MoveTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -27,6 +27,7 @@ internal class ListDetailBuilder(
     private val listId: ListId,
     private val flatOverride: Boolean?,
     private val local: LocalState,
+    private val recentTargets: List<ListId>,
     private val now: Instant,
     private val timeZone: TimeZone,
     private val me: UserId,
@@ -43,21 +44,21 @@ internal class ListDetailBuilder(
         val inScope = if (flat) subtreeOf(view, listId) else setOf(listId)
         val scopeTasks = view.tasks.values.filter { it.listId in inScope }
         val filtered = scopeTasks.filter { task -> local.tagFilter == null || local.tagFilter in task.tags }
-        val (allDone, allOpen) = filtered.partition { it.done && it.recurrence == null }
-        // ADR-0021: with hideDone, done items leave the list, and a repeating task waits for its due date.
-        val done = if (list.hideDone) emptyList() else allDone
-        val open =
-            if (list.hideDone) {
-                allOpen.filterNot { isResting(it, rows.completions(it.id), rows.schedule(it), today, timeZone) }
-            } else {
-                allOpen
-            }
-        val hidden = (allDone.size - done.size) + (allOpen.size - open.size)
+        val allDone = filtered.filter { it.done && it.recurrence == null }
+        val allOpen = filtered - allDone.toSet()
         val mode = list.defaultSort.takeIf { it in OFFERED_SORT_MODES } ?: SortMode.MANUAL
+        val sections =
+            TaskSections(
+                rows,
+                tagNames,
+                local.collapsed,
+                resting = { isResting(it, rows.completions(it.id), rows.schedule(it), today, timeZone) },
+                schedule = rows::schedule,
+            ).build(scopeTasks, local.tagFilter, list.hideDone, mode)
         return ListDetailUiState(
             header = ListHeader(list.id, list.name, list.emoji, list.color, list.kind),
             subLists = if (flat) emptyList() else subLists(),
-            sections = openSections(open, mode) + listOfNotNull(doneSection(done)),
+            sections = sections.sections,
             flat = flat,
             sharedFlat = list.showFlat,
             sortMode = mode,
@@ -71,11 +72,12 @@ internal class ListDetailBuilder(
             tagFilter = local.tagFilter,
             doneCount = allDone.size,
             hideDone = list.hideDone,
-            hiddenCount = hidden,
+            hiddenCount = sections.hidden,
             newTaskTitle = local.newTaskTitle,
             suggestions = suggestions(view, list, local.newTaskTitle, allOpen),
             editor = editor(),
             notifications = notificationDialog(view, list, local, me),
+            move = move(),
         )
     }
 
@@ -90,46 +92,6 @@ internal class ListDetailBuilder(
             .sortedWith(compareBy({ it.sortKey }, { it.name.lowercase() }))
             .map { SubListRow(it.id, it.name, it.emoji, it.color, open[it.id] ?: 0) }
     }
-
-    private fun openSections(
-        open: List<Task>,
-        mode: SortMode,
-    ): List<TaskSection> {
-        val schedules = open.filter { it.recurrence != null }.associate { it.id to rows.schedule(it) }
-        val sorted = TaskOrdering.sort(open, mode, schedules, tagNames)
-        if (mode !=
-            SortMode.TAG
-        ) {
-            return listOf(
-                TaskSection(SectionTitle.None, sorted.map(rows::row)),
-            ).filter { it.tasks.isNotEmpty() }
-        }
-        // Group by the first tag name, the same key the sort uses. Untagged tasks go last.
-        return sorted
-            .groupBy { task -> task.tags.mapNotNull { tagNames[it] }.minWithOrNull(String.CASE_INSENSITIVE_ORDER) }
-            // The section header already names the tag, so rows leave it out.
-            .map { (name, tasks) ->
-                val rows =
-                    tasks.map { task ->
-                        rows.row(task).let { row ->
-                            row.copy(
-                                tags =
-                                    row.tags.filterNot {
-                                        it.name ==
-                                            name
-                                    },
-                            )
-                        }
-                    }
-                TaskSection(name?.let { SectionTitle.Tag(it) } ?: SectionTitle.NoTag, rows)
-            }
-    }
-
-    private fun doneSection(done: List<Task>): TaskSection? =
-        done
-            .sortedWith(compareBy({ it.title.lowercase() }, { it.id.value }))
-            .takeIf { it.isNotEmpty() }
-            ?.let { TaskSection(SectionTitle.Done, it.map(rows::row)) }
 
     private fun editor(): TaskEditor? {
         val task = local.editing?.let { view.tasks[it] } ?: return null
@@ -149,7 +111,38 @@ internal class ListDetailBuilder(
             rows.history(task),
             activity.details(task.id),
             activity.changes(task.id),
+            subTasks =
+                if (task.parentId != null) {
+                    null
+                } else {
+                    SubTasks.childrenOf(task.id, view.tasks.values).map { SubTaskLine(it.id, it.title, it.done) }
+                },
+            newSubTaskTitle = local.newSubTaskTitle,
+            parentTitle = task.parentId?.let { view.tasks[it]?.title },
         )
+    }
+
+    /** "Move to…" for a task: all lists in tree order; the task's list is the current place. */
+    private fun move(): TaskMove? {
+        val task = local.moving?.let { view.tasks[it] } ?: return null
+        val targets = mutableListOf<MoveTarget>()
+
+        fun visit(
+            parent: ListId?,
+            depth: Int,
+        ) {
+            view.lists.values
+                .filter { it.parentId == parent }
+                .sortedWith(compareBy({ it.sortKey }, { it.name.lowercase() }))
+                .forEach {
+                    // A sub-task may move to its own list: it becomes a top-level task there.
+                    val current = it.id == task.listId && task.parentId == null
+                    targets += MoveTarget(it.id, it.name, it.emoji, it.color, depth, current)
+                    visit(it.id, depth + 1)
+                }
+        }
+        visit(null, 0)
+        return TaskMove(task.id, task.title, targets, recentTargets)
     }
 }
 

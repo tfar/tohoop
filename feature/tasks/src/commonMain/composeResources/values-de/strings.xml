@@ -95,4 +95,20 @@
     <string name="change_other">Geändert</string>
     <string name="swipe_done">Erledigt</string>
     <string name="swipe_delete">Löschen</string>
+    <string name="action_move_up">Nach oben</string>
+    <string name="action_move_down">Nach unten</string>
+    <string name="action_nest">Zur Unteraufgabe von %1$s machen</string>
+    <string name="action_unnest">Aus %1$s herausnehmen</string>
+    <string name="action_move_to">Verschieben nach…</string>
+    <string name="move_task_title">%1$s verschieben nach</string>
+    <string name="sub_tasks_show">Unteraufgaben von %1$s anzeigen</string>
+    <string name="sub_tasks_hide">Unteraufgaben von %1$s ausblenden</string>
+    <string name="sub_task_progress">%1$d/%2$d</string>
+    <string name="sub_task_progress_label_one">%2$s von %1$d Unteraufgabe erledigt</string>
+    <string name="sub_task_progress_label_other">%2$s von %1$d Unteraufgaben erledigt</string>
+    <string name="sub_task_of">Unteraufgabe von %1$s</string>
+    <string name="editor_sub_tasks">Unteraufgaben</string>
+    <string name="new_sub_task">Neue Unteraufgabe</string>
+    <string name="action_add_sub_task">Unteraufgabe hinzufügen</string>
+    <string name="sub_task_no_repeat">Unteraufgaben wiederholen sich nicht. Sie werden zurückgesetzt, wenn die übergeordnete Aufgabe erledigt ist.</string>
 </resources>

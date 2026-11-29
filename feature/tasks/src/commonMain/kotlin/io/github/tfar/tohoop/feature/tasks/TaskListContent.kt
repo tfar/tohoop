@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.ListId
-import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ListBadge
@@ -43,6 +42,8 @@ import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_chevron_right
+import io.github.tfar.tohoop.core.ui.resources.ic_expand_less
+import io.github.tfar.tohoop.core.ui.resources.ic_expand_more
 import io.github.tfar.tohoop.core.ui.resources.ic_sell
 import io.github.tfar.tohoop.core.ui.resources.ic_shopping_cart
 import io.github.tfar.tohoop.feature.tasks.resources.Res
@@ -64,6 +65,12 @@ import io.github.tfar.tohoop.feature.tasks.resources.overdue_other
 import io.github.tfar.tohoop.feature.tasks.resources.section_done
 import io.github.tfar.tohoop.feature.tasks.resources.section_no_tag
 import io.github.tfar.tohoop.feature.tasks.resources.section_sub_lists
+import io.github.tfar.tohoop.feature.tasks.resources.sub_task_of
+import io.github.tfar.tohoop.feature.tasks.resources.sub_task_progress
+import io.github.tfar.tohoop.feature.tasks.resources.sub_task_progress_label_one
+import io.github.tfar.tohoop.feature.tasks.resources.sub_task_progress_label_other
+import io.github.tfar.tohoop.feature.tasks.resources.sub_tasks_hide
+import io.github.tfar.tohoop.feature.tasks.resources.sub_tasks_show
 import io.github.tfar.tohoop.feature.tasks.resources.task_in_list
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_done
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_open
@@ -88,35 +95,39 @@ internal fun TaskListContent(
                 item(key = "sub-lists-header") { SectionHeader(stringResource(Res.string.section_sub_lists)) }
                 items(state.subLists, key = { "sub-" + it.id.value }) { SubListItem(it, onOpenList) }
             }
-            taskSections(state, viewModel.tasks, listState, reorder)
+            taskSections(state, viewModel, listState, reorder)
             footer(state)
         }
     }
 }
 
-/** The task sections. Rows swipe (done, delete) and, in the manual order, drag (ADR-0019). */
+/**
+ * The task sections. Rows swipe (done, delete) and, in the manual order, drag among their
+ * siblings (ADR-0019, ADR-0022). Screen readers and keyboards get the same actions.
+ */
 private fun LazyListScope.taskSections(
     state: ListDetailUiState,
-    events: ListDetailViewModel.TaskEvents,
+    viewModel: ListDetailViewModel,
     listState: LazyListState,
     reorder: ReorderState,
 ) {
-    // Drag to reorder only where the manual order is shown as it is stored.
-    val canReorder = state.sortMode == SortMode.MANUAL && !state.flat && state.tagFilter == null
     state.sections.forEach { section ->
         if (section.title != SectionTitle.None) {
             item(key = "header-" + section.title) { section.title.text()?.let { SectionHeader(it) } }
         }
-        val order = section.tasks.map { it.id }
-        val movable = canReorder && section.title != SectionTitle.Done
+        val movable = state.canReorder && section.title != SectionTitle.Done
         items(section.tasks, key = { ReorderState.KEY + it.id.value }) { row ->
-            SwipeableTask(row, events) {
+            // Drag stays on one level: a task moves among its siblings only.
+            val order = section.tasks.filter { it.parentId == row.parentId }.map { it.id }
+            val actions = rowActions(row, section, state.canReorder, viewModel)
+            SwipeableTask(row, viewModel.tasks, actions.accessibilityActions()) {
                 TaskItem(
                     row,
-                    events,
+                    viewModel,
+                    actions,
                     Modifier.reorderable(row.id, movable, reorder) {
                         reorder.drop(listState, order)?.let { (previous, next) ->
-                            events.onMove(row.id, previous, next)
+                            viewModel.tasks.onMove(row.id, previous, next)
                         }
                     },
                 )
@@ -232,9 +243,11 @@ private fun SubListItem(
 @Composable
 private fun TaskItem(
     row: TaskRow,
-    events: ListDetailViewModel.TaskEvents,
+    viewModel: ListDetailViewModel,
+    actions: RowActions,
     modifier: Modifier = Modifier,
 ) {
+    val events = viewModel.tasks
     val toggleLabel = stringResource(if (row.done) Res.string.task_mark_open else Res.string.task_mark_done, row.title)
     Row(
         modifier =
@@ -242,8 +255,10 @@ private fun TaskItem(
                 .background(MaterialTheme.colorScheme.surface)
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                .rowShortcuts(actions)
                 .clickable(onClickLabel = row.title) { events.onOpen(row.id) }
-                .padding(end = 16.dp),
+                // A sub-task is indented under its parent (ADR-0022).
+                .padding(start = if (row.indented) SUB_TASK_INDENT else 0.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (row.schedule != null) {
@@ -265,8 +280,10 @@ private fun TaskItem(
             row.schedule?.let { ScheduleLines(it) }
             row.doneStamp?.let { StampLine(it) }
             val details =
-                listOfNotNull(row.listName?.let { stringResource(Res.string.task_in_list, it) }) +
-                    row.tags.map { it.name }
+                listOfNotNull(
+                    row.parentTitle?.let { stringResource(Res.string.sub_task_of, it) },
+                    row.listName?.let { stringResource(Res.string.task_in_list, it) },
+                ) + row.tags.map { it.name }
             if (details.isNotEmpty()) {
                 Text(
                     details.joinToString(" · "),
@@ -275,7 +292,35 @@ private fun TaskItem(
                 )
             }
         }
+        row.subTasks?.let { SubTaskToggle(row, it, viewModel.tree::onToggleSubTasks) }
     }
+}
+
+/** Progress of the sub-tasks, and the button that shows or hides them on this device. */
+@Composable
+private fun SubTaskToggle(
+    row: TaskRow,
+    progress: SubTaskProgress,
+    onToggle: (io.github.tfar.tohoop.core.model.TaskId) -> Unit,
+) {
+    val label =
+        countText(
+            progress.total,
+            Res.string.sub_task_progress_label_one,
+            Res.string.sub_task_progress_label_other,
+            progress.done.toString(),
+        )
+    Text(
+        stringResource(Res.string.sub_task_progress, progress.done, progress.total),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { contentDescription = label },
+    )
+    IconAction(
+        if (row.collapsed) UiRes.drawable.ic_expand_more else UiRes.drawable.ic_expand_less,
+        stringResource(if (row.collapsed) Res.string.sub_tasks_show else Res.string.sub_tasks_hide, row.title),
+        { onToggle(row.id) },
+    )
 }
 
 /** Due state and last completion. The text carries the meaning; color only supports it (AGENTS.md §8.2). */
@@ -317,3 +362,5 @@ private fun ScheduleLines(schedule: ScheduleInfo) {
         Text(last, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+private val SUB_TASK_INDENT = 40.dp

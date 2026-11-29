@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.MoveSheet
 import io.github.tfar.tohoop.core.ui.ScreenHeader
 import io.github.tfar.tohoop.core.ui.resources.ic_add
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
@@ -41,6 +42,7 @@ import io.github.tfar.tohoop.feature.tasks.resources.action_add
 import io.github.tfar.tohoop.feature.tasks.resources.add_item_hint
 import io.github.tfar.tohoop.feature.tasks.resources.add_task_hint
 import io.github.tfar.tohoop.feature.tasks.resources.list_missing
+import io.github.tfar.tohoop.feature.tasks.resources.move_task_title
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_back as uiBack
@@ -84,7 +86,16 @@ public fun ListDetailScreen(
     ) { padding ->
         TaskListContent(state, viewModel, onOpenList, Modifier.padding(padding).fillMaxSize())
     }
-    state.editor?.let { TaskEditorDialog(it, viewModel.editor) }
+    state.editor?.let { TaskEditorDialog(it, viewModel) }
+    state.move?.let { move ->
+        MoveSheet(
+            title = stringResource(Res.string.move_task_title, move.title),
+            targets = move.targets,
+            recent = move.recent,
+            onPick = viewModel.move::onPick,
+            onDismiss = viewModel.move::onDismiss,
+        )
+    }
     state.notifications?.let { NotificationDialogView(it, viewModel.notifications) }
 }
 

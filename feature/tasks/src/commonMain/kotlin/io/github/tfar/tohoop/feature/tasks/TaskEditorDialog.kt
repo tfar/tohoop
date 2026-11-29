@@ -38,15 +38,20 @@ import io.github.tfar.tohoop.core.ui.resources.action_save as uiSave
 @Composable
 internal fun TaskEditorDialog(
     editor: TaskEditor,
-    events: ListDetailViewModel.EditorEvents,
+    viewModel: ListDetailViewModel,
 ) {
+    val events = viewModel.editor
     AppAlertDialog(
         onDismissRequest = events::onDismiss,
         title = { Text(stringResource(Res.string.editor_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DraftFields(editor, events)
-                RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
+                MoveButton { viewModel.move.onOpen(editor.id) }
+                editor.parentTitle?.let { ParentNote(it) }
+                editor.subTasks?.let { SubTaskSection(editor, it, viewModel.tree) }
+                // Sub-tasks do not repeat; their parent resets them (ADR-0022).
+                if (editor.parentTitle == null) RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
                 HistorySection(editor.history, events::onUndo)
                 ActivitySection(editor.details, editor.changes)
                 TagChoices(editor, events)

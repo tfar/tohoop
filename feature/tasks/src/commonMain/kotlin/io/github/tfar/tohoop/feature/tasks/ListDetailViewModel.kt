@@ -2,6 +2,7 @@ package io.github.tfar.tohoop.feature.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tfar.tohoop.core.data.PlaceResult
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.TagDraft
@@ -49,14 +50,16 @@ public class ListDetailViewModel(
         combine(
             session.coordinator.view,
             preferences.flatOverrides,
+            preferences.recentMoveTargets,
             local,
             ticker,
-        ) { view, overrides, localState, now ->
+        ) { view, overrides, recent, localState, now ->
             ListDetailBuilder(
                 view,
                 listId,
                 overrides[listId],
                 localState,
+                recent,
                 now,
                 timeZone(),
                 session.account.userId,
@@ -78,6 +81,8 @@ public class ListDetailViewModel(
     public val editor: EditorEvents = EditorEvents()
     public val view: ViewEvents = ViewEvents()
     public val notifications: NotificationEvents = NotificationEvents()
+    public val tree: TreeEvents = TreeEvents()
+    public val move: MoveEvents = MoveEvents()
 
     private val commands get() = session.commands
 
@@ -135,7 +140,9 @@ public class ListDetailViewModel(
         }
 
         public fun onOpen(id: TaskId) {
-            local.update { it.copy(editing = id, editorDraft = null, recurrenceDraft = null, newTagName = "") }
+            local.update {
+                it.copy(editing = id, editorDraft = null, recurrenceDraft = null, newTagName = "", newSubTaskTitle = "")
+            }
         }
 
         /** Deletes done tasks in the lists shown: this list, and its sub-lists in the flat view. */
@@ -269,6 +276,93 @@ public class ListDetailViewModel(
         }
     }
 
+    /**
+     * Sub-tasks and the manual order (ADR-0022). The same actions serve drag, screen reader
+     * actions and keyboard shortcuts (AGENTS.md §7.4).
+     */
+    public inner class TreeEvents internal constructor() {
+        /** Shows or hides the sub-tasks of [id] on this device. */
+        public fun onToggleSubTasks(id: TaskId) {
+            local.update { it.copy(collapsed = if (id in it.collapsed) it.collapsed - id else it.collapsed + id) }
+        }
+
+        /** One place up among its siblings, in the manual order. */
+        public fun onMoveUp(row: TaskRow) {
+            val siblings = siblingsOf(row) ?: return
+            val index = siblings.indexOf(row.id)
+            if (index <= 0) return
+            viewModelScope.launch { commands.tasks.move(row.id, siblings.getOrNull(index - 2), siblings[index - 1]) }
+        }
+
+        /** One place down among its siblings, in the manual order. */
+        public fun onMoveDown(row: TaskRow) {
+            val siblings = siblingsOf(row) ?: return
+            val index = siblings.indexOf(row.id)
+            if (index < 0 || index >= siblings.lastIndex) return
+            viewModelScope.launch { commands.tasks.move(row.id, siblings[index + 1], siblings.getOrNull(index + 2)) }
+        }
+
+        /** Makes [row] a sub-task of the task above it. */
+        public fun onNest(row: TaskRow) {
+            val parent = row.nestTarget ?: return
+            viewModelScope.launch { commands.taskTree.nest(row.id, parent) }
+        }
+
+        /** Moves a sub-task out, directly after its parent. */
+        public fun onUnnest(row: TaskRow) {
+            if (row.parentId == null) return
+            viewModelScope.launch { commands.taskTree.unnest(row.id) }
+        }
+
+        public fun onNewSubTaskTitleChange(title: String) {
+            local.update { it.copy(newSubTaskTitle = title) }
+        }
+
+        /** Adds the typed sub-task to the task in the editor. */
+        public fun onAddSubTask() {
+            val parent = local.value.editing ?: return
+            val title = local.value.newSubTaskTitle.trim()
+            if (title.isEmpty()) return
+            local.update { it.copy(newSubTaskTitle = "") }
+            viewModelScope.launch { commands.taskTree.addSubTask(parent, TaskDraft(title)) }
+        }
+
+        /** Checks or unchecks a sub-task in the editor. */
+        public fun onToggleSubTaskDone(line: SubTaskLine) {
+            viewModelScope.launch { commands.tasks.setDone(line.id, !line.done) }
+        }
+
+        /** The ids of [row] and its siblings in display order, or null if reordering is off. */
+        private fun siblingsOf(row: TaskRow): List<TaskId>? {
+            val current = state.value
+            val section =
+                current.sections
+                    .firstOrNull { s -> s.tasks.any { it.id == row.id } }
+                    ?.takeIf { current.canReorder && it.title != SectionTitle.Done }
+            return section?.tasks?.filter { it.parentId == row.parentId }?.map { it.id }
+        }
+    }
+
+    /** "Move to…" another list (ADR-0022). */
+    public inner class MoveEvents internal constructor() {
+        public fun onOpen(id: TaskId) {
+            local.update { it.copy(moving = id, editing = null, editorDraft = null, recurrenceDraft = null) }
+        }
+
+        public fun onPick(list: ListId?) {
+            val id = local.value.moving ?: return
+            local.update { it.copy(moving = null) }
+            if (list == null) return
+            viewModelScope.launch {
+                if (commands.taskTree.moveToList(id, list) == PlaceResult.DONE) preferences.addRecentMoveTarget(list)
+            }
+        }
+
+        public fun onDismiss() {
+            local.update { it.copy(moving = null) }
+        }
+    }
+
     /** The daily summary settings of this list (ADR-0013). */
     public inner class NotificationEvents internal constructor() {
         public fun onOpen() {
@@ -306,6 +400,11 @@ internal data class LocalState(
     val newTagName: String = "",
     val newTagKind: TagKind = TagKind.SHOP,
     val notificationsOpen: Boolean = false,
+    /** Parents whose sub-tasks are hidden on this device (ADR-0022). */
+    val collapsed: Set<TaskId> = emptySet(),
+    /** The task in the "Move to…" sheet. */
+    val moving: TaskId? = null,
+    val newSubTaskTitle: String = "",
 )
 
 /** Emits [clock]'s time now and then once a minute. */

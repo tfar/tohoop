@@ -94,4 +94,20 @@
     <string name="change_other">Changed</string>
     <string name="swipe_done">Done</string>
     <string name="swipe_delete">Delete</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="action_nest">Make sub-task of %1$s</string>
+    <string name="action_unnest">Move out of %1$s</string>
+    <string name="action_move_to">Move to…</string>
+    <string name="move_task_title">Move %1$s to</string>
+    <string name="sub_tasks_show">Show sub-tasks of %1$s</string>
+    <string name="sub_tasks_hide">Hide sub-tasks of %1$s</string>
+    <string name="sub_task_progress">%1$d/%2$d</string>
+    <string name="sub_task_progress_label_one">%2$s of %1$d sub-task done</string>
+    <string name="sub_task_progress_label_other">%2$s of %1$d sub-tasks done</string>
+    <string name="sub_task_of">Sub-task of %1$s</string>
+    <string name="editor_sub_tasks">Sub-tasks</string>
+    <string name="new_sub_task">New sub-task</string>
+    <string name="action_add_sub_task">Add sub-task</string>
+    <string name="sub_task_no_repeat">Sub-tasks do not repeat. They reset when the parent task is done.</string>
 </resources>

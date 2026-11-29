@@ -10,6 +10,7 @@ import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.ui.MoveTarget
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 
@@ -39,6 +40,24 @@ public data class TaskRow(
     val schedule: ScheduleInfo? = null,
     /** When and by whom a done task was checked off (ADR-0020). */
     val doneStamp: StampUi? = null,
+    /** The parent task of a sub-task (ADR-0022). Null at top level. */
+    val parentId: TaskId? = null,
+    /** Set when the row shows outside its parent, for example with a tag filter: "Sub-task of …". */
+    val parentTitle: String? = null,
+    /** Done and all sub-tasks, for a task with sub-tasks. */
+    val subTasks: SubTaskProgress? = null,
+    /** The sub-tasks are hidden on this device. */
+    val collapsed: Boolean = false,
+    /** The task above, if this task can become its sub-task ("Make sub-task", ADR-0022). */
+    val nestTarget: TaskId? = null,
+) {
+    /** Shown indented under its parent. */
+    val indented: Boolean get() = parentId != null && parentTitle == null
+}
+
+public data class SubTaskProgress(
+    val done: Int,
+    val total: Int,
 )
 
 /**
@@ -127,6 +146,26 @@ public data class TaskEditor(
     val details: TaskDetails? = null,
     /** Change history, newest first (ADR-0020). */
     val changes: List<ChangeUi> = emptyList(),
+    /** Null for a sub-task: it cannot have its own (ADR-0022). */
+    val subTasks: List<SubTaskLine>? = emptyList(),
+    val newSubTaskTitle: String = "",
+    /** Title of the parent task of a sub-task. Sub-tasks cannot repeat. */
+    val parentTitle: String? = null,
+)
+
+/** A sub-task in the task editor. */
+public data class SubTaskLine(
+    val id: TaskId,
+    val title: String,
+    val done: Boolean,
+)
+
+/** The open "Move to…" sheet of a task (ADR-0022). */
+public data class TaskMove(
+    val task: TaskId,
+    val title: String,
+    val targets: List<MoveTarget>,
+    val recent: List<ListId>,
 )
 
 /** Sort modes the list menu offers. */
@@ -156,7 +195,11 @@ public data class ListDetailUiState(
     val suggestions: List<String> = emptyList(),
     val editor: TaskEditor? = null,
     val notifications: NotificationDialog? = null,
-)
+    val move: TaskMove? = null,
+) {
+    /** Drag and "Move up/down" work only where the manual order is shown as it is stored. */
+    val canReorder: Boolean get() = sortMode == SortMode.MANUAL && !flat && tagFilter == null
+}
 
 /** The open notification dialog of this list (ADR-0013). */
 public data class NotificationDialog(
