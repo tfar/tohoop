@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -68,12 +69,24 @@ class GesturesUiTest {
             onNodeWithText("Salz").performTouchInput { swipeRight() }
             waitForIdle()
             assertTrue(data.task("Salz").done)
+            // The row snapped back in its new section: its text is on screen again.
+            onNodeWithText("Salz").assertIsDisplayed()
 
             val brot = data.task("Brot").id
             onNodeWithText("Brot").performTouchInput { swipeLeft() }
             waitUntil(timeoutMillis = 5_000) { brot !in data.session.coordinator.view.value.tasks }
             runBlocking { data.session.coordinator.undo() }
+            waitForIdle()
+            // The row came back with its saved swipe state; that must not delete it again.
             assertTrue(brot in data.session.coordinator.view.value.tasks, "undo brings it back")
+            onNodeWithText("Brot").assertIsDisplayed()
+            assertEquals(
+                null,
+                data.session.coordinator.undoable.value?.takeIf {
+                    it.kind ==
+                        io.github.tfar.tohoop.core.data.UndoKind.DELETE
+                },
+            )
             assertTrue(data.task("Salz").done, "the done swipe happened once")
         }
 

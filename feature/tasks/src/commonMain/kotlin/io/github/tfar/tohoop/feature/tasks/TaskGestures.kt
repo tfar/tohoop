@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,6 +38,7 @@ import io.github.tfar.tohoop.core.ui.resources.ic_delete
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.swipe_delete
 import io.github.tfar.tohoop.feature.tasks.resources.swipe_done
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
@@ -51,11 +53,16 @@ internal fun SwipeableTask(
     events: ListDetailViewModel.TaskEvents,
     content: @Composable () -> Unit,
 ) {
-    val state = rememberSwipeToDismissBoxState()
+    // A new swipe state when the done state or schedule changes: the row may move to another
+    // section, and a reset that the move interrupts would leave the row swiped away.
+    val state = key(row.done, row.schedule) { rememberSwipeToDismissBoxState() }
     val current by rememberUpdatedState(row)
     // Act once per swipe, when the row settles on a side; then a done swipe snaps back.
     LaunchedEffect(state) {
-        snapshotFlow { state.currentValue }.collect { value ->
+        // A row that comes back (for example after undo of a delete) restores its saved swipe
+        // state. That is no new swipe: snap back without acting, or undo would delete it again.
+        if (state.currentValue != SwipeToDismissBoxValue.Settled) state.snapTo(SwipeToDismissBoxValue.Settled)
+        snapshotFlow { state.currentValue }.drop(1).collect { value ->
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> {
                     events.onToggleDone(current)
