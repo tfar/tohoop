@@ -25,3 +25,4 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0019](0019-undo-with-compensating-changes.md) | Undo with compensating changes | Accepted |
 | [0020](0020-task-change-history-in-snapshots.md) | Task change history in the state and in snapshots | Accepted |
 | [0021](0021-hide-done-tasks-and-additive-fields.md) | Hide done tasks, and additive fields in format 1.x | Accepted |
+| [0022](0022-sub-tasks.md) | Sub-tasks | Accepted |
