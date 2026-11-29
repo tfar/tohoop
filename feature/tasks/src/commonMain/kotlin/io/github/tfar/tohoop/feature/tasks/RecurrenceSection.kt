@@ -108,9 +108,9 @@ internal fun HistorySection(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (entry.daysAgo <= 0) {
-                    stringResource(Res.string.history_today_by, entry.by)
+                    stringResource(Res.string.history_today_by, entry.by.text)
                 } else {
-                    countText(entry.daysAgo, Res.string.history_ago_one, Res.string.history_ago_other, entry.by)
+                    countText(entry.daysAgo, Res.string.history_ago_one, Res.string.history_ago_other, entry.by.text)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),

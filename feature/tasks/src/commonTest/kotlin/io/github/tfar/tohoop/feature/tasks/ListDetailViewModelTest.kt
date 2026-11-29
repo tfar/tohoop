@@ -7,9 +7,11 @@ import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.inMemorySession
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagKind
+import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.Dispatchers
@@ -261,7 +263,15 @@ class ListDetailViewModelTest {
             assertEquals(SortMode.MOST_OVERDUE, state.sortMode)
             val rows = state.sections.single().tasks
             assertEquals(listOf("Wipe sink", "Clean tub", "Buy mat"), rows.map { it.title })
-            assertEquals(ScheduleInfo(dueInDays = -2, lastDoneDaysAgo = 3, lastDoneBy = "user-1"), rows[0].schedule)
+            assertEquals(
+                ScheduleInfo(
+                    dueInDays = -2,
+                    lastDoneDaysAgo = 3,
+                    lastDoneBy = PersonLabel(UserId("user-1"), null, null, null),
+                ),
+                rows[0].schedule,
+            )
+            assertEquals("user-1", rows[0].schedule?.lastDoneBy?.text)
             assertEquals(6, rows[1].schedule?.dueInDays)
             assertNull(rows.single { it.id == oneTime }.schedule)
         }

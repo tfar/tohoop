@@ -242,8 +242,8 @@ private fun ScheduleLines(schedule: ScheduleInfo) {
     val last =
         when {
             by == null || ago == null -> stringResource(Res.string.never_done)
-            ago <= 0 -> stringResource(Res.string.done_today_by, by)
-            else -> countText(ago, Res.string.done_ago_one, Res.string.done_ago_other, by)
+            ago <= 0 -> stringResource(Res.string.done_today_by, by.text)
+            else -> countText(ago, Res.string.done_ago_one, Res.string.done_ago_other, by.text)
         }
     Text(last, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
