@@ -281,6 +281,7 @@ class NextcloudIntegrationTest {
                     .toString()
             },
             DeviceSettings.InMemory(),
+            UploadScheduler.None,
         )
     }
 

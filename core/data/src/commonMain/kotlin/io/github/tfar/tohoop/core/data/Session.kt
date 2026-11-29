@@ -106,6 +106,7 @@ public class SessionManager internal constructor(
     private val replicaDispatcher: CoroutineDispatcher,
     private val ids: IdGenerator,
     private val settings: DeviceSettings,
+    private val uploads: UploadScheduler,
 ) : RepositoryConnector {
     private val mutex = Mutex()
     private val stateFlow = MutableStateFlow<SessionState>(SessionState.Loading)
@@ -229,6 +230,7 @@ public class SessionManager internal constructor(
             clock,
             Compactor(remote, compressor, clock),
             this.settings,
+            uploads,
         )
     }
 }

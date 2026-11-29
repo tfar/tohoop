@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.AvailableUpdate
 import io.github.tfar.tohoop.core.data.DeviceSettings
+import io.github.tfar.tohoop.core.data.SendDelay
+import io.github.tfar.tohoop.core.data.SyncFrequency
 import io.github.tfar.tohoop.core.data.UpdateCheck
 import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.data.UpdateDownload
@@ -49,6 +51,14 @@ public data class SettingsUiState(
     val checkForUpdates: Boolean = true,
     val cleanupOldFiles: Boolean = false,
     val update: UpdateStatus = UpdateStatus.Idle,
+    val sync: SyncSettingsUi = SyncSettingsUi(),
+)
+
+/** The sync settings of this device. */
+public data class SyncSettingsUi(
+    val frequency: SyncFrequency = SyncFrequency.NORMAL,
+    val onBatteryOnlyOnDemand: Boolean = true,
+    val sendDelay: SendDelay = SendDelay.SECONDS_30,
 )
 
 /** Settings of this device (ADR-0014, ADR-0016). */
@@ -59,13 +69,17 @@ public class SettingsViewModel(
 ) : ViewModel() {
     private val status = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
 
+    private val syncSettings =
+        combine(settings.syncFrequency, settings.onBatteryOnlyOnDemand, settings.sendDelay, ::SyncSettingsUi)
+
     public val state: StateFlow<SettingsUiState> =
         combine(
             settings.checkForUpdates,
             settings.cleanupOldFiles,
             status,
             updates.available,
-        ) { check, cleanup, current, available ->
+            syncSettings,
+        ) { check, cleanup, current, available, sync ->
             val shown =
                 if (current == UpdateStatus.Idle &&
                     available != null
@@ -74,7 +88,7 @@ public class SettingsViewModel(
                 } else {
                     current
                 }
-            SettingsUiState(updates.currentVersion.toString(), check, cleanup, shown)
+            SettingsUiState(updates.currentVersion.toString(), check, cleanup, shown, sync)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState(version = updates.currentVersion.toString()))
 
     public fun onCheckForUpdates(enabled: Boolean) {
@@ -83,6 +97,18 @@ public class SettingsViewModel(
 
     public fun onCleanupOldFiles(enabled: Boolean) {
         viewModelScope.launch { settings.setCleanupOldFiles(enabled) }
+    }
+
+    public fun onSyncFrequency(frequency: SyncFrequency) {
+        viewModelScope.launch { settings.setSyncFrequency(frequency) }
+    }
+
+    public fun onBatteryOnlyOnDemand(enabled: Boolean) {
+        viewModelScope.launch { settings.setOnBatteryOnlyOnDemand(enabled) }
+    }
+
+    public fun onSendDelay(delay: SendDelay) {
+        viewModelScope.launch { settings.setSendDelay(delay) }
     }
 
     public fun onCheckNow() {

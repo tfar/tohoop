@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Sync state shown in the top bar. */
-public enum class SyncStatus { NEVER, RUNNING, UP_TO_DATE, FAILED, POWER_SAVE }
+public enum class SyncStatus { NEVER, RUNNING, UP_TO_DATE, FAILED, POWER_SAVE, ON_BATTERY, MANUAL_ONLY }
 
 /** One visible row of the list tree. */
 public data class ListRow(
@@ -297,6 +297,8 @@ private fun syncStatus(
         running -> SyncStatus.RUNNING
         outcome == null -> SyncStatus.NEVER
         outcome == SyncOutcome.SkippedPowerSave -> SyncStatus.POWER_SAVE
+        outcome == SyncOutcome.SkippedOnBattery -> SyncStatus.ON_BATTERY
+        outcome == SyncOutcome.SkippedManualOnly -> SyncStatus.MANUAL_ONLY
         (outcome as SyncOutcome.Completed).result is SyncResult.Success -> SyncStatus.UP_TO_DATE
         else -> SyncStatus.FAILED
     }

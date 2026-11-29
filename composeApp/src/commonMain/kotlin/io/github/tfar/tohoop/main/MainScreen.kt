@@ -24,6 +24,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.ForegroundSync
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryController
@@ -172,8 +173,9 @@ private fun detailViewModel(
 /** Work while the app is visible: automatic sync, the daily summary and the update check. */
 @Composable
 private fun ForegroundWork(session: SessionState.Connected) {
-    // Skipped in battery saver mode (SyncPolicy).
-    LaunchedEffect(session.coordinator) { ForegroundSync(session.coordinator).runWhileVisible() }
+    // The rules for battery, battery saver and the sync settings are in SyncPolicy.
+    val settings = koinInject<DeviceSettings>()
+    LaunchedEffect(session.coordinator) { ForegroundSync(session.coordinator, settings).runWhileVisible() }
     SummaryLoop(session)
     LocalNetworkCheck(session)
     val updates = koinInject<UpdateChecker>()

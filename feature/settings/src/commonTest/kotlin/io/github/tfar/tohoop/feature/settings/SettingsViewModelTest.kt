@@ -4,7 +4,9 @@ import io.github.tfar.tohoop.core.data.AppVersion
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.DownloadFolder
 import io.github.tfar.tohoop.core.data.DownloadSink
+import io.github.tfar.tohoop.core.data.SendDelay
 import io.github.tfar.tohoop.core.data.Sha256
+import io.github.tfar.tohoop.core.data.SyncFrequency
 import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.data.UpdateCrypto
 import io.github.tfar.tohoop.core.data.UpdateTarget
@@ -135,6 +137,20 @@ class SettingsViewModelTest {
             advanceUntilIdle()
             assertEquals(false, viewModel.state.value.checkForUpdates)
             assertEquals(true, viewModel.state.value.cleanupOldFiles)
+        }
+
+    @Test
+    fun syncChoicesChangeTheDeviceSettings() =
+        runTest(dispatcher) {
+            val viewModel = SettingsViewModel(settings, checker) { installed += it }
+            advanceUntilIdle()
+            assertEquals(SyncSettingsUi(), viewModel.state.value.sync, "defaults: normal, on battery on demand, 30 s")
+            viewModel.onSyncFrequency(SyncFrequency.RARELY)
+            viewModel.onBatteryOnlyOnDemand(false)
+            viewModel.onSendDelay(SendDelay.MINUTES_5)
+            advanceUntilIdle()
+            assertEquals(SyncSettingsUi(SyncFrequency.RARELY, false, SendDelay.MINUTES_5), viewModel.state.value.sync)
+            assertEquals(SyncFrequency.RARELY, settings.syncFrequency.value)
         }
 
     @Test

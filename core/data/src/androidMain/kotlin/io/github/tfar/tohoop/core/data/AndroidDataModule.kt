@@ -1,7 +1,6 @@
 package io.github.tfar.tohoop.core.data
 
 import android.content.Context
-import android.os.PowerManager
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
@@ -69,10 +68,7 @@ public fun androidDataModule(context: Context): Module =
         single<UpdateCrypto> { JvmUpdateCrypto() }
         single<DownloadFolder> { SystemDownloadFolder(app.cacheDir.resolve("updates").absolutePath) }
         single<Compressor> { ZstdCompressor() }
-        single<PowerState> {
-            val powerManager = app.getSystemService(PowerManager::class.java)
-            PowerState { powerManager?.isPowerSaveMode == true }
-        }
+        single<PowerState> { AndroidPowerState(app) }
         single { PlatformInfo("Android") }
         single<Clock> { Clock.System }
         single<CoroutineDispatcher>(named(REPLICA_DISPATCHER)) { Dispatchers.IO.limitedParallelism(1) }

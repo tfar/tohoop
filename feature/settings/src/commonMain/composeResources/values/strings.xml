@@ -17,4 +17,21 @@
     <string name="section_sync">Sync</string>
     <string name="cleanup">Clean up old sync files</string>
     <string name="cleanup_detail">Deletes sync files of this device that a snapshot has contained for 30 days. Off until it is tested on more servers.</string>
+    <string name="sync_frequency">Sync automatically</string>
+    <string name="sync_often">Often</string>
+    <string name="sync_often_detail">Every minute while Tohoop is open, every 15 minutes in the background</string>
+    <string name="sync_normal">Normal</string>
+    <string name="sync_normal_detail">Every 5 minutes while Tohoop is open, every 30 minutes in the background</string>
+    <string name="sync_rarely">Rarely</string>
+    <string name="sync_rarely_detail">Every 15 minutes while Tohoop is open, every 4 hours in the background</string>
+    <string name="sync_manual">Only when I ask</string>
+    <string name="sync_manual_detail">When Tohoop opens, with Sync now and after your changes</string>
+    <string name="on_battery">On battery, sync only when I ask</string>
+    <string name="on_battery_detail">Tohoop still syncs when it opens, with Sync now and after your changes. Timed syncs run again on the charger.</string>
+    <string name="send_delay">Send changes after</string>
+    <string name="send_delay_detail">Tohoop waits this long after a change, so that more changes go together.</string>
+    <string name="send_delay_10s">10 seconds</string>
+    <string name="send_delay_30s">30 seconds</string>
+    <string name="send_delay_1min">1 minute</string>
+    <string name="send_delay_5min">5 minutes</string>
 </resources>

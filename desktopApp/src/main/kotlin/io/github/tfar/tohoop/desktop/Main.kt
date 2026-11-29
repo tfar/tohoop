@@ -6,15 +6,23 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import io.github.tfar.tohoop.App
+import io.github.tfar.tohoop.core.data.CoroutineUploadScheduler
+import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
+import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateInstaller
+import io.github.tfar.tohoop.core.data.UploadScheduler
 import io.github.tfar.tohoop.core.data.desktopDataModule
 import io.github.tfar.tohoop.core.ui.resources.ic_home
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
 import io.github.tfar.tohoop.sharedModules
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
@@ -37,6 +45,13 @@ fun main() {
                     single<SummaryScheduler> { SummaryScheduler { } }
                     single { desktopUpdateTarget() }
                     single<UpdateInstaller> { OpenInstallerUpdateInstaller { quit() } }
+                    // Local changes go up after the send delay while the app runs. Desktop has no job scheduler.
+                    single<UploadScheduler> {
+                        CoroutineUploadScheduler(CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
+                            val session = get<SessionManager>().state.value as? SessionState.Connected
+                            session?.coordinator?.sync(SyncTrigger.LOCAL_CHANGES)
+                        }
+                    }
                 },
         )
     }

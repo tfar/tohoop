@@ -27,8 +27,8 @@ class SummaryWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val session = sessions.open() as? SessionState.Connected ?: return Result.success()
-        // Skipped in battery saver mode; the summary then uses the last synced data.
-        session.coordinator.sync(SyncTrigger.AUTOMATIC)
+        // Runs on battery too, but not in battery saver mode: then the summary uses the last synced data.
+        session.coordinator.sync(SyncTrigger.DAILY_SUMMARY)
         val controller = SummaryController(session, notifier, clock)
         controller.refresh()
         scheduler.schedule(controller.nextTrigger())

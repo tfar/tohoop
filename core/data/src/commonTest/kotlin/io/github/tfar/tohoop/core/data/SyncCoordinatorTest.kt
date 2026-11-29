@@ -22,7 +22,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 class SyncCoordinatorTest {
     private val clock = FakeClock()
@@ -42,12 +44,12 @@ class SyncCoordinatorTest {
         change { setFields(EntityRef(EntityType.LIST, id), mapOf(Fields.NAME to FieldValues.string(id))) }
 
     @Test
-    fun automaticSyncIsSkippedInPowerSaveMode() =
+    fun timerSyncIsSkippedInPowerSaveMode() =
         runTest {
             val coordinator = coordinator(StandardTestDispatcher(testScheduler))
             coordinator.addList("l1")
             powerSave = true
-            assertEquals(SyncOutcome.SkippedPowerSave, coordinator.sync(SyncTrigger.AUTOMATIC))
+            assertEquals(SyncOutcome.SkippedPowerSave, coordinator.sync(SyncTrigger.TIMER))
             assertTrue(remote.paths().none { it.startsWith("ops/") }, "nothing uploaded")
             assertEquals(SyncOutcome.SkippedPowerSave, coordinator.lastOutcome.value)
         }
@@ -62,6 +64,25 @@ class SyncCoordinatorTest {
             assertIs<SyncOutcome.Completed>(outcome)
             assertIs<SyncResult.Success>(outcome.result)
             assertEquals(1, remote.paths().count { it.startsWith("ops/dev-a/") })
+        }
+
+    @Test
+    fun aLocalChangePlansAnUploadAfterTheSendDelay() =
+        runTest {
+            val settings = DeviceSettings.InMemory().apply { setSendDelay(SendDelay.MINUTE_1) }
+            val planned = mutableListOf<Duration>()
+            val coordinator =
+                SyncCoordinator(
+                    Replica(DeviceId("dev-a"), UserId("alice"), clock),
+                    SyncEngine(remote, Compressor.None),
+                    StandardTestDispatcher(testScheduler),
+                    PowerState { false },
+                    clock,
+                    settings = settings,
+                    uploads = { planned += it },
+                )
+            coordinator.addList("l1")
+            assertEquals(listOf(1.minutes), planned)
         }
 
     @Test
