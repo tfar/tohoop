@@ -41,6 +41,9 @@ internal class AndroidSummaryNotifier(
                 .setContentText(text.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text.text))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                // The launcher badge shows this number (ADR-0025). Android has no badge without a notification.
+                .setNumber(summary.tasks.size)
+                .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
                 // Refreshes with the same summary must not sound again.
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(true)
@@ -60,6 +63,7 @@ internal class AndroidSummaryNotifier(
                 .Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName(getString(Res.string.summary_channel_name))
                 .setDescription(getString(Res.string.summary_channel_description))
+                .setShowBadge(true)
                 .build()
         manager.createNotificationChannel(channel)
     }
