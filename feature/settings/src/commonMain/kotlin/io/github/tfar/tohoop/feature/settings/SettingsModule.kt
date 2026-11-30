@@ -8,4 +8,5 @@ import org.koin.dsl.module
 public fun settingsModule(): Module =
     module {
         viewModel { SettingsViewModel(get(), get(), get()) }
+        viewModel { AboutViewModel(get(), get(), get()) }
     }

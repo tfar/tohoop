@@ -25,4 +25,6 @@ public fun interface PowerState {
 public data class PlatformInfo(
     /** Shown in the device list, for example "Android" or "macOS". Not a personal name. */
     val name: String,
+    /** Version of the operating system, for the About screen. Empty if unknown. */
+    val osVersion: String = "",
 )

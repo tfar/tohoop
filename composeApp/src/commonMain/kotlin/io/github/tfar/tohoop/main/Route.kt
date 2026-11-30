@@ -18,6 +18,9 @@ internal sealed interface Route {
     data object Stats : Route
 
     data object Settings : Route
+
+    /** About Tohoop: version and licenses (ADR-0026). */
+    data object About : Route
 }
 
 // Save the back stack as strings, so it survives configuration changes and process death.
@@ -33,6 +36,7 @@ private fun Route.encode(): String =
         Route.People -> PEOPLE_KEY
         Route.Stats -> STATS_KEY
         Route.Settings -> SETTINGS_KEY
+        Route.About -> ABOUT_KEY
         is Route.ListDetail -> LIST_PREFIX + id.value
     }
 
@@ -41,6 +45,7 @@ private fun decodeRoute(saved: String): Route =
         saved == PEOPLE_KEY -> Route.People
         saved == STATS_KEY -> Route.Stats
         saved == SETTINGS_KEY -> Route.Settings
+        saved == ABOUT_KEY -> Route.About
         saved.startsWith(LIST_PREFIX) -> Route.ListDetail(ListId(saved.removePrefix(LIST_PREFIX)))
         else -> Route.Lists
     }
@@ -48,4 +53,5 @@ private fun decodeRoute(saved: String): Route =
 private const val PEOPLE_KEY = "people"
 private const val STATS_KEY = "stats"
 private const val SETTINGS_KEY = "settings"
+private const val ABOUT_KEY = "about"
 private const val LIST_PREFIX = "list:"

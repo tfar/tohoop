@@ -10,6 +10,7 @@ import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.androidDataModule
+import io.github.tfar.tohoop.core.model.LicenseCatalog
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.sharedModules
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +60,8 @@ private val androidAppModule =
         // Short background work from broadcast receivers. Lives as long as the process.
         single(named(APP_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
         single { androidUpdateTarget(get()) }
+        // The libraries of this build, generated from the POMs (ADR-0026).
+        single { LicenseCatalog { GENERATED_LICENSES } }
         single<UpdateInstaller> { PackageInstallerUpdateInstaller(get(), Dispatchers.IO) }
         single<FolderUploadScheduler> { WorkManagerUploadScheduler(get(), Dispatchers.IO) }
         workerOf(::SyncWorker)

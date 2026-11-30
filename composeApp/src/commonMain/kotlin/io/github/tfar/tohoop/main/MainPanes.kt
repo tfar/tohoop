@@ -37,6 +37,7 @@ import io.github.tfar.tohoop.core.ui.Motion
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.people.PeopleScreen
+import io.github.tfar.tohoop.feature.settings.AboutScreen
 import io.github.tfar.tohoop.feature.settings.SettingsScreen
 import io.github.tfar.tohoop.feature.stats.StatsScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
@@ -101,7 +102,11 @@ private fun TwoPanes(
                     }
 
                     Route.Settings -> {
-                        SettingsScreen(koinViewModel(), onBack = null)
+                        SettingsScreen(koinViewModel(), onBack = null, onOpenAbout = { backStack.add(Route.About) })
+                    }
+
+                    Route.About -> {
+                        AboutScreen(koinViewModel(), onBack = back)
                     }
 
                     is Route.ListDetail -> {
@@ -136,7 +141,11 @@ private fun OnePane(
             }
 
             Route.Settings -> {
-                SettingsScreen(koinViewModel(), onBack = back)
+                SettingsScreen(koinViewModel(), onBack = back, onOpenAbout = { backStack.add(Route.About) })
+            }
+
+            Route.About -> {
+                AboutScreen(koinViewModel(), onBack = back)
             }
 
             Route.Lists -> {
