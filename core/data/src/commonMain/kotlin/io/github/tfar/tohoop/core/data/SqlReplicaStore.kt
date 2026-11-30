@@ -45,9 +45,12 @@ internal class SqlReplicaStore(
     override fun onUploaded(
         sequence: Long,
         count: Int,
+        uploaded: List<Op>,
     ) {
         db.transaction {
-            queries.markOldestUploaded(count.toLong())
+            // Store what the segment holds: the merged operations (ADR-0028).
+            queries.deleteOldestPending(count.toLong())
+            uploaded.forEach { queries.insertOp(it.hlc.encode(), OpCodec.encodeLine(it), pending = 0) }
             queries.putMeta(KEY_NEXT_SEQUENCE, (sequence + 1).toString())
         }
     }
