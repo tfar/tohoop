@@ -1,7 +1,16 @@
 package io.github.tfar.tohoop.desktop
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -10,13 +19,18 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.window.ApplicationScope
+import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.TrayState
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import io.github.tfar.tohoop.App
+import io.github.tfar.tohoop.AppRequest
+import io.github.tfar.tohoop.AppRequests
 import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
+import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.FolderUploadScheduler
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
@@ -26,26 +40,31 @@ import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.desktopDataModule
 import io.github.tfar.tohoop.core.model.LicenseCatalog
-import io.github.tfar.tohoop.core.ui.resources.ic_home
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
+import io.github.tfar.tohoop.resources.tray_still_running_text
+import io.github.tfar.tohoop.resources.tray_still_running_title
+import io.github.tfar.tohoop.resources.tray_tooltip
 import io.github.tfar.tohoop.sharedModules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.skia.Image
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import java.awt.Desktop
+import java.awt.desktop.AppReopenedListener
 import java.net.URI
-import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
 fun main() {
     val tray = TrayState()
+    val badge = DesktopBadge()
     // The installer quits the app. Compose sets the real exit once the application starts.
     var quit: () -> Unit = {}
     startKoin {
@@ -53,7 +72,7 @@ fun main() {
             sharedModules() + desktopDataModule() +
                 module {
                     single<UrlOpener> { BrowserUrlOpener }
-                    single<SummaryNotifier> { TraySummaryNotifier(tray) }
+                    single<SummaryNotifier> { TraySummaryNotifier(tray, badge) }
                     // The app refreshes the summary every minute while it runs (ADR-0013, option E1).
                     single<SummaryScheduler> { SummaryScheduler { } }
                     single { desktopUpdateTarget() }
@@ -77,18 +96,121 @@ fun main() {
     }
     application {
         quit = ::exitApplication
-        val title = stringResource(Res.string.app_name)
-        if (isTraySupported) Tray(icon = painterResource(UiRes.drawable.ic_home), state = tray, tooltip = title)
-        val scope = rememberCoroutineScope()
-        val sessions = remember { GlobalContext.get().get<SessionManager>() }
-        // Ctrl+Z (Cmd+Z on macOS) undoes the newest change (ADR-0019). Text fields handle it first.
-        Window(onCloseRequest = ::exitApplication, title = title, onKeyEvent = { event ->
-            val undo = isUndo(event)
-            if (undo) scope.launch { (sessions.state.value as? SessionState.Connected)?.coordinator?.undo() }
-            undo
-        }) {
-            App()
+        DesktopApp(tray, badge)
+    }
+}
+
+/**
+ * The window, the menu bar and the tray (ADR-0025). Closing the window hides it while
+ * "Keep running in the tray" is on: sync, summary and badge go on until Quit.
+ */
+@Composable
+private fun ApplicationScope.DesktopApp(
+    tray: TrayState,
+    badge: DesktopBadge,
+) {
+    val koin = remember { GlobalContext.get() }
+    val sessions = remember { koin.get<SessionManager>() }
+    val settings = remember { koin.get<DeviceSettings>() }
+    val scope = rememberCoroutineScope()
+    var visible by remember { mutableStateOf(true) }
+    val keepInTray by settings.keepRunningInTray.collectAsState(initial = true)
+    val due by badge.count.collectAsState()
+    val actions =
+        remember {
+            MenuActions(
+                requests = koin.get<AppRequests>(),
+                syncNow = {
+                    scope.launch {
+                        sessions.allSessions().forEach {
+                            it.coordinator.sync(
+                                SyncTrigger.MANUAL,
+                            )
+                        }
+                    }
+                },
+                undo = { scope.launch { (sessions.state.value as? SessionState.Connected)?.coordinator?.undo() } },
+                show = { visible = true },
+                quit = ::exitApplication,
+            )
         }
+    val inTray = isTraySupported && keepInTray
+    if (isTraySupported) {
+        Tray(
+            icon = remember { resourceIcon("icons/tray.png") },
+            state = tray,
+            tooltip = stringResource(Res.string.tray_tooltip, dueText(due)),
+            onAction = actions.show,
+            menu = { TrayMenu(due, actions) },
+        )
+    }
+    LaunchedEffect(actions) { MacAppEvents.install(actions) }
+    Window(
+        onCloseRequest = {
+            if (inTray) {
+                visible = false
+                scope.launch { explainTrayOnce(tray, settings) }
+            } else {
+                exitApplication()
+            }
+        },
+        visible = visible,
+        title = stringResource(Res.string.app_name),
+        icon = remember { resourceIcon("icons/window.png") },
+        // Ctrl+Z (Cmd+Z on macOS) undoes the newest change (ADR-0019). Text fields handle it first.
+        onKeyEvent = { event -> isUndo(event).also { if (it) actions.undo() } },
+    ) {
+        LaunchedEffect(window) {
+            badge.window = window
+            badge.apply()
+        }
+        AppMenuBar(actions)
+        App()
+    }
+}
+
+/** The first time the window closes into the tray, a message says that Tohoop still runs. */
+private suspend fun explainTrayOnce(
+    tray: TrayState,
+    settings: DeviceSettings,
+) {
+    if (settings.trayNoticeShown.first()) return
+    tray.sendNotification(
+        Notification(getString(Res.string.tray_still_running_title), getString(Res.string.tray_still_running_text)),
+    )
+    settings.setTrayNoticeShown()
+}
+
+/** An icon from the app's resources (written by scripts/desktop-icons.py). */
+private fun resourceIcon(path: String): Painter {
+    val bytes =
+        checkNotNull(Thread.currentThread().contextClassLoader.getResourceAsStream(path)) { "Missing resource $path" }
+            .use { it.readBytes() }
+    return BitmapPainter(Image.makeFromEncoded(bytes).toComposeImageBitmap())
+}
+
+/** macOS app menu and dock: About, Settings and a click on the dock icon open the window (ADR-0025). */
+private object MacAppEvents {
+    fun install(actions: MenuActions) {
+        if (!Desktop.isDesktopSupported()) return
+        val desktop = Desktop.getDesktop()
+        if (desktop.isSupported(Desktop.Action.APP_ABOUT)) {
+            desktop.setAboutHandler { open(actions, AppRequest.ABOUT) }
+        }
+        if (desktop.isSupported(Desktop.Action.APP_PREFERENCES)) {
+            desktop.setPreferencesHandler { open(actions, AppRequest.SETTINGS) }
+        }
+        if (desktop.isSupported(Desktop.Action.APP_EVENT_REOPENED)) {
+            desktop.addAppEventListener(AppReopenedListener { actions.show() })
+        }
+    }
+
+    private fun open(
+        actions: MenuActions,
+        request: AppRequest,
+    ) {
+        actions.show()
+        actions.requests.send(request)
     }
 }
 

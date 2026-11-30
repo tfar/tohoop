@@ -48,4 +48,6 @@
     <string name="about_open_license">Lizenztext vun %1$s opmaken</string>
     <string name="about_entry">Över Tohoop</string>
     <string name="about_entry_detail">Version un Open-Source-Lizenzen</string>
+    <string name="keep_in_tray">In'n Infobereich wiederlopen</string>
+    <string name="keep_in_tray_detail">Wenn du dat Finster dichtmaakst, synchroniseert Tohoop wieder un wiest fällige Opgaven. Maak dat över dat Symbol in'n Infobereich ut.</string>
 </resources>

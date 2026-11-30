@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import io.github.tfar.tohoop.AppRequest
+import io.github.tfar.tohoop.AppRequests
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.ForegroundSync
 import io.github.tfar.tohoop.core.data.SessionManager
@@ -18,6 +21,7 @@ import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.model.ListId
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import org.koin.compose.koinInject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -32,7 +36,30 @@ internal fun MainScreen(session: SessionState.Connected) {
     val backStack = rememberSaveable(saver = backStackSaver) { mutableStateListOf<Route>(Route.Lists) }
     val open: (ListId) -> Unit = { id -> backStack.add(Route.ListDetail(id)) }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    HandleRequests(backStack)
     UndoHost(session.coordinator) { Panes(session, backStack, open, back) }
+}
+
+/** Opens the screen of each [AppRequest], for example from the desktop menu bar (ADR-0025). */
+@Composable
+private fun HandleRequests(backStack: SnapshotStateList<Route>) {
+    val requests = koinInject<AppRequests>()
+    LaunchedEffect(requests) {
+        requests.requests.filterNotNull().collect { pending ->
+            val route =
+                when (pending.request) {
+                    AppRequest.LISTS, AppRequest.NEW_LIST -> null
+                    AppRequest.PEOPLE -> Route.People
+                    AppRequest.STATISTICS -> Route.Stats
+                    AppRequest.SETTINGS -> Route.Settings
+                    AppRequest.ABOUT -> Route.About
+                }
+            backStack.retainAll { it == Route.Lists }
+            route?.let(backStack::add)
+            // The lists pane opens the dialog of NEW_LIST and marks it done itself.
+            if (pending.request != AppRequest.NEW_LIST) requests.done(pending)
+        }
+    }
 }
 
 /** Work while the app is visible: automatic sync, the daily summary and the update check. */

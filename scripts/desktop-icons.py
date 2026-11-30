@@ -4,6 +4,8 @@
 Writes desktopApp/icons/tohoop.png, .icns and .ico. Needs Pillow. Run from the repository root:
     python3 scripts/desktop-icons.py
 """
+import os
+
 from PIL import Image, ImageDraw
 
 SIZE = 1024
@@ -39,6 +41,11 @@ def main() -> None:
     icon.save("desktopApp/icons/tohoop.png")
     icon.save("desktopApp/icons/tohoop.icns")
     icon.save("desktopApp/icons/tohoop.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    # Runtime icons (ADR-0025): the window icon and the tray icon. The OS scales the tray icon down.
+    resources = "desktopApp/src/main/resources/icons"
+    os.makedirs(resources, exist_ok=True)
+    icon.resize((256, 256), Image.LANCZOS).save(f"{resources}/window.png")
+    icon.resize((64, 64), Image.LANCZOS).save(f"{resources}/tray.png")
 
 
 if __name__ == "__main__":

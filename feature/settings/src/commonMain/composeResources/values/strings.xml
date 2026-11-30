@@ -47,4 +47,6 @@
     <string name="about_open_license">Open the license text of %1$s</string>
     <string name="about_entry">About Tohoop</string>
     <string name="about_entry_detail">Version and open-source licenses</string>
+    <string name="keep_in_tray">Keep running in the tray</string>
+    <string name="keep_in_tray_detail">When you close the window, Tohoop keeps syncing and shows due tasks. Quit it from the tray icon.</string>
 </resources>

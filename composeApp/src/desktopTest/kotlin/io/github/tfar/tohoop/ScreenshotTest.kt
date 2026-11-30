@@ -6,6 +6,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import io.github.tfar.tohoop.core.data.DeviceSettings
+import io.github.tfar.tohoop.core.data.PlatformInfo
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.people.PeopleScreen
@@ -74,7 +75,11 @@ class ScreenshotTest {
                         { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },
                     "settings" to {
                         SettingsScreen(
-                            SettingsViewModel(DeviceSettings.InMemory(), offlineUpdateChecker(data.clock)) { },
+                            SettingsViewModel(
+                                DeviceSettings.InMemory(),
+                                offlineUpdateChecker(data.clock),
+                                PlatformInfo("macOS"),
+                            ) { },
                             onBack = {},
                         )
                     },

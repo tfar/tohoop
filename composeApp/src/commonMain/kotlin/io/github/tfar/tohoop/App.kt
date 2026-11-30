@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
+import org.koin.dsl.module
 import kotlin.uuid.Uuid
 
 /** Koin modules shared by all platforms. Entry points add their platform modules. */
@@ -55,6 +56,7 @@ public fun sharedModules(): List<Module> =
         peopleModule(),
         statsModule(),
         settingsModule(),
+        module { single { AppRequests() } },
     )
 
 /** Root composable of the app. Both app entry modules show it. Koin must be started. */

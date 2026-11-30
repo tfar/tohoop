@@ -41,6 +41,8 @@ import io.github.tfar.tohoop.feature.settings.resources.check_updates
 import io.github.tfar.tohoop.feature.settings.resources.check_updates_detail
 import io.github.tfar.tohoop.feature.settings.resources.cleanup
 import io.github.tfar.tohoop.feature.settings.resources.cleanup_detail
+import io.github.tfar.tohoop.feature.settings.resources.keep_in_tray
+import io.github.tfar.tohoop.feature.settings.resources.keep_in_tray_detail
 import io.github.tfar.tohoop.feature.settings.resources.reduce_motion
 import io.github.tfar.tohoop.feature.settings.resources.reduce_motion_detail
 import io.github.tfar.tohoop.feature.settings.resources.section_display
@@ -120,6 +122,9 @@ public fun SettingsScreen(
                 state.reduceMotion,
                 viewModel::onReduceMotion,
             )
+            state.keepRunningInTray?.let { keep ->
+                SwitchRow(Res.string.keep_in_tray, Res.string.keep_in_tray_detail, keep, viewModel::onKeepRunningInTray)
+            }
             onOpenAbout?.let { AboutEntry(it) }
         }
     }
