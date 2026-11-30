@@ -1,5 +1,13 @@
 package io.github.tfar.tohoop.main
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -24,6 +32,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.ui.LocalMotion
+import io.github.tfar.tohoop.core.ui.Motion
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.people.PeopleScreen
@@ -151,6 +161,7 @@ private fun Pane(
     onBack: () -> Unit,
     content: @Composable (Route) -> Unit,
 ) {
+    val motion = LocalMotion.current
     NavDisplay(
         backStack = backStack,
         onBack = onBack,
@@ -160,9 +171,30 @@ private fun Pane(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
+        // Material shared axis X: forward slides in from the end, back from the start (ADR-0023).
+        transitionSpec = { sharedAxis(motion, forward = true) },
+        popTransitionSpec = { sharedAxis(motion, forward = false) },
+        predictivePopTransitionSpec = { sharedAxis(motion, forward = false) },
         entryProvider = { route -> NavEntry(route) { content(it) } },
     )
 }
+
+/** A short horizontal slide with a fade. No motion with reduced motion. */
+private fun sharedAxis(
+    motion: Motion,
+    forward: Boolean,
+): ContentTransform {
+    if (motion.reduced) return EnterTransition.None togetherWith ExitTransition.None
+    val sign = if (forward) 1 else -1
+    val enter =
+        slideInHorizontally(motion.slowSpatial()) { sign * it / AXIS_FRACTION } + fadeIn(motion.defaultEffects())
+    val exit =
+        slideOutHorizontally(motion.slowSpatial()) { -sign * it / AXIS_FRACTION } + fadeOut(motion.defaultEffects())
+    return enter togetherWith exit
+}
+
+/** The slide covers a tenth of the width, as in Material's shared axis pattern. */
+private const val AXIS_FRACTION = 10
 
 /** The lists of the shown folder. The title is the folder name and opens the folder menu (ADR-0017). */
 @Composable

@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.core.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,12 +85,19 @@ public fun ScreenHeader(
                     titleMenu()
                 }
                 if (subtitle != null) {
-                    Text(
+                    // A new status cross-fades instead of jumping (ADR-0023).
+                    Crossfade(
                         subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                        animationSpec = LocalMotion.current.defaultEffects(),
+                        label = "subtitle",
+                    ) { text ->
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
             }
             actions()

@@ -13,6 +13,8 @@ internal class TaskSections(
     private val rows: TaskRowMapper,
     private val tagNames: Map<TagId, String>,
     private val collapsed: Set<TaskId>,
+    /** Just checked: they stay in place for a moment, so the check is seen (ADR-0023). */
+    private val lingering: Set<TaskId>,
     /** A repeating task that waits for its due date (ADR-0021). */
     private val resting: (Task) -> Boolean,
     private val schedule: (Task) -> TaskSchedule,
@@ -44,7 +46,7 @@ internal class TaskSections(
                 .groupBy { requireNotNull(it.parentId) }
                 .mapValues { (parent, _) -> SubTasks.childrenOf(parent, scope) }
         val tops = scope.filter { it.parentId !in byId }
-        val (doneTops, openTops) = tops.partition { it.isDoneOnce() }
+        val (doneTops, openTops) = tops.partition { it.isDoneOnce() && it.id !in lingering }
         // A done parent stays visible while it has open sub-tasks (ADR-0022).
         val shownDone =
             if (hideDone) {
@@ -54,7 +56,7 @@ internal class TaskSections(
             } else {
                 doneTops
             }
-        val shownOpen = if (hideDone) openTops.filterNot(resting) else openTops
+        val shownOpen = if (hideDone) openTops.filterNot { resting(it) && it.id !in lingering } else openTops
         val expand = Expander(children, hideDone, scope)
         val sections =
             (openSections(shownOpen, mode) + listOfNotNull(doneSection(shownDone)))
@@ -72,9 +74,9 @@ internal class TaskSections(
     ): Result {
         val byId = scope.associateBy { it.id }
         val matching = scope.filter { filter in it.tags }
-        val (done, open) = matching.partition { it.isDoneOnce() }
+        val (done, open) = matching.partition { it.isDoneOnce() && it.id !in lingering }
         val shownDone = if (hideDone) emptyList() else done
-        val shownOpen = if (hideDone) open.filterNot(resting) else open
+        val shownOpen = if (hideDone) open.filterNot { resting(it) && it.id !in lingering } else open
 
         fun TaskRow.withParent() = copy(parentTitle = parentId?.let(byId::get)?.title)
         val sections =
@@ -135,7 +137,7 @@ internal class TaskSections(
             return entries.flatMap { entry ->
                 val task = entry.task
                 val subs = children[task.id].orEmpty()
-                val visibleSubs = subs.filter { !hideDone || !it.isDoneOnce() }
+                val visibleSubs = subs.filter { !hideDone || !it.isDoneOnce() || it.id in lingering }
                 shown += 1 + visibleSubs.size
                 val target = above?.takeIf { SubTasks.canNest(task, it, scope) }?.id
                 above = task

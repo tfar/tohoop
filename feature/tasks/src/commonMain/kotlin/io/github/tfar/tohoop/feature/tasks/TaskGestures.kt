@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.feature.tasks
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.ui.LocalMotion
 import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_delete
 import io.github.tfar.tohoop.feature.tasks.resources.Res
@@ -53,6 +55,7 @@ internal fun SwipeableTask(
     events: ListDetailViewModel.TaskEvents,
     /** More screen reader actions of the row, for example "Move up" (ADR-0022). */
     actions: List<CustomAccessibilityAction>,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     // A new swipe state when the done state or schedule changes: the row may move to another
@@ -84,7 +87,7 @@ internal fun SwipeableTask(
     SwipeToDismissBox(
         state = state,
         modifier =
-            Modifier.semantics {
+            modifier.semantics {
                 customActions =
                     listOf(
                         CustomAccessibilityAction(deleteLabel) {
@@ -93,16 +96,23 @@ internal fun SwipeableTask(
                         },
                     ) + actions
             },
-        backgroundContent = { SwipeBackground(state.dismissDirection, doneLabel, deleteLabel) },
+        backgroundContent = {
+            // "Armed": the swipe has passed the point where it acts on release.
+            val armed = state.targetValue != SwipeToDismissBoxValue.Settled
+            SwipeBackground(state.dismissDirection, armed, doneLabel, deleteLabel)
+        },
     ) { content() }
 }
 
 @Composable
 private fun SwipeBackground(
     direction: SwipeToDismissBoxValue,
+    armed: Boolean,
     doneLabel: String,
     deleteLabel: String,
 ) {
+    // The icon grows when the swipe will act (ADR-0023), so the user knows before letting go.
+    val scale by animateFloatAsState(if (armed) ARMED_SCALE else 1f, LocalMotion.current.fastSpatial(), label = "armed")
     val isDelete = direction == SwipeToDismissBoxValue.EndToStart
     if (direction == SwipeToDismissBoxValue.Settled) return
     Row(
@@ -118,6 +128,11 @@ private fun SwipeBackground(
         Icon(
             painterResource(if (isDelete) UiRes.drawable.ic_delete else UiRes.drawable.ic_check),
             contentDescription = null,
+            modifier =
+                Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
         )
         Text(if (isDelete) deleteLabel else doneLabel, style = MaterialTheme.typography.labelLarge)
     }
@@ -189,15 +204,22 @@ internal fun Modifier.reorderable(
     id: TaskId,
     enabled: Boolean,
     state: ReorderState,
+    /** 0 at rest, 1 while dragged: the row rises with a shadow and grows a little (ADR-0023). */
+    lift: Float,
     onDrop: () -> Unit,
 ): Modifier =
     if (!enabled) {
         this
     } else {
         this
-            .zIndex(if (state.dragged == id) 1f else 0f)
-            .graphicsLayer { translationY = if (state.dragged == id) state.offset else 0f }
-            .pointerInput(id) {
+            .zIndex(if (state.dragged == id || lift > 0f) 1f else 0f)
+            .graphicsLayer {
+                translationY = if (state.dragged == id) state.offset else 0f
+                val grow = 1f + LIFT_SCALE * lift
+                scaleX = grow
+                scaleY = grow
+                shadowElevation = LIFT_ELEVATION.toPx() * lift
+            }.pointerInput(id) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { state.start(id) },
                     onDrag = { change, amount ->
@@ -209,3 +231,7 @@ internal fun Modifier.reorderable(
                 )
             }
     }
+
+private const val ARMED_SCALE = 1.3f
+private const val LIFT_SCALE = 0.03f
+private val LIFT_ELEVATION = 8.dp

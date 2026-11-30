@@ -14,6 +14,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -21,8 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ScreenHeader
+import io.github.tfar.tohoop.core.ui.itemMotion
 import io.github.tfar.tohoop.core.ui.resources.ic_add
 import io.github.tfar.tohoop.core.ui.resources.ic_sync
+import io.github.tfar.tohoop.core.ui.spinAngle
 import io.github.tfar.tohoop.feature.lists.resources.Res
 import io.github.tfar.tohoop.feature.lists.resources.action_new_list
 import io.github.tfar.tohoop.feature.lists.resources.lists_all
@@ -89,10 +92,13 @@ private fun ListsContent(
                 subtitle = stringResource(state.sync.label()),
                 actions = {
                     headerActions()
+                    // The icon turns while a sync runs (ADR-0023); the subtitle says it in words.
+                    val angle = spinAngle(state.sync == SyncStatus.RUNNING)
                     IconAction(
                         UiRes.drawable.ic_sync,
                         stringResource(UiRes.string.uiSyncNow),
                         events::onSync,
+                        Modifier.graphicsLayer { rotationZ = angle },
                     )
                 },
             )
@@ -134,25 +140,29 @@ private fun ListRows(
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (state.favorites.isNotEmpty()) {
-            item(key = "favorites-header") { SectionHeader(Res.string.lists_favorites) }
+            item(key = "favorites-header") { SectionHeader(Res.string.lists_favorites, Modifier.itemMotion(this)) }
             items(state.favorites, key = { "favorite-" + it.id.value }) { row ->
-                ListRowItem(row, events, onOpenList, showTreeControls = false)
+                ListRowItem(row, events, onOpenList, showTreeControls = false, Modifier.itemMotion(this))
             }
-            item(key = "all-header") { SectionHeader(Res.string.lists_all) }
+            item(key = "all-header") { SectionHeader(Res.string.lists_all, Modifier.itemMotion(this)) }
         }
-        items(state.tree, key = {
-            "tree-" + it.id.value
-        }) { row -> ListRowItem(row, events, onOpenList, showTreeControls = true) }
+        // Rows slide when sub-lists open or close, or a list moves (ADR-0023).
+        items(state.tree, key = { "tree-" + it.id.value }) { row ->
+            ListRowItem(row, events, onOpenList, showTreeControls = true, Modifier.itemMotion(this))
+        }
     }
 }
 
 @Composable
-private fun SectionHeader(text: StringResource) {
+private fun SectionHeader(
+    text: StringResource,
+    modifier: Modifier = Modifier,
+) {
     Text(
         stringResource(text),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
     )
 }
 

@@ -52,6 +52,7 @@ internal class ListDetailBuilder(
                 rows,
                 tagNames,
                 local.collapsed,
+                local.lingering,
                 resting = { isResting(it, rows.completions(it.id), rows.schedule(it), today, timeZone) },
                 schedule = rows::schedule,
             ).build(scopeTasks, local.tagFilter, list.hideDone, mode)
@@ -78,6 +79,7 @@ internal class ListDetailBuilder(
             editor = editor(),
             notifications = notificationDialog(view, list, local, me),
             move = move(),
+            celebration = local.celebration,
         )
     }
 

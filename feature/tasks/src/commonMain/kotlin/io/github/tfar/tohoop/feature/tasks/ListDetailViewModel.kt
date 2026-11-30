@@ -31,6 +31,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -45,6 +46,9 @@ public class ListDetailViewModel(
     ticker: Flow<Instant> = minuteTicker(clock),
 ) : ViewModel() {
     private val local = MutableStateFlow(LocalState())
+
+    /** Number of milestone bursts so far: each burst gets a new id. */
+    private var celebrations = 0
 
     public val state: StateFlow<ListDetailUiState> =
         combine(
@@ -129,12 +133,12 @@ public class ListDetailViewModel(
         /** A one-time task flips its done state. A repeating task records a completion (ADR-0011). */
         public fun onToggleDone(row: TaskRow) {
             viewModelScope.launch {
-                if (row.schedule !=
-                    null
-                ) {
-                    commands.completions.complete(row.id)
-                } else {
-                    commands.tasks.setDone(row.id, !row.done)
+                celebrating(row.id) {
+                    if (row.schedule != null) {
+                        commands.completions.complete(row.id)
+                    } else {
+                        commands.tasks.setDone(row.id, !row.done)
+                    }
                 }
             }
         }
@@ -271,6 +275,11 @@ public class ListDetailViewModel(
             viewModelScope.launch { session.coordinator.undo() }
         }
 
+        /** The milestone burst has played; a new screen (for example after rotation) must not repeat it. */
+        public fun onCelebrated() {
+            local.update { it.copy(celebration = null) }
+        }
+
         public fun onFilter(tag: TagId?) {
             local.update { it.copy(tagFilter = tag) }
         }
@@ -329,7 +338,7 @@ public class ListDetailViewModel(
 
         /** Checks or unchecks a sub-task in the editor. */
         public fun onToggleSubTaskDone(line: SubTaskLine) {
-            viewModelScope.launch { commands.tasks.setDone(line.id, !line.done) }
+            viewModelScope.launch { celebrating(line.id) { commands.tasks.setDone(line.id, !line.done) } }
         }
 
         /** The ids of [row] and its siblings in display order, or null if reordering is off. */
@@ -387,6 +396,34 @@ public class ListDetailViewModel(
             viewModelScope.launch { commands.notifications.setMySummaryTime(time) }
         }
     }
+
+    /**
+     * Runs [check] on [task]. If it checks the task, the row keeps its place for [LINGER], so
+     * the pop and strike-through are seen. Starts a celebration if it reached a milestone
+     * (ADR-0023).
+     */
+    private suspend fun celebrating(
+        task: TaskId,
+        check: suspend () -> Unit,
+    ) {
+        val before = session.coordinator.view.value
+        val checking = before.tasks[task]?.let { it.recurrence != null || !it.done } == true
+        if (checking) {
+            local.update { it.copy(lingering = it.lingering + task) }
+            viewModelScope.launch {
+                delay(LINGER)
+                local.update { it.copy(lingering = it.lingering - task) }
+            }
+        }
+        check()
+        val scope = if (state.value.flat) subtreeOf(before, listId) else setOf(listId)
+        val milestone = Milestones(scope, clock.now(), timeZone()).reached(task, before, session.coordinator.view.value)
+        if (milestone != null) {
+            val anchor = if (milestone == Milestone.SUB_TASKS) before.tasks[task]?.parentId ?: task else task
+            celebrations += 1
+            local.update { it.copy(celebration = CelebrationUi(celebrations, milestone, anchor)) }
+        }
+    }
 }
 
 /** UI-only state of the screen. */
@@ -405,7 +442,14 @@ internal data class LocalState(
     /** The task in the "Move to…" sheet. */
     val moving: TaskId? = null,
     val newSubTaskTitle: String = "",
+    /** The newest milestone burst (ADR-0023). */
+    val celebration: CelebrationUi? = null,
+    /** Tasks checked a moment ago: they keep their place for [LINGER] (ADR-0023). */
+    val lingering: Set<TaskId> = emptySet(),
 )
+
+/** How long a checked row keeps its place before it moves to "Done" or hides. */
+internal val LINGER = 800.milliseconds
 
 /** Emits [clock]'s time now and then once a minute. */
 internal fun minuteTicker(clock: Clock): Flow<Instant> =

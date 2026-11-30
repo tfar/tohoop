@@ -196,6 +196,8 @@ public data class ListDetailUiState(
     val editor: TaskEditor? = null,
     val notifications: NotificationDialog? = null,
     val move: TaskMove? = null,
+    /** The newest milestone burst. The screen plays each [CelebrationUi.id] once (ADR-0023). */
+    val celebration: CelebrationUi? = null,
 ) {
     /** Drag and "Move up/down" work only where the manual order is shown as it is stored. */
     val canReorder: Boolean get() = sortMode == SortMode.MANUAL && !flat && tagFilter == null
