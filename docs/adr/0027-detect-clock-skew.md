@@ -1,8 +1,8 @@
 # ADR-0027: Detect clock skew between devices
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
-- **Deciders:** Maintainer (to decide)
+- **Deciders:** Maintainer (accepted on 2026-11-30 by asking to implement it)
 
 ## Context
 
@@ -26,18 +26,30 @@ keep different states. See docs/research/crdt-techniques.md.
 | B. Cap `observe()` at local wall time + limit | Stops the spread to other clocks | A later local edit can lose against the future write; this breaks "my latest edit wins" |
 | C. Reject operations beyond a limit | Simple | Devices diverge; data loss |
 
-## Proposal
+## Decision
 
-Option A:
+Option A, detect and warn. The reference is the server clock:
 
-1. When a device reads an operation whose HLC wall time is more than **10 minutes** ahead of
-   its own wall clock, it records the writing device and the offset (local only).
-2. A device whose own wall clock is behind the newest observed HLC by more than 10 minutes
-   (its clock is late) records that too.
-3. The people and devices screen shows a warning on the affected device ("This device's
-   clock is about 3 hours ahead"), and the device itself shows a banner with a hint to turn
-   on automatic time.
-4. No change to the format or to merging.
+1. The WebDAV client keeps the `Date` header of the newest server response and the local
+   time it arrived. Nextcloud servers keep their clock in sync, so this is the best clock a
+   device can see.
+2. After each sync, a device compares its own clock with the server clock. An offset of more
+   than **10 minutes** counts as wrong.
+3. The device writes its offset, rounded to whole minutes, to the new device field
+   `clockOffsetMinutes` (0 when the clock is right). It writes only when the state changes
+   from right to wrong, back, or by more than 10 minutes, so this causes few operations.
+   The write is not undoable (ADR-0019).
+4. The device with the wrong clock shows a banner ("This device's clock is about 3 hours
+   ahead. Turn on automatic date and time."). The people and devices screen shows a warning
+   at that device on every device.
+5. No change to merging. New field on an existing entity type, so format 1.x (ADR-0021).
+
+### Change against the proposal
+
+The proposal measured skew from the HLCs of received operations. A device that observed a
+future operation takes over that time in its own HLC, and its later operations carry its
+own device id; so the HLCs would blame devices with a correct clock. The server clock does
+not have this problem. The maintainer accepted detect-and-warn; this is the measurement.
 
 ## Consequences
 

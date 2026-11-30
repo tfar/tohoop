@@ -1,8 +1,8 @@
 # ADR-0028: Merge superseded field writes in the outbox
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
-- **Deciders:** Maintainer (to decide)
+- **Deciders:** Maintainer (accepted on 2026-11-30 by asking to implement it)
 
 ## Context
 
@@ -18,14 +18,17 @@ With last-writer-wins registers, only the newest write of a field matters to oth
 Delta-state CRDTs use the same idea: send the join of local changes, not each change. See
 docs/research/crdt-techniques.md.
 
-## Proposal
+## Decision
 
-1. Before upload, for `SetFields` operations in the outbox: drop a field from an older
+1. When the outbox is encoded for upload, for `SetFields` operations: drop a field from an older
    operation when a newer operation in the same outbox, from this device, writes the same
    field of the same entity. Drop an operation that has no fields left.
 2. Sets, deletes, completions and revokes stay as they are (their meaning depends on the
    history of adds and removes).
-3. No format change; older apps read the result as usual.
+3. The outbox itself keeps every operation until the segment is accepted; the merge happens
+   only in the uploaded segment. The merge is deterministic, so a retried upload has the
+   same bytes (lost-response check, ADR-0002).
+4. No format change; older apps read the result as usual.
 
 ## Options
 
