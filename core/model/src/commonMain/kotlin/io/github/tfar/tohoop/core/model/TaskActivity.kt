@@ -41,4 +41,6 @@ public data class TaskChange(
     val author: UserId,
     val kinds: List<TaskChangeKind>,
     val title: String? = null,
+    /** The device that made the change. Smart sync counts the changes of other devices (ADR-0024). */
+    val device: DeviceId? = null,
 )

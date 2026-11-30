@@ -45,7 +45,7 @@ private fun ChangeRecord.toChange(isCreation: Boolean): TaskChange {
                 }.distinct()
         }
     val title = (changes[Fields.TITLE] as? JsonPrimitive)?.takeIf { it.isString }?.content
-    return TaskChange(Instant.fromEpochMilliseconds(hlc.wallMillis), author, kinds, title)
+    return TaskChange(Instant.fromEpochMilliseconds(hlc.wallMillis), author, kinds, title, hlc.node)
 }
 
 private fun kindOf(

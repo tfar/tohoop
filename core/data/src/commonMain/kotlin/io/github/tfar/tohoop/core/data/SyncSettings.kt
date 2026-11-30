@@ -17,6 +17,13 @@ public enum class SyncFrequency(
     NORMAL(5.minutes, 30.minutes),
     RARELY(15.minutes, 4.hours),
 
+    /**
+     * Learns when the household is busy (ADR-0024). [whileOpen] is the start value before a
+     * profile exists; [inBackground] is the period of the Android worker, which syncs only when
+     * the learned interval has passed. See [SmartSync].
+     */
+    SMART(5.minutes, 15.minutes),
+
     /** Only app start, "Sync now" and local changes. */
     MANUAL(null, null),
 }

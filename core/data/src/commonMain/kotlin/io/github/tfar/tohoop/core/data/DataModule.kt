@@ -36,6 +36,7 @@ public fun dataModule(): Module =
         }
         single<RepositoryConnector> { get<SessionManager>() }
         single { UpdateChecker(get(), get(), get(), get(), get(), get()) }
+        single { SmartSync({ get<SessionManager>().allSessions() }, get(), get()) }
     }
 
 /** Koin name of the dispatcher that confines the replica. */
