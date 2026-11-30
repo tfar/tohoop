@@ -307,6 +307,10 @@ versions before it.**
     (detekt `ForbiddenImport`). It ends the dialog at the top of the keyboard,
     so its body scrolls and its buttons stay visible.
   - Check it on the emulator with the keyboard open (§3, step 3).
+- **Motion (ADR-0023):** animate with the `Motion` tokens from `core/ui`
+  (`LocalMotion.current`), never with ad-hoc durations or springs. Respect reduced
+  motion: every token is instant then, and decorative effects do not play. Motion never
+  blocks input or carries information alone. Lazy list items use `Modifier.itemMotion`.
 - Support light and dark theme, dynamic color (Material 3), font scaling,
   and large screens and foldables (adaptive layouts, no orientation lock).
 - **Accessibility:** every interactive element has a content description or

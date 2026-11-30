@@ -90,6 +90,10 @@ erDiagram
   show a sub-task at top level when its parent is missing, in another list, or a sub-task
   itself, so concurrent edits give the same tree on every device. A sub-task's `sortKey`
   orders it among its siblings. Completing a repeating parent resets its sub-tasks.
+- **Motion (ADR-0023).** One set of spring tokens (Material 3 expressive values) in
+  `core/ui`. Rows slide and fade, checks pop, a checked row keeps its place for 0.8 s,
+  and a short burst marks a finished list or parent. "Reduce motion" (app setting, or
+  Android's "Remove animations") turns all of it off.
 - **Moving.** "Move to…" is a bottom sheet on phones and a dialog on wide windows, with
   search and the 3 lists this device used last. Every change to the order or the
   hierarchy also works without drag: screen reader actions, and Alt+arrow keys on a
