@@ -230,6 +230,7 @@ private fun ListsPane(
     }
     ListsScreen(
         viewModel,
+        notice = { ClockNotice(session) },
         onOpenList = onOpenList,
         headerActions = { AppActions(session.coordinator, onOpenRoute) },
         title = session.account.displayName,

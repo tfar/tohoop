@@ -20,4 +20,5 @@
     <string name="remove_text">Dat Reedschop verswinnt ut disse List. Dat behöllt den Togriep op den gemeensamen Ordner, bet du sien App-Passwoort in Nextcloud torüchtreckst.</string>
     <string name="action_close">Tomaken</string>
     <string name="profile_nickname_hint">Is to sehn, wenn een op dien Avatar wiest oder em drückt höllt.</string>
+    <string name="device_clock_wrong">Klock geiht %1$s</string>
 </resources>

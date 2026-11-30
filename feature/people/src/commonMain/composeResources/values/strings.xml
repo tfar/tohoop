@@ -19,4 +19,5 @@
     <string name="remove_text">The device disappears from this list. It keeps access to the shared folder until you revoke its app password in Nextcloud.</string>
     <string name="action_close">Close</string>
     <string name="profile_nickname_hint">Shown when someone points at or holds your avatar.</string>
+    <string name="device_clock_wrong">Clock %1$s</string>
 </resources>

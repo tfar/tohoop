@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.webdav
 import io.github.tfar.tohoop.core.sync.RemoteEntry
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.sync.RemoteStore
+import io.github.tfar.tohoop.core.sync.ServerClock
 import io.github.tfar.tohoop.core.sync.TaggedContent
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
@@ -19,8 +20,11 @@ import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.TextContent
+import io.ktor.http.fromHttpToGmtDate
 import kotlinx.io.IOException
 import kotlin.io.encoding.Base64
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Login data for one WebDAV account. [password] is a Nextcloud app password, not the main password. */
 public data class DavCredentials(
@@ -40,8 +44,12 @@ public class WebDavClient(
     private val http: HttpClient,
     private val root: Url,
     credentials: DavCredentials,
+    /** The local clock, to time server responses (ADR-0027). */
+    clock: Clock = Clock.System,
 ) : RemoteStore {
-    private val requests = DavRequests(http, root, credentials)
+    private val requests = DavRequests(http, root, credentials, clock)
+
+    override val serverClock: ServerClock? get() = requests.serverClock
 
     override suspend fun folderTag(path: String): RemoteResult<String> =
         propfind(path, depth = "0", PROPFIND_ETAG).then { entries ->
@@ -219,7 +227,12 @@ private class DavRequests(
     private val http: HttpClient,
     private val root: Url,
     credentials: DavCredentials,
+    private val clock: Clock,
 ) {
+    /** The `Date` of the newest response that had one (ADR-0027). */
+    var serverClock: ServerClock? = null
+        private set
+
     private val authorization =
         "Basic " + Base64.Default.encode("${credentials.loginName}:${credentials.password}".encodeToByteArray())
 
@@ -236,11 +249,19 @@ private class DavRequests(
                     header(HttpHeaders.Authorization, authorization)
                     configure()
                 }
+            noteServerTime(response)
             handle(response)
         } catch (e: IOException) {
             // Network errors are expected. Keep only the error type: messages can contain host names.
             RemoteResult.Unavailable("Network error: ${e::class.simpleName}")
         }
+
+    private fun noteServerTime(response: HttpResponse) {
+        val date = response.headers[HttpHeaders.Date] ?: return
+        // A malformed header is untrusted input (AGENTS.md §11.4): ignore it.
+        val millis = runCatching { date.fromHttpToGmtDate().timestamp }.getOrNull() ?: return
+        serverClock = ServerClock(Instant.fromEpochMilliseconds(millis), clock.now())
+    }
 
     fun url(path: String): Url =
         URLBuilder(root)

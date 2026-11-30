@@ -23,6 +23,8 @@ public data class Device(
     val userId: UserId?,
     val name: String,
     val platform: String?,
+    /** How far the device's clock is ahead of the server in minutes; 0 when right (ADR-0027). */
+    val clockOffsetMinutes: Int = 0,
 )
 
 /**

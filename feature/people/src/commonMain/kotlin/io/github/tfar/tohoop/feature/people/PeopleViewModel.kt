@@ -30,6 +30,8 @@ public data class DeviceRow(
     val id: DeviceId,
     val name: String,
     val isThisDevice: Boolean,
+    /** Minutes the device's clock is off against the server; 0 when right (ADR-0027). */
+    val clockOffsetMinutes: Int = 0,
 )
 
 public data class PersonRow(
@@ -147,7 +149,7 @@ public class PeopleViewModel(
                     view.devices.values
                         .filter { it.userId == user.id }
                         .sortedBy { it.id != thisDevice }
-                        .map { DeviceRow(it.id, it.name, it.id == thisDevice) }
+                        .map { DeviceRow(it.id, it.name, it.id == thisDevice, it.clockOffsetMinutes) }
                 PersonRow(PersonLabel.of(user.id, user), user.id == me, devices)
             }.sortedWith(compareBy<PersonRow>({ !it.isMe }, { it.person.text.lowercase() }))
     }

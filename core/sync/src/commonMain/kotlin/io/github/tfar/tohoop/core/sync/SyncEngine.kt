@@ -72,6 +72,9 @@ public class SyncEngine(
     private val remote: RemoteStore,
     private val compressor: Compressor,
 ) {
+    /** The server clock at the newest response (ADR-0027). */
+    public val serverClock: ServerClock? get() = remote.serverClock
+
     private val reader = SegmentReader(remote, compressor)
     private val snapshots = SnapshotReader(remote, compressor)
     private var checkedRepoId: String? = null

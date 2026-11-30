@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.core.ui.ScreenHeader
+import io.github.tfar.tohoop.core.ui.clockOffsetText
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
 import io.github.tfar.tohoop.core.ui.resources.ic_delete
 import io.github.tfar.tohoop.core.ui.resources.ic_devices
@@ -35,6 +36,7 @@ import io.github.tfar.tohoop.feature.people.resources.Res
 import io.github.tfar.tohoop.feature.people.resources.action_add_device
 import io.github.tfar.tohoop.feature.people.resources.action_edit_profile
 import io.github.tfar.tohoop.feature.people.resources.action_remove_device
+import io.github.tfar.tohoop.feature.people.resources.device_clock_wrong
 import io.github.tfar.tohoop.feature.people.resources.people_me
 import io.github.tfar.tohoop.feature.people.resources.people_title
 import io.github.tfar.tohoop.feature.people.resources.this_device
@@ -129,6 +131,14 @@ private fun DeviceLine(
                     stringResource(Res.string.this_device),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (device.clockOffsetMinutes != 0) {
+                // Text names the problem; the error color only supports it (ADR-0027, AGENTS.md §8.2).
+                Text(
+                    stringResource(Res.string.device_clock_wrong, clockOffsetText(device.clockOffsetMinutes)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         }
