@@ -30,3 +30,5 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0024](0024-smart-sync-intervals.md) | Smart sync intervals | Accepted |
 | [0025](0025-badges-and-desktop-integration.md) | Notification badges and desktop integration | Accepted |
 | [0026](0026-license-list-at-build-time.md) | License list from a build task | Accepted |
+| [0027](0027-detect-clock-skew.md) | Detect clock skew between devices | Proposed |
+| [0028](0028-merge-superseded-outbox-writes.md) | Merge superseded field writes in the outbox | Proposed |
