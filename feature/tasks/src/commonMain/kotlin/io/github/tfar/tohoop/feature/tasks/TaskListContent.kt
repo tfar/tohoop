@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -44,11 +45,14 @@ import io.github.tfar.tohoop.core.ui.StrikeText
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.core.ui.itemMotion
 import io.github.tfar.tohoop.core.ui.popScale
+import io.github.tfar.tohoop.core.ui.resources.ic_attach_file
 import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_chevron_right
 import io.github.tfar.tohoop.core.ui.resources.ic_sell
 import io.github.tfar.tohoop.core.ui.resources.ic_shopping_cart
 import io.github.tfar.tohoop.feature.tasks.resources.Res
+import io.github.tfar.tohoop.feature.tasks.resources.attachments_count_one
+import io.github.tfar.tohoop.feature.tasks.resources.attachments_count_other
 import io.github.tfar.tohoop.feature.tasks.resources.due_in_one
 import io.github.tfar.tohoop.feature.tasks.resources.due_in_other
 import io.github.tfar.tohoop.feature.tasks.resources.due_today
@@ -306,6 +310,7 @@ private fun TaskItem(
                 style = MaterialTheme.typography.bodyLarge,
             )
             row.schedule?.let { ScheduleLines(it) }
+            if (row.attachmentCount > 0) AttachmentCount(row.attachmentCount)
             row.doneStamp?.let { StampLine(it) }
             val details =
                 listOfNotNull(
@@ -365,3 +370,21 @@ private fun ScheduleLines(schedule: ScheduleInfo) {
 }
 
 private val SUB_TASK_INDENT = 40.dp
+
+/** A paperclip and the number of attached files (ADR-0029). One label for screen readers. */
+@Composable
+private fun AttachmentCount(count: Int) {
+    val label = countText(count, Res.string.attachments_count_one, Res.string.attachments_count_other)
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(UiRes.drawable.ic_attach_file), contentDescription = null, modifier = Modifier.size(16.dp))
+        Text(
+            count.toString(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

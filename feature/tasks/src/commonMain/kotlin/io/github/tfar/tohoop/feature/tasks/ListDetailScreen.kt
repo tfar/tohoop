@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.LocalFileOpener
 import io.github.tfar.tohoop.core.ui.MoveSheet
 import io.github.tfar.tohoop.core.ui.ScreenHeader
 import io.github.tfar.tohoop.core.ui.resources.ic_add
@@ -87,6 +88,13 @@ public fun ListDetailScreen(
         TaskListContent(state, viewModel, onOpenList, Modifier.padding(padding).fillMaxSize())
     }
     state.editor?.let { TaskEditorDialog(it, viewModel) }
+    // Open a downloaded attachment with the system viewer (ADR-0029).
+    val opener = LocalFileOpener.current
+    LaunchedEffect(state.openFile) {
+        state.openFile?.let { request ->
+            viewModel.attachments.onOpened(opener?.open(request.path, request.mimeType) == true)
+        }
+    }
     state.move?.let { move ->
         MoveSheet(
             title = stringResource(Res.string.move_task_title, move.title),

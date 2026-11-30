@@ -45,9 +45,13 @@ internal fun TaskEditorDialog(
         onDismissRequest = events::onDismiss,
         title = { Text(stringResource(Res.string.editor_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).fileDropTarget(viewModel.attachments::onAdd),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 DraftFields(editor, events)
                 MoveButton { viewModel.move.onOpen(editor.id) }
+                AttachmentSection(editor, viewModel.attachments)
                 editor.parentTitle?.let { ParentNote(it) }
                 editor.subTasks?.let { SubTaskSection(editor, it, viewModel.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).

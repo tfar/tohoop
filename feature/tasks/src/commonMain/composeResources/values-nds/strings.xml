@@ -111,4 +111,20 @@
     <string name="new_sub_task">Nee Ünneropgaav</string>
     <string name="action_add_sub_task">Ünneropgaav tofögen</string>
     <string name="sub_task_no_repeat">Ünneropgaven wedderhaalt sik nich. Se gaht torüch op apen, wenn de böverste Opgaav daan is.</string>
+    <string name="attachments_title">Anhäng</string>
+    <string name="attach_take_photo">Foto maken</string>
+    <string name="attach_picture">Bild tofögen</string>
+    <string name="attach_file">Datei tofögen</string>
+    <string name="attach_open">%1$s opmaken</string>
+    <string name="attach_remove">%1$s wegnehmen</string>
+    <string name="attachments_count_one">%1$d Anhang</string>
+    <string name="attachments_count_other">%1$d Anhäng</string>
+    <string name="size_kb">%1$d KB</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="attach_adding">Warrt toföögt …</string>
+    <string name="attach_too_large">De Datei is grötter as 25 MB.</string>
+    <string name="attach_unreadable">De Datei lett sik nich lesen.</string>
+    <string name="attach_not_yet">Disse Datei is noch nich op den Server. Versöök dat noch eenmal, wenn dat anner Reedschop synchroniseert hett.</string>
+    <string name="attach_offline">Keen Verbinnen. Versöök dat later noch eenmal.</string>
+    <string name="attach_no_app">Keen App op dit Reedschop kann disse Datei opmaken.</string>
 </resources>

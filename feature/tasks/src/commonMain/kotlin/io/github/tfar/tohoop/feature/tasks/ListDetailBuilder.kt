@@ -80,6 +80,7 @@ internal class ListDetailBuilder(
             notifications = notificationDialog(view, list, local, me),
             move = move(),
             celebration = local.celebration,
+            openFile = local.openFile,
         )
     }
 
@@ -121,6 +122,8 @@ internal class ListDetailBuilder(
                 },
             newSubTaskTitle = local.newSubTaskTitle,
             parentTitle = task.parentId?.let { view.tasks[it]?.title },
+            attachments = task.attachments.map { AttachmentUi(it, local.thumbnails[it.id]) },
+            attachmentNotice = local.attachmentNotice,
         )
     }
 

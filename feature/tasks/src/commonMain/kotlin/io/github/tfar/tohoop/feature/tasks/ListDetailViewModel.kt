@@ -2,13 +2,18 @@ package io.github.tfar.tohoop.feature.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tfar.tohoop.core.data.AddAttachmentResult
+import io.github.tfar.tohoop.core.data.OpenAttachmentResult
 import io.github.tfar.tohoop.core.data.PlaceResult
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.TagDraft
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.data.ViewPreferences
+import io.github.tfar.tohoop.core.model.Attachment
+import io.github.tfar.tohoop.core.model.AttachmentId
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.PickedFile
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
@@ -85,6 +90,7 @@ public class ListDetailViewModel(
     public val editor: EditorEvents = EditorEvents()
     public val view: ViewEvents = ViewEvents()
     public val notifications: NotificationEvents = NotificationEvents()
+    public val attachments: AttachmentEvents = AttachmentEvents()
     public val tree: TreeEvents = TreeEvents()
     public val move: MoveEvents = MoveEvents()
 
@@ -145,8 +151,16 @@ public class ListDetailViewModel(
 
         public fun onOpen(id: TaskId) {
             local.update {
-                it.copy(editing = id, editorDraft = null, recurrenceDraft = null, newTagName = "", newSubTaskTitle = "")
+                it.copy(
+                    editing = id,
+                    editorDraft = null,
+                    recurrenceDraft = null,
+                    newTagName = "",
+                    newSubTaskTitle = "",
+                    attachmentNotice = null,
+                )
             }
+            attachments.loadThumbnails(id)
         }
 
         /** Deletes done tasks in the lists shown: this list, and its sub-lists in the flat view. */
@@ -352,6 +366,83 @@ public class ListDetailViewModel(
         }
     }
 
+    /** Files attached to the task in the editor (ADR-0029). */
+    public inner class AttachmentEvents internal constructor() {
+        private val store get() = session.attachments
+        private var openRequests = 0
+
+        /** Adds a picked, taken or dropped file to the task in the editor. */
+        public fun onAdd(file: PickedFile) {
+            val task = local.value.editing ?: return
+            local.update { it.copy(attachmentNotice = AttachmentNotice.ADDING) }
+            viewModelScope.launch {
+                val notice =
+                    when (val result = store.add(task, file)) {
+                        is AddAttachmentResult.Added -> {
+                            loadThumbnails(task)
+                            null
+                        }
+
+                        AddAttachmentResult.TooLarge -> {
+                            AttachmentNotice.TOO_LARGE
+                        }
+
+                        AddAttachmentResult.Unreadable -> {
+                            AttachmentNotice.UNREADABLE
+                        }
+                    }
+                local.update { it.copy(attachmentNotice = notice) }
+            }
+        }
+
+        /** Downloads the file if needed and asks the screen to open it. */
+        public fun onOpen(attachment: Attachment) {
+            viewModelScope.launch {
+                when (val result = store.open(attachment)) {
+                    is OpenAttachmentResult.Ready -> {
+                        val request = OpenFileRequest(++openRequests, result.path, attachment.mimeType)
+                        local.update { it.copy(openFile = request, attachmentNotice = null) }
+                    }
+
+                    OpenAttachmentResult.NotYetAvailable -> {
+                        local.update { it.copy(attachmentNotice = AttachmentNotice.NOT_YET_AVAILABLE) }
+                    }
+
+                    OpenAttachmentResult.Offline -> {
+                        local.update { it.copy(attachmentNotice = AttachmentNotice.OFFLINE) }
+                    }
+                }
+            }
+        }
+
+        /** The screen handled the open request. [opened] is false if no app could open the file. */
+        public fun onOpened(opened: Boolean) {
+            local.update { it.copy(openFile = null, attachmentNotice = if (opened) null else AttachmentNotice.NO_APP) }
+        }
+
+        /** Removes the attachment from the task in the editor. Undo brings it back. */
+        public fun onRemove(attachment: Attachment) {
+            val task = local.value.editing ?: return
+            viewModelScope.launch { store.remove(task, attachment) }
+        }
+
+        /** Loads the thumbnails of [task]'s pictures: from this device or the server. */
+        internal fun loadThumbnails(task: TaskId) {
+            val pending =
+                session.coordinator.view.value.tasks[task]
+                    ?.attachments
+                    .orEmpty()
+                    .filter { it.hasThumbnail && it.id !in local.value.thumbnails }
+            pending.forEach { attachment ->
+                viewModelScope.launch {
+                    store.thumbnail(attachment)?.let { bytes ->
+                        local.update { it.copy(thumbnails = it.thumbnails + (attachment.id to Thumbnail(bytes))) }
+                    }
+                }
+            }
+        }
+    }
+
     /** "Move to…" another list (ADR-0022). */
     public inner class MoveEvents internal constructor() {
         public fun onOpen(id: TaskId) {
@@ -446,6 +537,10 @@ internal data class LocalState(
     val celebration: CelebrationUi? = null,
     /** Tasks checked a moment ago: they keep their place for [LINGER] (ADR-0023). */
     val lingering: Set<TaskId> = emptySet(),
+    /** Loaded thumbnails of the open task's attachments (ADR-0029). */
+    val thumbnails: Map<AttachmentId, Thumbnail> = emptyMap(),
+    val attachmentNotice: AttachmentNotice? = null,
+    val openFile: OpenFileRequest? = null,
 )
 
 /** How long a checked row keeps its place before it moves to "Done" or hides. */
