@@ -37,4 +37,5 @@
     <string name="clock_minutes_other">%1$d Minuten</string>
     <string name="clock_ahead">etwa %1$s vor</string>
     <string name="clock_behind">etwa %1$s nach</string>
+    <string name="speech_input">Sprechen</string>
 </resources>

@@ -39,6 +39,8 @@ dependencies {
     implementation(libs.compose.components.resources)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime)
+    // Home-screen widgets (ADR-0030).
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.workmanager)
     // QR scanning for device linking (ADR-0015): CameraX preview, zxing decoding.

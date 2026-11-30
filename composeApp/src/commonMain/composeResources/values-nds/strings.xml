@@ -42,4 +42,6 @@
     <string name="menu_people">Personen un Reedschoppen</string>
     <string name="menu_stats">Statistik</string>
     <string name="clock_notice">De Klock vun dit Reedschop geiht %1$s. Sien Ännern köönt neeere vun anner Reedschoppen överschrieven. Maak Datum un Tiet automaatsch an.</string>
+    <string name="tray_quick_add">Gau tofögen …</string>
+    <string name="quick_add_window">To Tohoop tofögen</string>
 </resources>

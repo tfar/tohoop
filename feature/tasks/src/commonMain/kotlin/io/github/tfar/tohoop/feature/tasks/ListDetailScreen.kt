@@ -25,8 +25,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +39,7 @@ import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.LocalFileOpener
 import io.github.tfar.tohoop.core.ui.MoveSheet
 import io.github.tfar.tohoop.core.ui.ScreenHeader
+import io.github.tfar.tohoop.core.ui.SpeechButton
 import io.github.tfar.tohoop.core.ui.resources.ic_add
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
 import io.github.tfar.tohoop.feature.tasks.resources.Res
@@ -58,6 +62,8 @@ public fun ListDetailScreen(
     onBack: (() -> Unit)?,
     onOpenList: (ListId) -> Unit,
     modifier: Modifier = Modifier,
+    /** Focus the add field at once, for "Add to list" from a widget or shortcut (ADR-0030). */
+    focusAdd: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
@@ -83,7 +89,7 @@ public fun ListDetailScreen(
                 actions = { ListActions(state, viewModel.view, viewModel.tasks, viewModel.notifications, canUndo) },
             )
         },
-        bottomBar = { AddTaskBar(state, header.kind, viewModel.tasks) },
+        bottomBar = { AddTaskBar(state, header.kind, viewModel.tasks, focusAdd) },
     ) { padding ->
         TaskListContent(state, viewModel, onOpenList, Modifier.padding(padding).fillMaxSize())
     }
@@ -112,6 +118,7 @@ private fun AddTaskBar(
     state: ListDetailUiState,
     kind: ListKind,
     events: ListDetailViewModel.TaskEvents,
+    focusAdd: Boolean,
 ) {
     Surface(tonalElevation = 2.dp) {
         Column(
@@ -124,8 +131,9 @@ private fun AddTaskBar(
                 ).imePadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
+            state.quickAdd?.let { QuickAddChips(it, events::onKeepAsText) }
             if (state.suggestions.isNotEmpty()) SuggestionRow(state.suggestions, events::onSuggestion)
-            AddRow(state, kind, events)
+            AddRow(state, kind, events, focusAdd)
         }
     }
 }
@@ -135,7 +143,10 @@ private fun AddRow(
     state: ListDetailUiState,
     kind: ListKind,
     events: ListDetailViewModel.TaskEvents,
+    focusAdd: Boolean,
 ) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focusAdd) { if (focusAdd) focus.requestFocus() }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -160,7 +171,9 @@ private fun AddRow(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { events.onAdd() }),
             textStyle = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
+            // Spoken text goes into the field, so the chips show what quick add found (ADR-0030).
+            trailingIcon = { SpeechButton(events::onSpoken) },
+            modifier = Modifier.weight(1f).focusRequester(focus),
         )
         IconAction(
             UiRes.drawable.ic_add,

@@ -187,6 +187,9 @@ public class RepositoryCommands internal constructor(
     /** Sub-tasks and moves between lists (ADR-0022). */
     public val taskTree: TaskTreeCommands = TaskTreeCommands(coordinator, ids)
     public val tags: TagCommands = TagCommands(coordinator, ids)
+
+    /** Items in the quick add syntax (ADR-0030). */
+    public val quickAdd: QuickAddCommands = QuickAddCommands(coordinator, ids)
     public val members: MemberCommands = MemberCommands(coordinator)
     public val completions: CompletionCommands = CompletionCommands(coordinator)
     public val notifications: NotificationCommands = NotificationCommands(coordinator, me)

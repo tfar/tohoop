@@ -36,4 +36,5 @@
     <string name="clock_minutes_other">%1$d minutes</string>
     <string name="clock_ahead">about %1$s ahead</string>
     <string name="clock_behind">about %1$s behind</string>
+    <string name="speech_input">Speak</string>
 </resources>

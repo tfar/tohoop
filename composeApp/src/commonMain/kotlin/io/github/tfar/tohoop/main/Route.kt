@@ -11,6 +11,8 @@ internal sealed interface Route {
 
     data class ListDetail(
         val id: ListId,
+        /** Focus the add field once, after "Add to list" from a widget or shortcut (ADR-0030). Not saved. */
+        val focusAdd: Boolean = false,
     ) : Route
 
     data object People : Route

@@ -120,6 +120,7 @@ private fun TwoPanes(
                             detailViewModel(session, route.id),
                             onBack = null,
                             onOpenList = open,
+                            focusAdd = route.focusAdd,
                         )
                     }
                 }
@@ -163,6 +164,7 @@ private fun OnePane(
                     detailViewModel(session, route.id),
                     onBack = back,
                     onOpenList = open,
+                    focusAdd = route.focusAdd,
                 )
             }
         }

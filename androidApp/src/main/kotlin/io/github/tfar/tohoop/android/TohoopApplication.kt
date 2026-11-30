@@ -37,6 +37,8 @@ class TohoopApplication : Application() {
             modules(sharedModules() + androidDataModule(this@TohoopApplication) + androidAppModule)
         }
         planBackgroundSync()
+        val koin = GlobalContext.get()
+        OutsideSurfaces(this, koin.get(), koin.get()).start(koin.get(named(APP_SCOPE)))
     }
 
     /** Plans the background work now and again after each change of the sync settings. */

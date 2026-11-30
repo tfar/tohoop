@@ -25,6 +25,7 @@ import io.github.tfar.tohoop.resources.tray_due_one
 import io.github.tfar.tohoop.resources.tray_due_other
 import io.github.tfar.tohoop.resources.tray_nothing_due
 import io.github.tfar.tohoop.resources.tray_open
+import io.github.tfar.tohoop.resources.tray_quick_add
 import io.github.tfar.tohoop.resources.tray_quit
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
@@ -37,6 +38,8 @@ internal class MenuActions(
     val syncNow: () -> Unit,
     val undo: () -> Unit,
     val show: () -> Unit,
+    /** Opens the quick add window (ADR-0030). */
+    val quickAdd: () -> Unit,
     val quit: () -> Unit,
 )
 
@@ -84,13 +87,14 @@ internal fun FrameWindowScope.AppMenuBar(actions: MenuActions) {
     }
 }
 
-/** The tray menu: open, the due count, sync now and quit (ADR-0025). */
+/** The tray menu: open, quick add (ADR-0030), the due count, sync now and quit (ADR-0025). */
 @Composable
 internal fun MenuScope.TrayMenu(
     due: Int,
     actions: MenuActions,
 ) {
     Item(stringResource(Res.string.tray_open), onClick = actions.show)
+    Item(stringResource(Res.string.tray_quick_add), onClick = actions.quickAdd)
     Item(dueText(due), enabled = false, onClick = {})
     Item(stringResource(UiRes.string.uiSyncNow), onClick = actions.syncNow)
     Separator()

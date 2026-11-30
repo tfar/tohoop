@@ -126,4 +126,15 @@
     <string name="attach_not_yet">This file is not on the server yet. Try again after the other device has synced.</string>
     <string name="attach_offline">No connection. Try again later.</string>
     <string name="attach_no_app">No app on this device can open this file.</string>
+    <string name="quick_quantity">Quantity: %1$s</string>
+    <string name="quick_tags">Tags: %1$s</string>
+    <string name="quick_repeat">Repeats: %1$s</string>
+    <string name="quick_keep_text">Keep “%1$s” as text</string>
+    <string name="quick_add_title">Add to Tohoop</string>
+    <string name="quick_add_text">Items, one per line</string>
+    <string name="quick_add_items_one">%1$d item</string>
+    <string name="quick_add_items_other">%1$d items</string>
+    <string name="quick_add_list">List</string>
+    <string name="quick_add_list_in_folder">%1$s (%2$s)</string>
+    <string name="quick_add_no_lists">There are no lists yet. Open Tohoop, connect a shared folder and make a list.</string>
 </resources>

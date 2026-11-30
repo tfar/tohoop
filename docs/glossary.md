@@ -67,3 +67,8 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Who did how much | who did how much | wer hat wie viel erledigt | wokeen hett wo veel daan | Statistics section |
 | Times (count) | times | -mal | Maal | "3 times" |
 | Clean up old sync files | clean up old sync files | alte Sync-Dateien aufräumen | ole Sync-Dateien oprümen | ADR-0016 |
+| Quick add | quick add | schnell hinzufügen | gau tofögen | ADR-0030, tray and widget |
+| Add to Tohoop | add to Tohoop | zu Tohoop hinzufügen | to Tohoop tofögen | ADR-0030, share target |
+| Item (shopping) | item | Eintrag | Indrag (pl. Indrääg) | ADR-0030 |
+| Keep as text | keep as text | als Text behalten | as Text behollen | ADR-0030, quick add chips |
+| Speak | speak | sprechen | snacken | ADR-0030, speech input button |

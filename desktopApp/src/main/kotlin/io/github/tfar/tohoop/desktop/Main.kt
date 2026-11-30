@@ -20,6 +20,8 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
@@ -27,9 +29,11 @@ import androidx.compose.ui.window.TrayState
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
+import androidx.compose.ui.window.rememberWindowState
 import io.github.tfar.tohoop.App
 import io.github.tfar.tohoop.AppRequest
 import io.github.tfar.tohoop.AppRequests
+import io.github.tfar.tohoop.QuickAddApp
 import io.github.tfar.tohoop.core.data.AttachmentPlatform
 import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
 import io.github.tfar.tohoop.core.data.DeviceSettings
@@ -47,6 +51,7 @@ import io.github.tfar.tohoop.core.ui.LocalFileOpener
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
+import io.github.tfar.tohoop.resources.quick_add_window
 import io.github.tfar.tohoop.resources.tray_still_running_text
 import io.github.tfar.tohoop.resources.tray_still_running_title
 import io.github.tfar.tohoop.resources.tray_tooltip
@@ -120,6 +125,7 @@ private fun ApplicationScope.DesktopApp(
     val settings = remember { koin.get<DeviceSettings>() }
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(true) }
+    var quickAdd by remember { mutableStateOf(false) }
     val keepInTray by settings.keepRunningInTray.collectAsState(initial = true)
     val due by badge.count.collectAsState()
     val actions =
@@ -137,20 +143,14 @@ private fun ApplicationScope.DesktopApp(
                 },
                 undo = { scope.launch { (sessions.state.value as? SessionState.Connected)?.coordinator?.undo() } },
                 show = { visible = true },
+                quickAdd = { quickAdd = true },
                 quit = ::exitApplication,
             )
         }
     val inTray = isTraySupported && keepInTray
-    if (isTraySupported) {
-        Tray(
-            icon = remember { resourceIcon("icons/tray.png") },
-            state = tray,
-            tooltip = stringResource(Res.string.tray_tooltip, dueText(due)),
-            onAction = actions.show,
-            menu = { TrayMenu(due, actions) },
-        )
-    }
+    if (isTraySupported) AppTray(tray, due, actions)
     LaunchedEffect(actions) { MacAppEvents.install(actions) }
+    if (quickAdd) QuickAddWindow(onClose = { quickAdd = false })
     Window(
         onCloseRequest = {
             if (inTray) {
@@ -174,6 +174,39 @@ private fun ApplicationScope.DesktopApp(
         DesktopContent()
     }
 }
+
+/** The tray icon with its menu (ADR-0025). A click opens the window. */
+@Composable
+private fun ApplicationScope.AppTray(
+    tray: TrayState,
+    due: Int,
+    actions: MenuActions,
+) {
+    Tray(
+        icon = remember { resourceIcon("icons/tray.png") },
+        state = tray,
+        tooltip = stringResource(Res.string.tray_tooltip, dueText(due)),
+        onAction = actions.show,
+        menu = { TrayMenu(due, actions) },
+    )
+}
+
+/** A small window to add items without opening the main window (ADR-0030). */
+@Composable
+private fun QuickAddWindow(onClose: () -> Unit) {
+    Window(
+        onCloseRequest = onClose,
+        title = stringResource(Res.string.quick_add_window),
+        icon = remember { resourceIcon("icons/window.png") },
+        state = rememberWindowState(size = DpSize(QUICK_ADD_WIDTH.dp, QUICK_ADD_HEIGHT.dp)),
+        alwaysOnTop = true,
+    ) {
+        QuickAddApp(text = "", onClose = onClose)
+    }
+}
+
+private const val QUICK_ADD_WIDTH = 440
+private const val QUICK_ADD_HEIGHT = 560
 
 /** The app with the desktop's attachment sources and file opener (ADR-0029). */
 @Composable

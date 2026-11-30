@@ -32,6 +32,7 @@ import io.github.tfar.tohoop.feature.onboarding.onboardingModule
 import io.github.tfar.tohoop.feature.people.peopleModule
 import io.github.tfar.tohoop.feature.settings.settingsModule
 import io.github.tfar.tohoop.feature.stats.statsModule
+import io.github.tfar.tohoop.feature.tasks.QuickAddScreen
 import io.github.tfar.tohoop.feature.tasks.tasksModule
 import io.github.tfar.tohoop.main.MainScreen
 import io.github.tfar.tohoop.resources.Res
@@ -43,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 import kotlin.uuid.Uuid
 
@@ -66,6 +68,25 @@ public fun App() {
         val deviceSettings = koinInject<DeviceSettings>()
         val reduceMotion by deviceSettings.reduceMotion.collectAsStateWithLifecycle(initialValue = false)
         ProvideMotion(reduceMotion) { AppContent() }
+    }
+}
+
+/**
+ * The quick add screen alone (ADR-0030): Android share and quick add widget, desktop tray.
+ * Koin must be started. Each call gets a new screen state, so a reopened window starts empty.
+ */
+@Composable
+public fun QuickAddApp(
+    text: String,
+    onClose: () -> Unit,
+) {
+    TohoopTheme {
+        val deviceSettings = koinInject<DeviceSettings>()
+        val reduceMotion by deviceSettings.reduceMotion.collectAsStateWithLifecycle(initialValue = false)
+        val key = remember { Uuid.random().toString() }
+        ProvideMotion(reduceMotion) {
+            QuickAddScreen(koinViewModel(key = key) { parametersOf(text) }, onClose)
+        }
     }
 }
 
