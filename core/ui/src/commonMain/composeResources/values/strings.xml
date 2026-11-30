@@ -37,4 +37,10 @@
     <string name="clock_ahead">about %1$s ahead</string>
     <string name="clock_behind">about %1$s behind</string>
     <string name="speech_input">Speak</string>
+    <string name="pattern_solid">Solid</string>
+    <string name="pattern_stripes">Stripes</string>
+    <string name="pattern_dots">Dots</string>
+    <string name="pattern_waves">Waves</string>
+    <string name="pattern_checks">Checks</string>
+    <string name="pattern_zigzag">Zigzag</string>
 </resources>

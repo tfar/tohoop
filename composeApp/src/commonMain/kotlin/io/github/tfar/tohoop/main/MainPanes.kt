@@ -37,6 +37,7 @@ import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.ui.LocalMotion
 import io.github.tfar.tohoop.core.ui.Motion
+import io.github.tfar.tohoop.feature.lists.FolderSource
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.people.PeopleScreen
@@ -48,6 +49,7 @@ import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.choose_list
 import io.github.tfar.tohoop.resources.folders_action
+import io.github.tfar.tohoop.resources.folders_all
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.stringResource
@@ -213,7 +215,10 @@ private fun sharedAxis(
 /** The slide covers a tenth of the width, as in Material's shared axis pattern. */
 private const val AXIS_FRACTION = 10
 
-/** The lists of the shown folder. The title is the folder name and opens the folder menu (ADR-0017). */
+/**
+ * The lists of the shown folder, or of all folders (ADR-0032). The title is the folder name, or
+ * "All folders", and opens the folder menu (ADR-0017).
+ */
 @Composable
 private fun ListsPane(
     session: SessionState.Connected,
@@ -221,12 +226,13 @@ private fun ListsPane(
     onOpenRoute: (Route) -> Unit,
 ) {
     var folderMenu by remember { mutableStateOf(false) }
-    val viewModel = listsViewModel(session)
-    // "New list" from the desktop menu bar (ADR-0025).
+    val all = rememberAllFolders()
+    val viewModel = listsViewModel(all ?: listOf(FolderSource(session)))
     val requests = koinInject<AppRequests>()
+    // "New list" from the desktop menu bar (ADR-0025).
     LaunchedEffect(requests, viewModel) {
         requests.requests.filterNotNull().filter { it.request == AppRequest.NEW_LIST }.collect { pending ->
-            viewModel.events.onCreate()
+            viewModel.events.onCreate(folder = session.account.localId)
             requests.done(pending)
         }
     }
@@ -234,8 +240,12 @@ private fun ListsPane(
         viewModel,
         notice = { ClockNotice(session) },
         onOpenList = onOpenList,
-        headerActions = { AppActions(session.coordinator, onOpenRoute) },
-        title = session.account.displayName,
+        // A list of another folder opens after the switch to that folder (ADR-0032).
+        onOpenListIn = { folder, id ->
+            if (folder == session.account.localId) onOpenList(id) else requests.openList(folder, id, focusAdd = false)
+        },
+        headerActions = { MergedAwareActions(session, merged = all != null, onOpenRoute) },
+        title = if (all != null) stringResource(Res.string.folders_all) else session.account.displayName,
         onTitleClick = { folderMenu = true },
         titleClickLabel = stringResource(Res.string.folders_action),
         titleMenu = { FolderMenu(folderMenu) { folderMenu = false } },
@@ -270,7 +280,11 @@ private fun ChooseListHint() {
 // Navigation entries scope these ViewModels (rememberViewModelStoreNavEntryDecorator). In two
 // panes, the lists pane is outside NavDisplay and uses the screen's store.
 @Composable
-private fun listsViewModel(session: SessionState.Connected): ListsViewModel = koinViewModel { parametersOf(session) }
+private fun listsViewModel(sources: List<FolderSource>): ListsViewModel =
+    // A new ViewModel when the folders, their names or looks change.
+    koinViewModel(
+        key = "lists:" + sources.joinToString { "${it.folder}|${it.name}|${it.look}" },
+    ) { parametersOf(sources) }
 
 @Composable
 private fun detailViewModel(

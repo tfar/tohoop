@@ -2,6 +2,9 @@ package io.github.tfar.tohoop.core.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.tfar.tohoop.core.data.db.TohoopDatabase
+import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.FolderLook
+import io.github.tfar.tohoop.core.model.FolderPattern
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.Compressor
 import io.github.tfar.tohoop.core.testing.FakeClock
@@ -209,13 +212,18 @@ class SessionManagerTest {
 
             // Someone else names both folders "Tohoop" and describes the flat (ADR-0031).
             markers["Familie"] = """{"formatVersion":"1.0","repoId":"r1","name":"Tohoop"}"""
-            markers["WG"] = """{"formatVersion":"1.0","repoId":"r2","name":"Tohoop","description":"Our flat"}"""
+            markers["WG"] =
+                """{"formatVersion":"1.0","repoId":"r2","name":"Tohoop","description":"Our flat","color":"teal","pattern":"stripes"}"""
             manager.folders.refreshFolderNames()
 
             val folders = manager.folderList.value
             assertEquals(listOf("Tohoop", "Tohoop"), folders.map { it.name }, "also the folder that is not shown")
             assertEquals(listOf(null, "Our flat"), folders.map { it.description })
             assertEquals(listOf("cloud.example.org · /Familie", "cloud.example.org · /WG"), folders.map { it.location })
+            // ADR-0032: WG shares its look; Familie gets one that WG does not use.
+            assertEquals(FolderLook(ColorToken("teal"), FolderPattern.STRIPES), folders[1].look)
+            assertEquals(listOf(false, true), folders.map { it.lookChosen })
+            assertEquals(FolderLook(ColorToken("purple"), FolderPattern.DOTS), folders[0].look)
 
             val restarted = manager()
             restarted.open()

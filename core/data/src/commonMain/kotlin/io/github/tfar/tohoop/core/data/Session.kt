@@ -1,6 +1,8 @@
 package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.FolderLook
+import io.github.tfar.tohoop.core.model.FolderLooks
 import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.Compressor
@@ -51,6 +53,10 @@ public data class FolderInfo(
     val description: String? = null,
     /** Server host and path, to tell folders with the same name apart (ADR-0031). */
     val location: String = "",
+    /** The folder's mark in the merged overview (ADR-0032): shared, or picked by the app. */
+    val look: FolderLook = FolderLooks.resolve(listOf(null)).single(),
+    /** True when [look] is shared in `tohoop.json`, false when the app picked it. */
+    val lookChosen: Boolean = false,
 )
 
 /** How this install joins a repository (ADR-0015). */
@@ -118,6 +124,7 @@ public interface FolderNaming {
     public suspend fun describeFolder(
         name: String,
         description: String?,
+        look: FolderLook? = null,
     ): Boolean
 }
 
@@ -200,6 +207,7 @@ public class SessionManager internal constructor(
                     repoId = marker?.repoId,
                     repoName = marker?.name,
                     repoDescription = marker?.description,
+                    repoLook = marker?.look,
                     localId =
                         if (known.none {
                                 it.localId == AccountSettings.MAIN_FOLDER
@@ -279,15 +287,18 @@ public class SessionManager internal constructor(
                 else -> open[active.localId] ?: SessionState.CredentialsMissing(active)
             }
         folderFlow.value =
-            known.map {
-                val account = open[it.localId]?.account ?: it
-                FolderInfo(
-                    it.localId,
-                    account.displayName,
-                    it.localId == activeId,
-                    account.repoDescription,
-                    account.location,
-                )
+            known.map { open[it.localId]?.account ?: it }.let { accounts ->
+                accounts.zip(FolderLooks.resolve(accounts.map { it.repoLook })) { account, look ->
+                    FolderInfo(
+                        account.localId,
+                        account.displayName,
+                        account.localId == activeId,
+                        account.repoDescription,
+                        account.location,
+                        look,
+                        lookChosen = account.repoLook != null,
+                    )
+                }
             }
     }
 
@@ -346,13 +357,14 @@ public class SessionManager internal constructor(
                     secret?.let {
                         (setup.inspect(folder.nextcloud(it), folder.repositoryPath) as? FolderState.Repository)?.marker
                     }
-                if (marker != null) updateNaming(folder.localId, marker.name, marker.description)
+                if (marker != null) updateNaming(folder.localId, Shared(marker.name, marker.description, marker.look))
             }
         }
 
         override suspend fun describeFolder(
             name: String,
             description: String?,
+            look: FolderLook?,
         ): Boolean {
             val session = stateFlow.value as? SessionState.Connected ?: return false
             val secret = credentials.load(session.account.credentialKey)
@@ -364,28 +376,37 @@ public class SessionManager internal constructor(
                         session.account.repositoryPath,
                         name,
                         text,
+                        look,
                     ) is RemoteResult.Ok
-            if (written) updateNaming(session.account.localId, name.trim(), text)
+            if (written) {
+                updateNaming(
+                    session.account.localId,
+                    Shared(
+                        name.trim(),
+                        text,
+                        look ?: session.account.repoLook,
+                    ),
+                )
+            }
             return written
         }
 
-        /** Caches name and description of the folder [localId] in its settings and the open session. */
+        /** Caches the shared values of the folder [localId] in its settings and the open session. */
         private suspend fun updateNaming(
             localId: String,
-            name: String?,
-            description: String?,
+            shared: Shared,
         ) {
             val changed =
                 mutex.withLock {
                     val stored = known.firstOrNull { it.localId == localId }
-                    if (stored == null || (stored.repoName == name && stored.repoDescription == description)) {
+                    if (stored == null || shared.matches(stored)) {
                         null
                     } else {
-                        val account = stored.copy(repoName = name, repoDescription = description)
+                        val account = shared.applyTo(stored)
                         known.replaceAll { if (it.localId == localId) account else it }
                         open[localId]?.let {
                             open[localId] =
-                                it.copy(account = it.account.copy(repoName = name, repoDescription = description))
+                                it.copy(account = shared.applyTo(it.account))
                         }
                         publish()
                         account
@@ -400,4 +421,17 @@ public class SessionManager internal constructor(
                 publish()
             }
     }
+}
+
+/** The shared values of a folder from `tohoop.json` (ADR-0018, ADR-0031, ADR-0032). */
+private class Shared(
+    val name: String?,
+    val description: String?,
+    val look: FolderLook?,
+) {
+    fun matches(account: AccountSettings): Boolean =
+        account.repoName == name && account.repoDescription == description && account.repoLook == look
+
+    fun applyTo(account: AccountSettings): AccountSettings =
+        account.copy(repoName = name, repoDescription = description, repoLook = look)
 }

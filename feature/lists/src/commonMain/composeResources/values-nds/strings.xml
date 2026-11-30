@@ -37,4 +37,6 @@
     <string name="delete_text_other">Dormit deist du de List, ehr Ünnerlisten un %1$d Opgaven weg.</string>
     <string name="sync_on_battery">Op Akku. Tohoop synchroniseert, wenn du dat wullt, un na dien Ännern.</string>
     <string name="sync_manual_only">Automaatsch Synchroniseren is ut. Tohoop synchroniseert, wenn du dat wullt, un na dien Ännern.</string>
+    <string name="list_in_folder">%1$s, in %2$s</string>
+    <string name="editor_folder">Gemeensam Ordner</string>
 </resources>

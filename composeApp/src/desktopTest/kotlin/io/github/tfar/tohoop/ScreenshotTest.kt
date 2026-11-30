@@ -6,7 +6,14 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import io.github.tfar.tohoop.core.data.DeviceSettings
+import io.github.tfar.tohoop.core.data.ListDraft
 import io.github.tfar.tohoop.core.data.PlatformInfo
+import io.github.tfar.tohoop.core.data.inMemorySession
+import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.FolderLooks
+import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.testing.FakeRemoteStore
+import io.github.tfar.tohoop.feature.lists.FolderSource
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.people.PeopleScreen
@@ -67,9 +74,13 @@ class ScreenshotTest {
     fun keyScreensRenderInAllLanguagesAndThemes() =
         runTest(dispatcher) {
             val data = SampleData(dispatcher).apply { fill() }
+            val folders = allFolders(data)
             val screens =
                 mapOf<String, @Composable () -> Unit>(
                     "lists" to { ListsScreen(ListsViewModel(data.session, data.preferences), onOpenList = {}) },
+                    // ADR-0032: three folders with three looks, to check the marks in both themes.
+                    "all-folders" to
+                        { ListsScreen(ListsViewModel(folders, data.preferences), onOpenList = {}) },
                     "shopping" to { ListDetailScreen(detail(data, data.shopping.value), onBack = {}, onOpenList = {}) },
                     "household" to
                         { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },
@@ -164,5 +175,25 @@ class ScreenshotTest {
         const val FRAMES = 5
         const val FRAME_NANOS = 100_000_000L
         const val SAMPLE_STEP = 8
+    }
+
+    /** The sample folder and two more, each with its own look (ADR-0032). */
+    private suspend fun allFolders(data: SampleData): List<FolderSource> {
+        var next = 0
+
+        fun folder(id: String) =
+            inMemorySession(FakeRemoteStore.withRepository(), data.clock, dispatcher, { "$id-${++next}" })
+                .let { it.copy(account = it.account.copy(localId = id)) }
+        val flat = folder("wg")
+        flat.commands.lists.create(ListDraft("Einkauf", "🛒", ColorToken("green"), ListKind.SHOPPING))
+        flat.commands.lists.create(ListDraft("Putzplan", "🧹", null, ListKind.HOUSEHOLD))
+        val club = folder("club")
+        club.commands.lists.create(ListDraft("Training", "⚽", null, ListKind.PLAIN))
+        val looks = FolderLooks.resolve(listOf(null, null, null))
+        return listOf(
+            FolderSource(data.session, "Familie", looks[0]),
+            FolderSource(flat, "WG", looks[1]),
+            FolderSource(club, "Verein", looks[2]),
+        )
     }
 }

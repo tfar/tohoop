@@ -38,4 +38,10 @@
     <string name="clock_ahead">so üm %1$s vör</string>
     <string name="clock_behind">so üm %1$s achter</string>
     <string name="speech_input">Snacken</string>
+    <string name="pattern_solid">Eenfarvig</string>
+    <string name="pattern_stripes">Strepen</string>
+    <string name="pattern_dots">Punkten</string>
+    <string name="pattern_waves">Bülgen</string>
+    <string name="pattern_checks">Ruten</string>
+    <string name="pattern_zigzag">Zickzack</string>
 </resources>

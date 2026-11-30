@@ -36,4 +36,6 @@
     <string name="delete_text_other">This deletes the list, its sub-lists and %1$d tasks.</string>
     <string name="sync_on_battery">On battery. Tohoop syncs when you ask and after your changes.</string>
     <string name="sync_manual_only">Automatic sync is off. Tohoop syncs when you ask and after your changes.</string>
+    <string name="list_in_folder">%1$s, in %2$s</string>
+    <string name="editor_folder">Shared folder</string>
 </resources>
