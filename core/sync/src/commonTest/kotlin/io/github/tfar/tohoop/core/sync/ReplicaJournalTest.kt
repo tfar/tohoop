@@ -36,8 +36,9 @@ class ReplicaJournalTest {
         override fun onUploaded(
             sequence: Long,
             count: Int,
+            uploaded: List<Op>,
         ) {
-            applied += pending.take(count)
+            applied += uploaded
             repeat(count) { pending.removeAt(0) }
             nextSequence = sequence + 1
         }
@@ -115,5 +116,30 @@ class ReplicaJournalTest {
             assertEquals(alice.state.canonicalDump(), restored.state.canonicalDump())
             assertEquals(alice.state.snapshotId, restored.state.snapshotId)
             assertEquals(1L, restored.cursor(device("dev_b")))
+        }
+
+    /** ADR-0028: the merged segment, the writer, its restored copy and a reader agree. */
+    @Test
+    fun mergedUploadKeepsWriterReaderAndRestoredCopyEqual() =
+        runTest {
+            val clock = FakeClock()
+            val remote = FakeRemoteStore.withRepository()
+            val journal = RecordingJournal()
+            val alice = Replica(device("dev_a"), user("alice"), clock, journal = journal)
+            val task = taskRef("t")
+            alice.setFields(listRef("l"), mapOf(Fields.NAME to JsonPrimitive("Home")))
+            alice.setFields(task, mapOf(Fields.LIST_ID to JsonPrimitive("l"), Fields.TITLE to JsonPrimitive("Milk")))
+            listOf("a", "b", "c", "d").forEach { key ->
+                clock.now += kotlin.time.Duration.parse("1s")
+                alice.setFields(task, mapOf(Fields.SORT_KEY to JsonPrimitive(key)))
+            }
+            assertIs<SyncResult.Success>(SyncEngine(remote, Compressor.None).sync(alice))
+            assertEquals(3, journal.applied.size, "list, task creation and the last sortKey write")
+
+            val bob = Replica(device("dev_b"), user("bob"), clock)
+            assertIs<SyncResult.Success>(SyncEngine(remote, Compressor.None).sync(bob))
+            val restored = Replica(device("dev_a"), user("alice"), clock, journal.snapshot())
+            assertEquals(alice.state.canonicalDump(), bob.state.canonicalDump())
+            assertEquals(alice.state.canonicalDump(), restored.state.canonicalDump())
         }
 }

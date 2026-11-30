@@ -119,7 +119,9 @@ public class SyncEngine(
     private suspend fun upload(replica: Replica): Step<Int> {
         val ops = replica.pendingOps
         if (ops.isEmpty()) return Step.Done(0)
-        return tryUpload(replica, compressor.compress(OpCodec.encode(ops)), ops.size, attemptsLeft = UPLOAD_ATTEMPTS)
+        // The segment holds only the newest write of each field (ADR-0028); all ops count as sent.
+        val content = compressor.compress(OpCodec.encode(OutboxMerge.merge(ops)))
+        return tryUpload(replica, content, ops.size, attemptsLeft = UPLOAD_ATTEMPTS)
     }
 
     private suspend fun tryUpload(

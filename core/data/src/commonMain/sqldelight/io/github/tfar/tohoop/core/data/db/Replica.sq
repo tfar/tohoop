@@ -22,8 +22,8 @@ CREATE TABLE replica_meta (
 insertOp:
 INSERT OR IGNORE INTO op(hlc, line, pending) VALUES (?, ?, ?);
 
-markOldestUploaded:
-UPDATE op SET pending = 0 WHERE hlc IN (SELECT hlc FROM op WHERE pending = 1 ORDER BY hlc LIMIT :count);
+deleteOldestPending:
+DELETE FROM op WHERE hlc IN (SELECT hlc FROM op WHERE pending = 1 ORDER BY hlc LIMIT :count);
 
 selectApplied:
 SELECT line FROM op WHERE pending = 0 ORDER BY hlc;

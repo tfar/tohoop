@@ -27,6 +27,8 @@ public interface ReplicaJournal {
     public fun onUploaded(
         sequence: Long,
         count: Int,
+        /** What the segment holds: the [count] oldest outbox operations, merged (ADR-0028). Store these. */
+        uploaded: List<Op>,
     )
 
     /** A read completed at repository folder tag [tag]. */
@@ -54,6 +56,7 @@ public interface ReplicaJournal {
         override fun onUploaded(
             sequence: Long,
             count: Int,
+            uploaded: List<Op>,
         ): Unit = Unit
 
         override fun onRepositoryTag(tag: String): Unit = Unit
@@ -263,11 +266,15 @@ public class Replica(
         ): SnapshotDto = state.export(hlcClock.now(), cursors.toMap(), foldBefore, gcBefore)
 
         fun markUploaded(count: Int) {
+            val sent = outbox.take(count)
+            val merged = OutboxMerge.merge(sent)
             repeat(count) { outbox.removeAt(0) }
+            // Keep the same history as the devices that read the merged segment (ADR-0028).
+            state.history.replace(sent, merged)
             val sequence = nextSequence
             cursors[deviceId] = sequence
             nextSequence++
-            journal.onUploaded(sequence, count)
+            journal.onUploaded(sequence, count, merged)
         }
 
         fun completeRead(tag: String) {

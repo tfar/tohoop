@@ -36,9 +36,19 @@ internal class TaskHistory {
         task: String,
         change: ChangeRecord,
     ) {
-        val changes = byTask.getOrPut(task) { mutableMapOf() }
-        changes[change.hlc] = change
-        while (changes.size > MAX_PER_TASK) changes.remove(changes.keys.min())
+        byTask.getOrPut(task) { mutableMapOf() }[change.hlc] = change
+    }
+
+    /**
+     * Replaces the records of [old] operations with those of [new] ones: the writer of an
+     * upload keeps the same history as the devices that read the merged segment (ADR-0028).
+     */
+    fun replace(
+        old: List<Op>,
+        new: List<Op>,
+    ) {
+        old.forEach { op -> entityOf(op)?.let { byTask[it.id]?.remove(op.hlc) } }
+        new.forEach(::record)
     }
 
     /** Drops changes older than [horizonMillis], like tombstones (ADR-0003). */
@@ -47,9 +57,12 @@ internal class TaskHistory {
         byTask.values.removeAll { it.isEmpty() }
     }
 
-    /** Changes per task id, newest first. */
+    /**
+     * The newest [MAX_PER_TASK] changes per task id, newest first. The limit applies here, not
+     * when adding: removing a record (ADR-0028) must not bring back one that was cut off.
+     */
     fun all(): Map<String, List<ChangeRecord>> =
-        byTask.mapValues { (_, changes) -> changes.values.sortedByDescending { it.hlc } }
+        byTask.mapValues { (_, changes) -> changes.values.sortedByDescending { it.hlc }.take(MAX_PER_TASK) }
 
     private fun entityOf(op: Op): EntityRef? =
         when (op) {
