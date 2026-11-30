@@ -12,6 +12,7 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Sub-list | sub-list | Unterliste | Ünnerlist | |
 | Sub-task (`parentId` on a task) | sub-task | Unteraufgabe | Ünneropgaav | One level, ADR-0022 |
 | Move to | move to | verschieben nach | verschuven na | Move sheet for lists and tasks |
+| Attachment | attachment | Anhang | Anhang | Photo, picture or file on a task, ADR-0029 |
 | Flat view | flat view | flache Ansicht | flache Ansicht | nds: review |
 | `Task` | task | Aufgabe | Opgaav | |
 | Shopping list (`kind=shopping`) | shopping list | Einkaufsliste | Inkoopslist | |

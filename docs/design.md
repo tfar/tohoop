@@ -76,9 +76,9 @@ erDiagram
 | Entity | Fields (all LWW per field unless noted) |
 |---|---|
 | User | `nickname`, `avatarEmoji`, `colorToken`, `deleted` |
-| Device | `userId`, `name`, `platform`, `deleted` |
+| Device | `userId`, `name`, `platform`, `clockOffsetMinutes` (ADR-0027), `deleted` |
 | List | `name`, `emoji`, `colorToken`, `parentId`, `sortKey`, `defaultSort`, `showFlat` (shared default; each device can override it locally), `kind` (`shopping` / `household` / `plain`), `hideDone` (ADR-0021), `deleted` |
-| Task | `listId`, `parentId` (parent task, ADR-0022), `title`, `notes`, `quantity`, `sortKey`, `recurrence`, `done` (non-repeating tasks only), `deleted`; `tags` is an add-wins set |
+| Task | `listId`, `parentId` (parent task, ADR-0022), `title`, `notes`, `quantity`, `sortKey`, `recurrence`, `done` (non-repeating tasks only), `deleted`; `tags` and `attachments` (ADR-0029) are add-wins sets |
 | Tag | `name`, `emoji`, `colorToken`, `kind` (`shop` / `general`), `deleted` |
 | Completion | Immutable fact: `taskId`, `userId`, `deviceId`, `at`. Can be revoked by id (undo). |
 | Favorite | Add-wins set per user of list ids |
@@ -90,6 +90,13 @@ erDiagram
   show a sub-task at top level when its parent is missing, in another list, or a sub-task
   itself, so concurrent edits give the same tree on every device. A sub-task's `sortKey`
   orders it among its siblings. Completing a repeating parent resets its sub-tasks.
+- **Attachments (ADR-0029).** Photos, pictures and files on tasks. References live in the
+  task set `attachments`; the files are in `attachments/` on the server, written once and
+  uploaded before the segments. Photos are scaled to 2048 px JPEG without metadata (25 MB
+  limit). Devices download files on demand into a 200 MB cache.
+- **Uploads (ADR-0028).** A segment holds only the newest write of each field of the outbox.
+- **Clock check (ADR-0027).** Each device compares its clock with the server's `Date`
+  header and stores the offset in its device record; a wrong clock shows a warning.
 - **Smart sync (ADR-0024).** An optional sync frequency that learns from other devices'
   changes in the last 28 days, in 6 day parts × weekday/weekend, within the Often and
   Rarely bounds.
