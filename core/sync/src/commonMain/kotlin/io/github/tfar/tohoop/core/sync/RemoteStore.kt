@@ -1,6 +1,8 @@
 package io.github.tfar.tohoop.core.sync
 
 import io.github.tfar.tohoop.core.model.DeviceId
+import kotlin.time.Duration
+import kotlin.time.Instant
 
 /** Result of one remote request. Expected failures are values, not exceptions. */
 public sealed interface RemoteResult<out T> {
@@ -67,6 +69,18 @@ public interface RemoteStore {
 
     /** Deletes a file. A missing file gives [RemoteResult.NotFound]. */
     public suspend fun delete(path: String): RemoteResult<Unit>
+
+    /** The server clock at the newest response, for skew detection (ADR-0027). Null if unknown. */
+    public val serverClock: ServerClock? get() = null
+}
+
+/** The server's `Date` at a response, and the local time the response arrived (ADR-0027). */
+public data class ServerClock(
+    val server: Instant,
+    val receivedAt: Instant,
+) {
+    /** How far the local clock is ahead of the server; negative when behind. */
+    val offset: Duration get() = receivedAt - server
 }
 
 /** File names in the repository (ADR-0002). */

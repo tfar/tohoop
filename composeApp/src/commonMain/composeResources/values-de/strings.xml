@@ -40,4 +40,5 @@
     <string name="menu_lists">Listen</string>
     <string name="menu_people">Personen und Geräte</string>
     <string name="menu_stats">Statistik</string>
+    <string name="clock_notice">Die Uhr dieses Geräts geht %1$s. Seine Änderungen können neuere von anderen Geräten überschreiben. Schalte Datum und Uhrzeit automatisch ein.</string>
 </resources>

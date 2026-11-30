@@ -73,6 +73,8 @@ public object FieldValues {
 internal object FieldReader {
     fun readString(value: JsonElement?): String? = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
 
+    fun readInt(value: JsonElement?): Int? = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull()
+
     fun readBool(value: JsonElement?): Boolean? =
         when ((value as? JsonPrimitive)?.takeUnless { it.isString }?.content) {
             "true" -> true

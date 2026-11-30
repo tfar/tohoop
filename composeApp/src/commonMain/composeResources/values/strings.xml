@@ -40,4 +40,5 @@
     <string name="menu_lists">Lists</string>
     <string name="menu_people">People and devices</string>
     <string name="menu_stats">Statistics</string>
+    <string name="clock_notice">This device's clock is %1$s. Its changes can win over newer ones from other devices. Turn on automatic date and time.</string>
 </resources>

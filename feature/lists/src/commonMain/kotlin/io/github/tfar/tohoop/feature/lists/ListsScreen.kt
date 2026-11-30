@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.feature.lists
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -59,6 +60,8 @@ public fun ListsScreen(
     onTitleClick: (() -> Unit)? = null,
     titleClickLabel: String? = null,
     titleMenu: @Composable () -> Unit = {},
+    /** A notice above the lists from the app, for example a wrong clock (ADR-0027). */
+    notice: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ListsContent(
@@ -67,7 +70,7 @@ public fun ListsScreen(
         onOpenList,
         modifier,
         headerActions,
-        ListsTitle(title, onTitleClick, titleClickLabel, titleMenu),
+        ListsTitle(title, onTitleClick, titleClickLabel, titleMenu, notice),
     )
     ListsDialogs(state.dialog, viewModel.events)
 }
@@ -111,7 +114,10 @@ private fun ListsContent(
             )
         },
     ) { padding ->
-        ListsBody(state, events, onOpenList, Modifier.padding(padding))
+        Column(Modifier.padding(padding)) {
+            title.notice()
+            ListsBody(state, events, onOpenList, Modifier.weight(1f))
+        }
     }
 }
 
@@ -183,4 +189,5 @@ private class ListsTitle(
     val onClick: (() -> Unit)?,
     val clickLabel: String?,
     val menu: @Composable () -> Unit,
+    val notice: @Composable () -> Unit,
 )

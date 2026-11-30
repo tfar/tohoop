@@ -2,6 +2,8 @@ package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.EntityRef
+import io.github.tfar.tohoop.core.sync.EntityType
+import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.Op
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.RepositoryView
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -173,11 +176,36 @@ public class SyncCoordinator internal constructor(
         withContext(replicaDispatcher) {
             val outcome =
                 policy.skip(trigger)
-                    ?: SyncOutcome.Completed(engine.sync(replica), clock.now()).also { compactAfter(it) }
+                    ?: SyncOutcome.Completed(engine.sync(replica), clock.now()).also {
+                        compactAfter(it)
+                        checkClock(it)
+                    }
             publish()
             lastOutcomeState.value = outcome
             outcome
         }
+
+    /**
+     * ADR-0027: compares this device's clock with the server and stores the offset in this
+     * device's record when it changes. Not undoable: it is no user change.
+     */
+    private suspend fun checkClock(outcome: SyncOutcome.Completed) {
+        val measured = engine.serverClock
+        if (outcome.result !is SyncResult.Success || measured == null) return
+        val report = ClockSkew.report(measured.offset)
+        val stored =
+            replica.state
+                .materialize()
+                .devices[replica.deviceId]
+                ?.clockOffsetMinutes ?: 0
+        if (ClockSkew.shouldWrite(stored, report)) {
+            replica.setFields(
+                EntityRef(EntityType.DEVICE, replica.deviceId.value),
+                mapOf(Fields.CLOCK_OFFSET to JsonPrimitive(report)),
+            )
+            uploads.schedule(settings.sendDelay.first().duration)
+        }
+    }
 
     /** ADR-0003: any device compacts after a successful sync, at most once per day. */
     private suspend fun compactAfter(outcome: SyncOutcome.Completed) {

@@ -31,4 +31,10 @@
     <string name="move_all">Alle Listen</string>
     <string name="move_current">%1$s, aktueller Ort</string>
     <string name="move_no_match">Keine Liste passt</string>
+    <string name="clock_hours_one">%1$d Stunde</string>
+    <string name="clock_hours_other">%1$d Stunden</string>
+    <string name="clock_minutes_one">%1$d Minute</string>
+    <string name="clock_minutes_other">%1$d Minuten</string>
+    <string name="clock_ahead">etwa %1$s vor</string>
+    <string name="clock_behind">etwa %1$s nach</string>
 </resources>

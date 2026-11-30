@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.sync.RemoteEntry
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.sync.RemoteStore
 import io.github.tfar.tohoop.core.sync.RepositoryLayout
+import io.github.tfar.tohoop.core.sync.ServerClock
 import io.github.tfar.tohoop.core.sync.TaggedContent
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -38,6 +39,9 @@ public class FakeRemoteStore : RemoteStore {
     public var loseNextCreateResponse: Boolean = false
 
     public val requestCount: Int get() = gate.count
+
+    /** What the server clock said at the last response (ADR-0027). Null: no `Date` header. */
+    override var serverClock: ServerClock? = null
 
     public fun put(
         path: String,

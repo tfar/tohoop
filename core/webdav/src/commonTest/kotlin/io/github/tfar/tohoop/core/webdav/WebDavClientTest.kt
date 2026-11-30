@@ -247,4 +247,25 @@ class WebDavClientTest {
             assertEquals(RemoteResult.NotFound, webDav.delete("gone"))
             assertEquals("DELETE", requests.first().method.value)
         }
+
+    /** ADR-0027: the client keeps the server's Date header with the local arrival time. */
+    @Test
+    fun keepsTheServerClockFromTheDateHeader() =
+        runTest {
+            val local =
+                object : kotlin.time.Clock {
+                    override fun now() = kotlin.time.Instant.parse("2026-11-30T15:00:00Z")
+                }
+            val engine =
+                MockEngine {
+                    val date = if (it.url.encodedPath.endsWith("bad")) "not a date" else "Mon, 30 Nov 2026 12:00:00 GMT"
+                    respond("x", HttpStatusCode.OK, headersOf(HttpHeaders.Date, date))
+                }
+            val dav = WebDavClient(HttpClient(engine), root, DavCredentials("anna", "app-password"), local)
+            assertEquals(null, dav.serverClock)
+            dav.read("ops/a")
+            assertEquals(kotlin.time.Duration.parse("3h"), dav.serverClock?.offset)
+            dav.read("ops/bad")
+            assertEquals(kotlin.time.Duration.parse("3h"), dav.serverClock?.offset, "a bad header changes nothing")
+        }
 }

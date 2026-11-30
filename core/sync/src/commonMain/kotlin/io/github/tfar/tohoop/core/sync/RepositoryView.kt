@@ -104,7 +104,13 @@ internal fun EntityRecord.string(name: String): String? = FieldReader.readString
 internal fun EntityRecord.color(): ColorToken? = string(Fields.COLOR)?.let(::ColorToken)
 
 private fun EntityRecord.toDevice(id: DeviceId) =
-    Device(id, string(Fields.USER_ID)?.let(::UserId), string(Fields.NAME).orEmpty(), string(Fields.PLATFORM))
+    Device(
+        id,
+        string(Fields.USER_ID)?.let(::UserId),
+        string(Fields.NAME).orEmpty(),
+        string(Fields.PLATFORM),
+        FieldReader.readInt(fields[Fields.CLOCK_OFFSET]?.value) ?: 0,
+    )
 
 private fun EntityRecord.toTag(id: TagId) =
     Tag(

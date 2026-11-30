@@ -142,6 +142,9 @@ public object Fields {
     /** User: active link code (ADR-0015). Empty or null when none. */
     public const val LINK_CODE: String = "linkCode"
 
+    /** Device: offset of its clock against the server in whole minutes, 0 when right (ADR-0027). */
+    public const val CLOCK_OFFSET: String = "clockOffsetMinutes"
+
     /** User: link code expiry, ISO instant (ADR-0015). */
     public const val LINK_CODE_EXPIRES: String = "linkCodeExpires"
 }
