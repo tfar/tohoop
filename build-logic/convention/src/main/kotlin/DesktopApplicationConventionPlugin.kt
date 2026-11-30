@@ -12,9 +12,17 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         pluginManager.apply(libs.pluginId("compose-multiplatform"))
         pluginManager.apply(libs.pluginId("compose-compiler"))
         pluginManager.apply("tohoop.quality")
+        pluginManager.apply("tohoop.licenses")
+        // ADR-0026: list what the packaged app ships.
+        extensions.configure<LicensesExtension> {
+            configuration.set("runtimeClasspath")
+            packageName.set("io.github.tfar.tohoop.desktop")
+        }
+        val licenses = tasks.named("generateLicenses", GenerateLicensesTask::class.java)
 
         extensions.configure<KotlinJvmProjectExtension> {
             compilerOptions { jvmTarget.set(DESKTOP_JVM_TARGET) }
+            sourceSets.getByName("main").kotlin.srcDir(licenses.flatMap { it.outputDir })
         }
         tasks.withType<JavaCompile>().configureEach {
             options.release.set(DESKTOP_JAVA_RELEASE)
