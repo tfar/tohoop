@@ -11,6 +11,8 @@ class QualityConventionPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
         pluginManager.apply(libs.pluginId("ktlint"))
         pluginManager.apply(libs.pluginId("detekt"))
+        // Every module: raise libraries with known vulnerabilities (Dependabot alerts).
+        pluginManager.apply("tohoop.security")
 
         extensions.configure<KtlintExtension> {
             version.set(libs.versionOf("ktlint"))

@@ -36,6 +36,17 @@ ktlint-gradle = "14.2.0"
 # 1.7.0 fixed that. Approved by the maintainer on 2026-11-29.
 ktlint = "1.8.0"
 
+# Minimum versions of transitive libraries with known vulnerabilities (Dependabot alerts of
+# 2026-11-30). None is a direct dependency; build-logic's SecurityFloors raises them wherever
+# they are resolved, and build.gradle.kts raises them on the plugin classpath.
+secure-guava = "33.7.2"
+secure-bouncycastle = "1.85"
+secure-logback = "1.5.34"
+secure-jose4j = "0.9.6"
+secure-jdom2 = "2.0.6.1"
+secure-commons-lang3 = "3.18.0"
+secure-httpclient = "4.5.14"
+
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }

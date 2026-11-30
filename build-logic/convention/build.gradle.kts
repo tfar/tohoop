@@ -31,6 +31,10 @@ gradlePlugin {
             id = "tohoop.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("security") {
+            id = "tohoop.security"
+            implementationClass = "SecurityConventionPlugin"
+        }
         register("licenses") {
             id = "tohoop.licenses"
             implementationClass = "LicensesConventionPlugin"
