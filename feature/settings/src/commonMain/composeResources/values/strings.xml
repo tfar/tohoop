@@ -34,4 +34,7 @@
     <string name="send_delay_30s">30 seconds</string>
     <string name="send_delay_1min">1 minute</string>
     <string name="send_delay_5min">5 minutes</string>
+    <string name="section_display">Display</string>
+    <string name="reduce_motion">Reduce motion</string>
+    <string name="reduce_motion_detail">Turns off animations and effects on this device. Android's “Remove animations” setting turns them off, too.</string>
 </resources>

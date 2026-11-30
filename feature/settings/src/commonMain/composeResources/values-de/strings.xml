@@ -35,4 +35,7 @@
     <string name="send_delay_30s">30 Sekunden</string>
     <string name="send_delay_1min">1 Minute</string>
     <string name="send_delay_5min">5 Minuten</string>
+    <string name="section_display">Darstellung</string>
+    <string name="reduce_motion">Bewegung reduzieren</string>
+    <string name="reduce_motion_detail">Schaltet Animationen und Effekte auf diesem Gerät aus. Die Android-Einstellung „Animationen entfernen“ schaltet sie auch aus.</string>
 </resources>

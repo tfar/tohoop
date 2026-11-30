@@ -21,9 +21,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.dataModule
+import io.github.tfar.tohoop.core.ui.ProvideMotion
 import io.github.tfar.tohoop.feature.lists.listsModule
 import io.github.tfar.tohoop.feature.onboarding.OnboardingScreen
 import io.github.tfar.tohoop.feature.onboarding.onboardingModule
@@ -59,6 +61,16 @@ public fun sharedModules(): List<Module> =
 @Composable
 public fun App() {
     TohoopTheme {
+        val deviceSettings = koinInject<DeviceSettings>()
+        val reduceMotion by deviceSettings.reduceMotion.collectAsStateWithLifecycle(initialValue = false)
+        ProvideMotion(reduceMotion) { AppContent() }
+    }
+}
+
+/** The screen for the session state. */
+@Composable
+private fun AppContent() {
+    run {
         val sessions = koinInject<SessionManager>()
         val state by sessions.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()

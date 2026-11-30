@@ -32,6 +32,11 @@ public interface DeviceSettings {
     /** Wait after a local change before it is sent. 30 seconds by default. */
     public val sendDelay: Flow<SendDelay>
 
+    /** "Reduce motion": no animations or effects on this device (ADR-0023). Off by default. */
+    public val reduceMotion: Flow<Boolean>
+
+    public suspend fun setReduceMotion(enabled: Boolean)
+
     public suspend fun setCleanupOldFiles(enabled: Boolean)
 
     public suspend fun setSyncFrequency(frequency: SyncFrequency)
@@ -55,6 +60,11 @@ public interface DeviceSettings {
         override val syncFrequency: MutableStateFlow<SyncFrequency> = MutableStateFlow(SyncFrequency.NORMAL)
         override val onBatteryOnlyOnDemand: MutableStateFlow<Boolean> = MutableStateFlow(true)
         override val sendDelay: MutableStateFlow<SendDelay> = MutableStateFlow(SendDelay.SECONDS_30)
+        override val reduceMotion: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+        override suspend fun setReduceMotion(enabled: Boolean) {
+            reduceMotion.value = enabled
+        }
 
         override suspend fun setSyncFrequency(frequency: SyncFrequency) {
             syncFrequency.value = frequency
@@ -103,6 +113,12 @@ internal class DataStoreDeviceSettings(
             SendDelay.entries.firstOrNull { it.name == prefs[SEND_DELAY] } ?: SendDelay.SECONDS_30
         }
 
+    override val reduceMotion: Flow<Boolean> = store.data.map { it[REDUCE_MOTION] ?: false }
+
+    override suspend fun setReduceMotion(enabled: Boolean) {
+        store.edit { it[REDUCE_MOTION] = enabled }
+    }
+
     override suspend fun setLastUpdateCheck(at: Instant) {
         store.edit { it[LAST_CHECK] = at.toEpochMilliseconds() }
     }
@@ -134,6 +150,7 @@ internal class DataStoreDeviceSettings(
         val FREQUENCY = stringPreferencesKey("sync_frequency")
         val ON_BATTERY = booleanPreferencesKey("on_battery_only_on_demand")
         val SEND_DELAY = stringPreferencesKey("send_delay")
+        val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
     }
 }
 

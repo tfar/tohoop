@@ -52,6 +52,15 @@ public data class SettingsUiState(
     val cleanupOldFiles: Boolean = false,
     val update: UpdateStatus = UpdateStatus.Idle,
     val sync: SyncSettingsUi = SyncSettingsUi(),
+    /** No animations or effects on this device (ADR-0023). */
+    val reduceMotion: Boolean = false,
+)
+
+/** The on/off settings of this device. */
+private data class Toggles(
+    val checkForUpdates: Boolean,
+    val cleanupOldFiles: Boolean,
+    val reduceMotion: Boolean,
 )
 
 /** The sync settings of this device. */
@@ -72,14 +81,16 @@ public class SettingsViewModel(
     private val syncSettings =
         combine(settings.syncFrequency, settings.onBatteryOnlyOnDemand, settings.sendDelay, ::SyncSettingsUi)
 
+    private val toggles =
+        combine(settings.checkForUpdates, settings.cleanupOldFiles, settings.reduceMotion, ::Toggles)
+
     public val state: StateFlow<SettingsUiState> =
         combine(
-            settings.checkForUpdates,
-            settings.cleanupOldFiles,
+            toggles,
             status,
             updates.available,
             syncSettings,
-        ) { check, cleanup, current, available, sync ->
+        ) { toggles, current, available, sync ->
             val shown =
                 if (current == UpdateStatus.Idle &&
                     available != null
@@ -88,7 +99,14 @@ public class SettingsViewModel(
                 } else {
                     current
                 }
-            SettingsUiState(updates.currentVersion.toString(), check, cleanup, shown, sync)
+            SettingsUiState(
+                updates.currentVersion.toString(),
+                toggles.checkForUpdates,
+                toggles.cleanupOldFiles,
+                shown,
+                sync,
+                toggles.reduceMotion,
+            )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState(version = updates.currentVersion.toString()))
 
     public fun onCheckForUpdates(enabled: Boolean) {
@@ -97,6 +115,10 @@ public class SettingsViewModel(
 
     public fun onCleanupOldFiles(enabled: Boolean) {
         viewModelScope.launch { settings.setCleanupOldFiles(enabled) }
+    }
+
+    public fun onReduceMotion(enabled: Boolean) {
+        viewModelScope.launch { settings.setReduceMotion(enabled) }
     }
 
     public fun onSyncFrequency(frequency: SyncFrequency) {

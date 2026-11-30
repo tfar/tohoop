@@ -38,6 +38,9 @@ import io.github.tfar.tohoop.feature.settings.resources.check_updates
 import io.github.tfar.tohoop.feature.settings.resources.check_updates_detail
 import io.github.tfar.tohoop.feature.settings.resources.cleanup
 import io.github.tfar.tohoop.feature.settings.resources.cleanup_detail
+import io.github.tfar.tohoop.feature.settings.resources.reduce_motion
+import io.github.tfar.tohoop.feature.settings.resources.reduce_motion_detail
+import io.github.tfar.tohoop.feature.settings.resources.section_display
 import io.github.tfar.tohoop.feature.settings.resources.section_sync
 import io.github.tfar.tohoop.feature.settings.resources.section_updates
 import io.github.tfar.tohoop.feature.settings.resources.settings_title
@@ -104,6 +107,13 @@ public fun SettingsScreen(
                 Res.string.cleanup_detail,
                 state.cleanupOldFiles,
                 viewModel::onCleanupOldFiles,
+            )
+            SectionTitle(Res.string.section_display)
+            SwitchRow(
+                Res.string.reduce_motion,
+                Res.string.reduce_motion_detail,
+                state.reduceMotion,
+                viewModel::onReduceMotion,
             )
         }
     }
