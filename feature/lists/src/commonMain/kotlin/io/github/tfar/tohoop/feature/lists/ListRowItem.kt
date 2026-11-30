@@ -86,7 +86,7 @@ internal fun ListRowItem(
                 ),
             onClick = { events.onToggleFavorite(row) },
         )
-        RowMenu(row.id, events)
+        RowMenu(row, events)
     }
 }
 
@@ -116,19 +116,21 @@ private fun ExpandToggle(
 
 @Composable
 private fun RowMenu(
-    id: ListId,
+    row: ListRow,
     events: ListsViewModel.Events,
 ) {
+    val id = row.id
+    val folder = row.folder
     var open by remember { mutableStateOf(false) }
     Box {
         IconAction(UiRes.drawable.ic_more_vert, stringResource(UiRes.string.uiMore), { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             val items =
                 listOf(
-                    Res.string.action_new_sub_list to { events.onCreate(id) },
-                    Res.string.action_edit_list to { events.onEdit(id) },
-                    Res.string.action_move_list to { events.onMove(id) },
-                    Res.string.action_delete_list to { events.onDelete(id) },
+                    Res.string.action_new_sub_list to { events.onCreate(id, folder) },
+                    Res.string.action_edit_list to { events.onEdit(id, folder) },
+                    Res.string.action_move_list to { events.onMove(id, folder) },
+                    Res.string.action_delete_list to { events.onDelete(id, folder) },
                 )
             items.forEach { (label, action) ->
                 DropdownMenuItem(

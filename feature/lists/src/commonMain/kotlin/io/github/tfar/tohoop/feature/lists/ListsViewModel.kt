@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 /** Sync state shown in the top bar. */
 public enum class SyncStatus { NEVER, RUNNING, UP_TO_DATE, FAILED, POWER_SAVE, ON_BATTERY, MANUAL_ONLY }
 
-/** One visible row of the list tree. */
+/** One visible row of the list tree. [folder] is the local id of its shared folder (ADR-0032). */
 public data class ListRow(
     val id: ListId,
     val name: String,
@@ -39,6 +39,7 @@ public data class ListRow(
     val expanded: Boolean,
     val favorite: Boolean,
     val openTasks: Int,
+    val folder: String = "",
 )
 
 public sealed interface ListsDialog {
@@ -47,6 +48,8 @@ public sealed interface ListsDialog {
         val draft: ListDraft,
         val parent: ListId? = null,
         val editing: ListId? = null,
+        /** The shared folder of the list (ADR-0032). */
+        val folder: String = "",
     ) : ListsDialog
 
     /** "Move to…": [targets] start with the top level (a null id, empty name). */
@@ -55,6 +58,7 @@ public sealed interface ListsDialog {
         val name: String,
         val targets: List<MoveTarget>,
         val recent: List<ListId> = emptyList(),
+        val folder: String = "",
     ) : ListsDialog
 
     public data class ConfirmDelete(
@@ -62,6 +66,7 @@ public sealed interface ListsDialog {
         val name: String,
         val subLists: Int,
         val tasks: Int,
+        val folder: String = "",
     ) : ListsDialog
 }
 
@@ -73,72 +78,130 @@ public data class ListsUiState(
     val dialog: ListsDialog? = null,
 )
 
-/** The list overview: favorites and the list tree. */
+/** One shared folder that the overview shows (ADR-0032). */
+public data class FolderSource(
+    val session: SessionState.Connected,
+) {
+    val folder: String get() = session.account.localId
+}
+
+/**
+ * The list overview: favorites and the list trees of one or more shared folders (ADR-0032).
+ * Rows and dialogs carry their folder; actions go to that folder's session.
+ */
 public class ListsViewModel(
-    private val session: SessionState.Connected,
+    private val sources: List<FolderSource>,
     private val preferences: ViewPreferences,
 ) : ViewModel() {
+    /** The overview of one shared folder. */
+    public constructor(session: SessionState.Connected, preferences: ViewPreferences) :
+        this(listOf(FolderSource(session)), preferences)
+
+    init {
+        require(sources.isNotEmpty()) { "The overview needs at least one folder" }
+    }
+
     private val collapsed = MutableStateFlow<Set<ListId>>(emptySet())
     private val dialog = MutableStateFlow<ListsDialog?>(null)
     private val syncing = MutableStateFlow(false)
 
+    /** Each folder's view and last sync outcome, in folder order. */
+    private val folders =
+        combine(
+            sources.map { source ->
+                combine(source.session.coordinator.view, source.session.coordinator.lastOutcome, ::Pair)
+            },
+        ) {
+            it.toList()
+        }
+
     public val state: StateFlow<ListsUiState> =
-        combine(session.coordinator.view, session.coordinator.lastOutcome, collapsed, dialog, syncing) {
-            view,
-            outcome,
-            closed,
-            openDialog,
-            running,
-            ->
-            val favorites = view.favorites[session.account.userId].orEmpty()
+        combine(folders, collapsed, dialog, syncing) { states, closed, openDialog, running ->
+            val parts = sources.zip(states) { source, (view, outcome) -> FolderPart(source, view, outcome) }
             ListsUiState(
-                favorites = favoriteRows(view, favorites),
-                tree = treeRows(view, closed, favorites),
-                sync = syncStatus(outcome, running),
+                favorites =
+                    parts
+                        .flatMap {
+                            it.favoriteRows()
+                        }.sortedWith(compareBy({ it.name.lowercase() }, { it.folder }, { it.id.value })),
+                tree = parts.flatMap { it.treeRows(closed) },
+                sync = if (running) SyncStatus.RUNNING else worst(parts.map { syncStatus(it.outcome, false) }),
                 dialog = openDialog,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ListsUiState())
 
     public val events: Events = Events()
 
-    /** User actions, grouped to keep each class small. */
+    /** The source of [folder], else the folder that has list [id], else the first one. */
+    private fun source(
+        folder: String?,
+        id: ListId? = null,
+    ): FolderSource =
+        sources.firstOrNull { it.folder == folder }
+            ?: id?.let { list -> sources.firstOrNull { list in it.session.coordinator.view.value.lists } }
+            ?: sources.first()
+
+    /** User actions, grouped to keep each class small. [folder] null: the folder that has the list. */
     public inner class Events internal constructor() {
         public fun onToggleExpanded(id: ListId) {
             collapsed.update { if (id in it) it - id else it + id }
         }
 
         public fun onToggleFavorite(row: ListRow) {
+            val session = source(row.folder.ifEmpty { null }, row.id).session
             viewModelScope.launch { session.commands.lists.setFavorite(session.account.userId, row.id, !row.favorite) }
         }
 
+        /** Syncs every folder of the overview. */
         public fun onSync() {
             viewModelScope.launch {
                 syncing.value = true
-                session.coordinator.sync(SyncTrigger.MANUAL)
+                sources.forEach { it.session.coordinator.sync(SyncTrigger.MANUAL) }
                 syncing.value = false
             }
         }
 
-        public fun onCreate(parent: ListId? = null) {
-            dialog.value = ListsDialog.Editor(ListDraft(""), parent = parent)
+        public fun onCreate(
+            parent: ListId? = null,
+            folder: String? = null,
+        ) {
+            dialog.value = ListsDialog.Editor(ListDraft(""), parent = parent, folder = source(folder, parent).folder)
         }
 
-        public fun onEdit(id: ListId) {
-            val list = session.coordinator.view.value.lists[id] ?: return
-            dialog.value = ListsDialog.Editor(ListDraft(list.name, list.emoji, list.color, list.kind), editing = id)
+        public fun onEdit(
+            id: ListId,
+            folder: String? = null,
+        ) {
+            val source = source(folder, id)
+            val list = source.session.coordinator.view.value.lists[id] ?: return
+            dialog.value =
+                ListsDialog.Editor(
+                    ListDraft(list.name, list.emoji, list.color, list.kind),
+                    editing = id,
+                    folder = source.folder,
+                )
         }
 
-        public fun onMove(id: ListId) {
-            val lists = session.coordinator.view.value.lists
+        /** "Move to" offers only lists of the same folder: lists cannot move between folders. */
+        public fun onMove(
+            id: ListId,
+            folder: String? = null,
+        ) {
+            val source = source(folder, id)
+            val lists = source.session.coordinator.view.value.lists
             val list = lists[id] ?: return
             viewModelScope.launch {
                 val recent = preferences.recentMoveTargets.first()
-                dialog.value = ListsDialog.Move(id, list.name, moveTargets(lists, id), recent)
+                dialog.value = ListsDialog.Move(id, list.name, moveTargets(lists, id), recent, source.folder)
             }
         }
 
-        public fun onDelete(id: ListId) {
-            val view = session.coordinator.view.value
+        public fun onDelete(
+            id: ListId,
+            folder: String? = null,
+        ) {
+            val source = source(folder, id)
+            val view = source.session.coordinator.view.value
             val list = view.lists[id] ?: return
             val subtree = subtreeOf(view.lists, id)
             dialog.value =
@@ -146,10 +209,8 @@ public class ListsViewModel(
                     id,
                     list.name,
                     subtree.size - 1,
-                    view.tasks.values.count {
-                        it.listId in
-                            subtree
-                    },
+                    view.tasks.values.count { it.listId in subtree },
+                    source.folder,
                 )
         }
 
@@ -161,13 +222,14 @@ public class ListsViewModel(
             val editor = dialog.value as? ListsDialog.Editor ?: return
             if (draft.name.isBlank()) return
             dialog.value = null
+            val commands = source(editor.folder).session.commands
             viewModelScope.launch {
                 val editing = editor.editing
                 if (editing == null) {
-                    session.commands.lists.create(draft, editor.parent)
+                    commands.lists.create(draft, editor.parent)
                     editor.parent?.let { parent -> collapsed.update { it - parent } }
                 } else {
-                    session.commands.lists.update(editing, draft)
+                    commands.lists.update(editing, draft)
                 }
             }
         }
@@ -175,9 +237,10 @@ public class ListsViewModel(
         public fun onMoveTo(parent: ListId?) {
             val move = dialog.value as? ListsDialog.Move ?: return
             dialog.value = null
+            val commands = source(move.folder).session.commands
             viewModelScope.launch {
                 // The dialog offers only valid targets, so a refusal means a concurrent change.
-                if (session.commands.lists.move(move.list, parent) == MoveResult.MOVED) {
+                if (commands.lists.move(move.list, parent) == MoveResult.MOVED) {
                     parent?.let { p -> collapsed.update { it - p } }
                     parent?.let { preferences.addRecentMoveTarget(it) }
                 }
@@ -187,10 +250,42 @@ public class ListsViewModel(
         public fun onConfirmDelete() {
             val delete = dialog.value as? ListsDialog.ConfirmDelete ?: return
             dialog.value = null
-            viewModelScope.launch { session.commands.lists.delete(delete.list) }
+            val commands = source(delete.folder).session.commands
+            viewModelScope.launch { commands.lists.delete(delete.list) }
         }
     }
 }
+
+/** One folder's part of the overview. */
+private class FolderPart(
+    val source: FolderSource,
+    val view: RepositoryView,
+    val outcome: SyncOutcome?,
+) {
+    private val favorites = view.favorites[source.session.account.userId].orEmpty()
+
+    fun favoriteRows(): List<ListRow> = favoriteRows(view, favorites).map { it.copy(folder = source.folder) }
+
+    fun treeRows(collapsed: Set<ListId>): List<ListRow> =
+        treeRows(view, collapsed, favorites).map {
+            it.copy(folder = source.folder)
+        }
+}
+
+/** The state that needs attention most, for the sync line of several folders. */
+private fun worst(states: List<SyncStatus>): SyncStatus =
+    states.minByOrNull { SYNC_ATTENTION.indexOf(it) } ?: SyncStatus.NEVER
+
+private val SYNC_ATTENTION =
+    listOf(
+        SyncStatus.RUNNING,
+        SyncStatus.FAILED,
+        SyncStatus.POWER_SAVE,
+        SyncStatus.ON_BATTERY,
+        SyncStatus.MANUAL_ONLY,
+        SyncStatus.NEVER,
+        SyncStatus.UP_TO_DATE,
+    )
 
 private val listOrder = compareBy<TaskList>({ it.sortKey }, { it.name.lowercase() }, { it.id.value })
 
