@@ -54,11 +54,23 @@ class SessionManagerTest {
         )
     private val account = NextcloudAccount(Url("https://cloud.example.org"), DavCredentials("anna", "app-password"))
 
+    /** `tohoop.json` per folder path, as the server has it. Paths without one answer 503. */
+    private val markers = mutableMapOf<String, String>()
+
+    private val server =
+        MockEngine { request ->
+            val folder =
+                request.url.encodedPath
+                    .removeSuffix("/tohoop.json")
+                    .substringAfterLast('/')
+            markers[folder]?.let { respond(it, HttpStatusCode.OK) } ?: respond("", HttpStatusCode.ServiceUnavailable)
+        }
+
     private fun TestScope.manager() =
         SessionManager(
             accounts,
             credentials,
-            RepositorySetup(HttpClient(MockEngine { respond("", HttpStatusCode.ServiceUnavailable) })),
+            RepositorySetup(HttpClient(server)),
             databases,
             Compressor.None,
             PowerState { false },
@@ -184,5 +196,29 @@ class SessionManagerTest {
     fun findPersonReportsAnUnreachableServer() =
         runTest {
             assertIs<PersonLookup.Unavailable>(manager().findPerson(account, "Familie", "K7P2QX"))
+        }
+
+    @Test
+    fun namesAndDescriptionsOfAllFoldersAreRefreshedAndKept() =
+        runTest {
+            val manager = manager()
+            manager.connect(account, "Familie", JoinAs.NewPerson(emoji = "🌻"))
+            manager.folders.startAdding()
+            manager.connect(account, "WG", JoinAs.NewPerson(emoji = "🦊"))
+            assertEquals(listOf("Familie", "WG"), manager.folderList.value.map { it.name })
+
+            // Someone else names both folders "Tohoop" and describes the flat (ADR-0031).
+            markers["Familie"] = """{"formatVersion":"1.0","repoId":"r1","name":"Tohoop"}"""
+            markers["WG"] = """{"formatVersion":"1.0","repoId":"r2","name":"Tohoop","description":"Our flat"}"""
+            manager.folders.refreshFolderNames()
+
+            val folders = manager.folderList.value
+            assertEquals(listOf("Tohoop", "Tohoop"), folders.map { it.name }, "also the folder that is not shown")
+            assertEquals(listOf(null, "Our flat"), folders.map { it.description })
+            assertEquals(listOf("cloud.example.org · /Familie", "cloud.example.org · /WG"), folders.map { it.location })
+
+            val restarted = manager()
+            restarted.open()
+            assertEquals(folders, restarted.folderList.value, "cached on this device")
         }
 }

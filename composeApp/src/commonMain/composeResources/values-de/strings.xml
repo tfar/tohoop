@@ -16,9 +16,9 @@
     <string name="settings_action_update">Einstellungen: Aktualisierung verfügbar</string>
     <string name="folders_action">Gemeinsame Ordner</string>
     <string name="folder_add">Gemeinsamen Ordner hinzufügen</string>
-    <string name="folder_rename">Gemeinsamen Ordner umbenennen</string>
+    <string name="folder_rename">Name und Beschreibung</string>
     <string name="folder_name">Name für alle im Ordner</string>
-    <string name="folder_rename_failed">Der Ordner konnte nicht umbenannt werden. Prüfe deine Verbindung und versuche es noch einmal.</string>
+    <string name="folder_rename_failed">Speichern ging nicht. Prüfe deine Verbindung und versuche es noch einmal.</string>
     <string name="folder_remove">Von diesem Gerät entfernen</string>
     <string name="folder_remove_text">„%1$s“ von diesem Gerät entfernen? Der gemeinsame Ordner und seine Aufgaben bleiben auf dem Server und auf den anderen Geräten.</string>
     <string name="tray_open">Tohoop öffnen</string>
@@ -43,4 +43,6 @@
     <string name="clock_notice">Die Uhr dieses Geräts geht %1$s. Seine Änderungen können neuere von anderen Geräten überschreiben. Schalte Datum und Uhrzeit automatisch ein.</string>
     <string name="tray_quick_add">Schnell hinzufügen …</string>
     <string name="quick_add_window">Zu Tohoop hinzufügen</string>
+    <string name="folder_description">Beschreibung (optional)</string>
+    <string name="folder_description_hint">Zum Beispiel: Einkauf und Haushalt für unsere Wohnung</string>
 </resources>

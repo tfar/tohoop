@@ -98,12 +98,16 @@ class RepositorySetupTest {
                         },
                     ),
                 )
-            assertEquals(RemoteResult.Ok(Unit), renamer.rename(account, "Familie", "Family Müller"))
+            assertEquals(
+                RemoteResult.Ok(Unit),
+                renamer.describe(account, "Familie", "Family Müller", " Hauptstraße 5 "),
+            )
             val writes = requests.filter { it.method.value == "PUT" }
             assertEquals(2, writes.size)
             assertEquals(listOf("\"e1\"", "\"e3\""), writes.map { it.headers[HttpHeaders.IfMatch] })
             val body = (writes.last().body as io.ktor.http.content.ByteArrayContent).bytes().decodeToString()
             assertEquals(true, "\"future\":true" in body && "\"name\":\"Family Müller\"" in body, body)
+            assertEquals(true, "\"description\":\"Hauptstraße 5\"" in body, body)
         }
 
     @Test

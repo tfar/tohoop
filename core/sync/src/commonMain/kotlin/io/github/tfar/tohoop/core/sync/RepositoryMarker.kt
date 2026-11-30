@@ -10,6 +10,8 @@ public data class RepositoryMarker(
     val repoId: String,
     /** Shared name of the folder, for example "Family Müller" (ADR-0018). Optional: 0.2.0 ignores it. */
     val name: String? = null,
+    /** Shared description of the folder (ADR-0031). Optional: older apps ignore it. */
+    val description: String? = null,
 ) {
     /** Major part of [formatVersion], or null if it is malformed. */
     public val majorVersion: Int? get() = formatVersion.substringBefore('.').toIntOrNull()

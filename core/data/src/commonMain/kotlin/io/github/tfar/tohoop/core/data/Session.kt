@@ -47,6 +47,10 @@ public data class FolderInfo(
     val localId: String,
     val name: String,
     val active: Boolean,
+    /** Shared description (ADR-0031), or null. */
+    val description: String? = null,
+    /** Server host and path, to tell folders with the same name apart (ADR-0031). */
+    val location: String = "",
 )
 
 /** How this install joins a repository (ADR-0015). */
@@ -102,13 +106,19 @@ public interface RepositoryConnector {
     ): Set<String>
 }
 
-/** Reads and changes the shared name of the active folder (ADR-0018). */
+/** Reads and changes the shared name (ADR-0018) and description (ADR-0031) of the folders. */
 public interface FolderNaming {
-    /** Reads the name from the server and updates the session if it changed. Offline: keeps the cache. */
-    public suspend fun refreshFolderName()
+    /** Reads name and description of every connected folder from the server. Offline: keeps the cache. */
+    public suspend fun refreshFolderNames()
 
-    /** Sets the shared name for everyone in the folder. Returns false if the server refused or is offline. */
-    public suspend fun renameFolder(name: String): Boolean
+    /**
+     * Sets the shared name and description of the shown folder for everyone in it. A blank
+     * [description] removes it. Returns false if the server refused or is offline.
+     */
+    public suspend fun describeFolder(
+        name: String,
+        description: String?,
+    ): Boolean
 }
 
 /**
@@ -189,6 +199,7 @@ public class SessionManager internal constructor(
                     deviceId = DeviceId("dev-" + Uuid.random()),
                     repoId = marker?.repoId,
                     repoName = marker?.name,
+                    repoDescription = marker?.description,
                     localId =
                         if (known.none {
                                 it.localId == AccountSettings.MAIN_FOLDER
@@ -268,7 +279,16 @@ public class SessionManager internal constructor(
                 else -> open[active.localId] ?: SessionState.CredentialsMissing(active)
             }
         folderFlow.value =
-            known.map { FolderInfo(it.localId, (open[it.localId]?.account ?: it).displayName, it.localId == activeId) }
+            known.map {
+                val account = open[it.localId]?.account ?: it
+                FolderInfo(
+                    it.localId,
+                    account.displayName,
+                    it.localId == activeId,
+                    account.repoDescription,
+                    account.location,
+                )
+            }
     }
 
     /** Fills in the repository id for installs from before M5, once. Offline: try again next start. */
@@ -318,48 +338,60 @@ public class SessionManager internal constructor(
                 publish()
             }
 
-        override suspend fun refreshFolderName() {
-            val session = stateFlow.value as? SessionState.Connected
-            val secret = session?.let { credentials.load(it.account.credentialKey) }
-            val marker =
-                if (session == null || secret == null) {
-                    null
-                } else {
-                    (
-                        setup.inspect(
-                            session.account.nextcloud(secret),
-                            session.account.repositoryPath,
-                        ) as? FolderState.Repository
-                    )?.marker
-                }
-            if (session != null && marker != null) updateName(session, marker.name)
+        override suspend fun refreshFolderNames() {
+            val folders = mutex.withLock { known.toList() }
+            for (folder in folders) {
+                val secret = credentials.load(folder.credentialKey)
+                val marker =
+                    secret?.let {
+                        (setup.inspect(folder.nextcloud(it), folder.repositoryPath) as? FolderState.Repository)?.marker
+                    }
+                if (marker != null) updateNaming(folder.localId, marker.name, marker.description)
+            }
         }
 
-        override suspend fun renameFolder(name: String): Boolean {
+        override suspend fun describeFolder(
+            name: String,
+            description: String?,
+        ): Boolean {
             val session = stateFlow.value as? SessionState.Connected ?: return false
             val secret = credentials.load(session.account.credentialKey)
-            val renamed =
+            val text = description?.trim()?.takeIf { it.isNotEmpty() }
+            val written =
                 secret != null &&
-                    setup.rename(
+                    setup.describe(
                         session.account.nextcloud(secret),
                         session.account.repositoryPath,
                         name,
+                        text,
                     ) is RemoteResult.Ok
-            if (renamed) updateName(session, name.trim())
-            return renamed
+            if (written) updateNaming(session.account.localId, name.trim(), text)
+            return written
         }
 
-        private suspend fun updateName(
-            session: SessionState.Connected,
+        /** Caches name and description of the folder [localId] in its settings and the open session. */
+        private suspend fun updateNaming(
+            localId: String,
             name: String?,
+            description: String?,
         ) {
-            if (session.account.repoName == name) return
-            val account = session.account.copy(repoName = name)
-            accounts.save(account)
-            edit {
-                if (open[account.localId] == session) open[account.localId] = session.copy(account = account)
-                known.replaceAll { if (it.localId == account.localId) account else it }
-            }
+            val changed =
+                mutex.withLock {
+                    val stored = known.firstOrNull { it.localId == localId }
+                    if (stored == null || (stored.repoName == name && stored.repoDescription == description)) {
+                        null
+                    } else {
+                        val account = stored.copy(repoName = name, repoDescription = description)
+                        known.replaceAll { if (it.localId == localId) account else it }
+                        open[localId]?.let {
+                            open[localId] =
+                                it.copy(account = it.account.copy(repoName = name, repoDescription = description))
+                        }
+                        publish()
+                        account
+                    }
+                }
+            changed?.let { accounts.save(it) }
         }
 
         private suspend fun edit(change: () -> Unit) =
