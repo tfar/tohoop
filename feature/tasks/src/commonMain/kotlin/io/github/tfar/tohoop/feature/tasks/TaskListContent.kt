@@ -28,22 +28,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.TagKind
+import io.github.tfar.tohoop.core.ui.CelebrationBurst
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ListBadge
 import io.github.tfar.tohoop.core.ui.PersonName
+import io.github.tfar.tohoop.core.ui.StrikeText
 import io.github.tfar.tohoop.core.ui.countText
+import io.github.tfar.tohoop.core.ui.itemMotion
+import io.github.tfar.tohoop.core.ui.popScale
 import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_chevron_right
-import io.github.tfar.tohoop.core.ui.resources.ic_expand_less
-import io.github.tfar.tohoop.core.ui.resources.ic_expand_more
 import io.github.tfar.tohoop.core.ui.resources.ic_sell
 import io.github.tfar.tohoop.core.ui.resources.ic_shopping_cart
 import io.github.tfar.tohoop.feature.tasks.resources.Res
@@ -66,11 +68,6 @@ import io.github.tfar.tohoop.feature.tasks.resources.section_done
 import io.github.tfar.tohoop.feature.tasks.resources.section_no_tag
 import io.github.tfar.tohoop.feature.tasks.resources.section_sub_lists
 import io.github.tfar.tohoop.feature.tasks.resources.sub_task_of
-import io.github.tfar.tohoop.feature.tasks.resources.sub_task_progress
-import io.github.tfar.tohoop.feature.tasks.resources.sub_task_progress_label_one
-import io.github.tfar.tohoop.feature.tasks.resources.sub_task_progress_label_other
-import io.github.tfar.tohoop.feature.tasks.resources.sub_tasks_hide
-import io.github.tfar.tohoop.feature.tasks.resources.sub_tasks_show
 import io.github.tfar.tohoop.feature.tasks.resources.task_in_list
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_done
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_open
@@ -90,13 +87,26 @@ internal fun TaskListContent(
     val syncing by viewModel.syncing.collectAsStateWithLifecycle()
     PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel.view::onPullToSync, modifier = modifier) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            if (state.filterTags.isNotEmpty()) item(key = "filter") { TagFilter(state, viewModel.view::onFilter) }
+            if (state.filterTags.isNotEmpty()) {
+                item(key = "filter") {
+                    TagFilter(state, viewModel.view::onFilter, Modifier.itemMotion(this))
+                }
+            }
             if (state.subLists.isNotEmpty()) {
-                item(key = "sub-lists-header") { SectionHeader(stringResource(Res.string.section_sub_lists)) }
-                items(state.subLists, key = { "sub-" + it.id.value }) { SubListItem(it, onOpenList) }
+                item(key = "sub-lists-header") {
+                    SectionHeader(stringResource(Res.string.section_sub_lists), Modifier.itemMotion(this))
+                }
+                items(
+                    state.subLists,
+                    key = { "sub-" + it.id.value },
+                ) { SubListItem(it, onOpenList, Modifier.itemMotion(this)) }
             }
             taskSections(state, viewModel, listState, reorder)
             footer(state)
+        }
+        // The burst draws over the list and takes no input (ADR-0023).
+        state.celebration?.let {
+            CelebrationBurst(it.id, burstOrigin(listState, it.anchor), viewModel.view::onCelebrated)
         }
     }
 }
@@ -113,19 +123,22 @@ private fun LazyListScope.taskSections(
 ) {
     state.sections.forEach { section ->
         if (section.title != SectionTitle.None) {
-            item(key = "header-" + section.title) { section.title.text()?.let { SectionHeader(it) } }
+            item(
+                key = "header-" + section.title,
+            ) { section.title.text()?.let { SectionHeader(it, Modifier.itemMotion(this)) } }
         }
         val movable = state.canReorder && section.title != SectionTitle.Done
         items(section.tasks, key = { ReorderState.KEY + it.id.value }) { row ->
             // Drag stays on one level: a task moves among its siblings only.
             val order = section.tasks.filter { it.parentId == row.parentId }.map { it.id }
             val actions = rowActions(row, section, state.canReorder, viewModel)
-            SwipeableTask(row, viewModel.tasks, actions.accessibilityActions()) {
+            val lift = liftOf(reorder.dragged == row.id)
+            SwipeableTask(row, viewModel.tasks, actions.accessibilityActions(), Modifier.itemMotion(this)) {
                 TaskItem(
                     row,
                     viewModel,
                     actions,
-                    Modifier.reorderable(row.id, movable, reorder) {
+                    Modifier.reorderable(row.id, movable, reorder, lift) {
                         reorder.drop(listState, order)?.let { (previous, next) ->
                             viewModel.tasks.onMove(row.id, previous, next)
                         }
@@ -139,7 +152,9 @@ private fun LazyListScope.taskSections(
 /** The empty text, or the count of tasks that "hide done" hides (ADR-0021). */
 private fun LazyListScope.footer(state: ListDetailUiState) {
     if (state.sections.isEmpty() && state.subLists.isEmpty() && state.hiddenCount == 0) {
-        item(key = "empty") { Text(stringResource(Res.string.empty_list), modifier = Modifier.padding(24.dp)) }
+        item(
+            key = "empty",
+        ) { Text(stringResource(Res.string.empty_list), modifier = Modifier.itemMotion(this).padding(24.dp)) }
     }
     if (state.hideDone && state.hiddenCount > 0) {
         item(key = "hidden") {
@@ -147,7 +162,8 @@ private fun LazyListScope.footer(state: ListDetailUiState) {
                 countText(state.hiddenCount, Res.string.hidden_done_one, Res.string.hidden_done_other),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                // The footer moves with the rows, so it never overlaps one (ADR-0023).
+                modifier = Modifier.itemMotion(this).padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
     }
@@ -163,12 +179,15 @@ private fun SectionTitle.text(): String? =
     }
 
 @Composable
-private fun SectionHeader(text: String) {
+private fun SectionHeader(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
     )
 }
 
@@ -176,10 +195,11 @@ private fun SectionHeader(text: String) {
 private fun TagFilter(
     state: ListDetailUiState,
     onFilter: (io.github.tfar.tohoop.core.model.TagId?) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         item(key = "all") {
             FilterChip(state.tagFilter == null, { onFilter(null) }, { Text(stringResource(Res.string.filter_all)) })
@@ -216,10 +236,11 @@ internal fun TagIcon(kind: TagKind) {
 private fun SubListItem(
     row: SubListRow,
     onOpenList: (ListId) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clickable(onClickLabel = row.name) { onOpenList(row.id) }
@@ -261,21 +282,28 @@ private fun TaskItem(
                 .padding(start = if (row.indented) SUB_TASK_INDENT else 0.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The check pops when it turns done (ADR-0023). A repeating task pops when done today.
+        val pop = popScale(if (row.schedule != null) row.schedule.lastDoneDaysAgo == 0 else row.done)
+        val popModifier =
+            Modifier.graphicsLayer {
+                scaleX = pop
+                scaleY = pop
+            }
         if (row.schedule != null) {
             // A repeating task is never "checked": each tap records a completion (ADR-0011).
-            IconAction(UiRes.drawable.ic_check, toggleLabel, { events.onToggleDone(row) })
+            IconAction(UiRes.drawable.ic_check, toggleLabel, { events.onToggleDone(row) }, popModifier)
         } else {
             Checkbox(
                 checked = row.done,
                 onCheckedChange = { events.onToggleDone(row) },
-                modifier = Modifier.semantics { contentDescription = toggleLabel },
+                modifier = popModifier.semantics { contentDescription = toggleLabel },
             )
         }
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(
+            StrikeText(
                 listOfNotNull(row.quantity, row.title).joinToString(" "),
+                struck = row.done,
                 style = MaterialTheme.typography.bodyLarge,
-                textDecoration = if (row.done) TextDecoration.LineThrough else null,
             )
             row.schedule?.let { ScheduleLines(it) }
             row.doneStamp?.let { StampLine(it) }
@@ -294,33 +322,6 @@ private fun TaskItem(
         }
         row.subTasks?.let { SubTaskToggle(row, it, viewModel.tree::onToggleSubTasks) }
     }
-}
-
-/** Progress of the sub-tasks, and the button that shows or hides them on this device. */
-@Composable
-private fun SubTaskToggle(
-    row: TaskRow,
-    progress: SubTaskProgress,
-    onToggle: (io.github.tfar.tohoop.core.model.TaskId) -> Unit,
-) {
-    val label =
-        countText(
-            progress.total,
-            Res.string.sub_task_progress_label_one,
-            Res.string.sub_task_progress_label_other,
-            progress.done.toString(),
-        )
-    Text(
-        stringResource(Res.string.sub_task_progress, progress.done, progress.total),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.semantics { contentDescription = label },
-    )
-    IconAction(
-        if (row.collapsed) UiRes.drawable.ic_expand_more else UiRes.drawable.ic_expand_less,
-        stringResource(if (row.collapsed) Res.string.sub_tasks_show else Res.string.sub_tasks_hide, row.title),
-        { onToggle(row.id) },
-    )
 }
 
 /** Due state and last completion. The text carries the meaning; color only supports it (AGENTS.md §8.2). */

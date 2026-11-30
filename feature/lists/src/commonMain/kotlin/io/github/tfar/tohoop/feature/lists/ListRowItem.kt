@@ -21,13 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ListBadge
 import io.github.tfar.tohoop.core.ui.countText
+import io.github.tfar.tohoop.core.ui.expandTurn
 import io.github.tfar.tohoop.core.ui.resources.ic_expand_less
-import io.github.tfar.tohoop.core.ui.resources.ic_expand_more
 import io.github.tfar.tohoop.core.ui.resources.ic_more_vert
 import io.github.tfar.tohoop.core.ui.resources.ic_star
 import io.github.tfar.tohoop.core.ui.resources.ic_star_filled
@@ -52,10 +53,11 @@ internal fun ListRowItem(
     events: ListsViewModel.Events,
     onOpenList: (ListId) -> Unit,
     showTreeControls: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clickable(onClickLabel = row.name) { onOpenList(row.id) }
@@ -95,8 +97,11 @@ private fun ExpandToggle(
     showTreeControls: Boolean,
 ) {
     if (showTreeControls && row.hasChildren) {
+        // One arrow that turns, instead of two icons that swap (ADR-0023).
+        val turn = expandTurn(row.expanded)
         IconAction(
-            icon = if (row.expanded) UiRes.drawable.ic_expand_less else UiRes.drawable.ic_expand_more,
+            icon = UiRes.drawable.ic_expand_less,
+            modifier = Modifier.graphicsLayer { rotationZ = turn },
             label =
                 stringResource(
                     if (row.expanded) Res.string.action_collapse else Res.string.action_expand,

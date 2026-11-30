@@ -1,9 +1,11 @@
 package io.github.tfar.tohoop
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,6 +80,12 @@ class MainFlowUiTest {
             onNodeWithText("Add an item").performTextInput("Brot")
             onNodeWithContentDescription("Add").performClick()
             onNodeWithContentDescription("Mark Brot as done").performClick()
+            // The checked row keeps its place for a moment (ADR-0023), then moves to "Done".
+            onNodeWithContentDescription("Mark Brot as not done").assertIsDisplayed()
+            onAllNodesWithText("Done").assertCountEquals(0)
+            dispatcher.scheduler.advanceTimeBy(LINGER_AND_MORE)
+            dispatcher.scheduler.runCurrent()
+            waitForIdle()
             onNodeWithText("Done").assertIsDisplayed()
             onNodeWithContentDescription("Mark Brot as not done").assertIsDisplayed()
         }
@@ -118,4 +126,9 @@ class MainFlowUiTest {
     ) = ListDetailViewModel(data.session, list, data.preferences, data.clock, {
         TimeZone.of("Europe/Berlin")
     }, flowOf(data.clock.now))
+
+    private companion object {
+        /** A bit more than LINGER in ListDetailViewModel. */
+        const val LINGER_AND_MORE = 900L
+    }
 }

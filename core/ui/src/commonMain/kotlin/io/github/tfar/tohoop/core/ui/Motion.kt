@@ -1,8 +1,10 @@
 package io.github.tfar.tohoop.core.ui
 
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -32,6 +34,10 @@ public class Motion private constructor(
 
     public fun <T> slowEffects(): FiniteAnimationSpec<T> = spec(EFFECTS_DAMPING, SLOW_EFFECTS)
 
+    /** The milestone burst (ADR-0023 rule 3): a fixed time, because particles fly on a time line. */
+    public fun burst(): FiniteAnimationSpec<Float> =
+        if (reduced) snap() else tween(BURST_MILLIS, easing = LinearOutSlowInEasing)
+
     /** [value] when motion is on, null when reduced: for APIs where null means "no animation". */
     public fun <T : Any> orNull(value: T): T? = value.takeUnless { reduced }
 
@@ -54,6 +60,7 @@ public class Motion private constructor(
         private const val FAST_EFFECTS = 3800f
         private const val DEFAULT_EFFECTS = 1600f
         private const val SLOW_EFFECTS = 800f
+        private const val BURST_MILLIS = 600
     }
 }
 

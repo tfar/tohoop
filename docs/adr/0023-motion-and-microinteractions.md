@@ -37,11 +37,17 @@ Constraints:
    | default effects | 1.0 | 1600 | fades, cross-fades |
    | slow effects | 1.0 | 800 | strike-through, progress |
 
+   Two motions are time-based, because they follow a time line, not a target: the
+   milestone burst (rule 3, 600 ms, decelerating) and the sync icon spin (one turn per
+   second, linear).
+
    When Material3 makes `MotionScheme` public, replace the tokens with it (follow-up).
 2. **Limits.** Feedback finishes in about 200 ms, transitions in about 400 ms. No motion
    blocks input. Nothing loops, except a status indicator while work runs (the sync icon
    while syncing).
-3. **Celebration at milestones only.** Every check gets a small pop. A short particle
+3. **Celebration at milestones only.** Every check gets a small pop. The checked row keeps
+   its place for 0.8 s, so the pop and strike-through are seen; then it moves to "Done" or
+   hides. A short particle
    burst (about 600 ms, no input blocking, no semantics) plays only when:
    - the last open task of the list is done, or
    - the last open sub-task of a parent is done.
