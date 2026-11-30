@@ -35,4 +35,7 @@
     <string name="send_delay_30s">30 Sekunnen</string>
     <string name="send_delay_1min">1 Minuut</string>
     <string name="send_delay_5min">5 Minuten</string>
+    <string name="section_display">Utsehn</string>
+    <string name="reduce_motion">Bewegen minnern</string>
+    <string name="reduce_motion_detail">Maakt Animatschonen un Effekte op dit Reedschop ut. De Android-Instellen „Animatschonen wegnehmen“ maakt se ok ut.</string>
 </resources>

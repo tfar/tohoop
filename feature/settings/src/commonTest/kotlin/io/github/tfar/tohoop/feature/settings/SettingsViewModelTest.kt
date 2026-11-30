@@ -147,6 +147,10 @@ class SettingsViewModelTest {
             advanceUntilIdle()
             assertEquals(false, viewModel.state.value.checkForUpdates)
             assertEquals(true, viewModel.state.value.cleanupOldFiles)
+            viewModel.onReduceMotion(true)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.state.value.reduceMotion)
+            assertEquals(true, settings.reduceMotion.value)
         }
 
     @Test
