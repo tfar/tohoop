@@ -107,3 +107,4 @@ tohoop-kmp-library = { id = "tohoop.kmp.library" }
 tohoop-kmp-compose = { id = "tohoop.kmp.compose" }
 tohoop-android-application = { id = "tohoop.android.application" }
 tohoop-desktop-application = { id = "tohoop.desktop.application" }
+tohoop-licenses = { id = "tohoop.licenses" }
