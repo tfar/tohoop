@@ -33,6 +33,7 @@ Module structure: ADR-0001 and ADR-0010.
 ├── docs/glossary.md          # shared terms in EN / DE / NDS (see §8.1, §12)
 ├── build-logic/              # Gradle convention plugins (tohoop.*)
 ├── config/detekt/            # detekt rule overrides
+├── config/licenses/          # license overrides for the generated license list (ADR-0026)
 ├── gradle/libs.versions.toml # version catalog: all dependencies, plugins, SDK levels
 ├── androidApp/               # Android entry point only: Activity, manifest, Android res
 ├── desktopApp/               # desktop (JVM) entry point only: main(), window, packaging
@@ -57,7 +58,8 @@ Module structure: ADR-0001 and ADR-0010.
 ├── feature/people/           # people and devices, profile, link a device (QR code)
 ├── feature/stats/            # statistics: people, lists, tasks, calendar heat map
 ├── feature/settings/         # device settings: updates, sync file cleanup
-├── desktopApp/icons/         # desktop icons, drawn by scripts/desktop-icons.py
+├── desktopApp/icons/         # desktop icons, drawn by scripts/desktop-icons.py (also tray and window icons)
+├── docs/research/            # research notes that lead to ADRs
 └── scripts/                  # developer scripts, for example the Nextcloud integration test
 ```
 
