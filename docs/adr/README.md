@@ -34,3 +34,4 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0028](0028-merge-superseded-outbox-writes.md) | Merge superseded field writes in the outbox | Accepted |
 | [0029](0029-attachments.md) | Attachments | Accepted |
 | [0030](0030-quick-add-sharing-and-widgets.md) | Quick add syntax, sharing and home-screen widgets | Accepted |
+| [0031](0031-shared-folder-description.md) | Shared folder description, and telling folders apart | Accepted |
