@@ -50,4 +50,6 @@
     <string name="about_entry_detail">Version un Open-Source-Lizenzen</string>
     <string name="keep_in_tray">In'n Infobereich wiederlopen</string>
     <string name="keep_in_tray_detail">Wenn du dat Finster dichtmaakst, synchroniseert Tohoop wieder un wiest fällige Opgaven. Maak dat över dat Symbol in'n Infobereich ut.</string>
+    <string name="sync_smart">Klook</string>
+    <string name="sync_smart_detail">Lehrt, wannehr in dien Huushoolt veel los is: denn bet to elk Minuut, in rohige Tieden bet to all 4 Stünnen</string>
 </resources>

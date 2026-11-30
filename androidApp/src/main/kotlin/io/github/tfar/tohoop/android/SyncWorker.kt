@@ -9,7 +9,9 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.data.SmartSync
 import io.github.tfar.tohoop.core.data.SummaryController
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SyncFrequency
@@ -17,6 +19,7 @@ import io.github.tfar.tohoop.core.data.SyncOutcome
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.sync.SyncFailure
 import io.github.tfar.tohoop.core.sync.SyncResult
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
@@ -30,10 +33,16 @@ class SyncWorker(
     private val sessions: SessionManager,
     private val notifier: SummaryNotifier,
     private val clock: Clock,
+    private val settings: DeviceSettings,
+    private val smart: SmartSync,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // Smart (ADR-0024): this work runs every 15 minutes; sync only when the learned interval has passed.
+        val isSmart = settings.syncFrequency.first() == SyncFrequency.SMART
+        if (isSmart && !smart.backgroundSyncDue()) return Result.success()
         // Every shared folder (ADR-0017).
         val outcomes = sessions.allSessions().map { it.coordinator.sync(SyncTrigger.TIMER) }
+        if (isSmart) smart.markBackgroundSync()
         // A dismissal on another device or a completion may close or change the summary (ADR-0013).
         SummaryController(sessions::allSessions, notifier, clock).refresh()
         return if (outcomes.any { it.isOffline() }) Result.retry() else Result.success()

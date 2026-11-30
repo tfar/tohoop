@@ -35,6 +35,8 @@ import io.github.tfar.tohoop.feature.settings.resources.sync_often
 import io.github.tfar.tohoop.feature.settings.resources.sync_often_detail
 import io.github.tfar.tohoop.feature.settings.resources.sync_rarely
 import io.github.tfar.tohoop.feature.settings.resources.sync_rarely_detail
+import io.github.tfar.tohoop.feature.settings.resources.sync_smart
+import io.github.tfar.tohoop.feature.settings.resources.sync_smart_detail
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -43,6 +45,7 @@ private val FREQUENCY_TEXT: Map<SyncFrequency, Pair<StringResource, StringResour
         SyncFrequency.OFTEN to (Res.string.sync_often to Res.string.sync_often_detail),
         SyncFrequency.NORMAL to (Res.string.sync_normal to Res.string.sync_normal_detail),
         SyncFrequency.RARELY to (Res.string.sync_rarely to Res.string.sync_rarely_detail),
+        SyncFrequency.SMART to (Res.string.sync_smart to Res.string.sync_smart_detail),
         SyncFrequency.MANUAL to (Res.string.sync_manual to Res.string.sync_manual_detail),
     )
 

@@ -47,6 +47,11 @@ public interface DeviceSettings {
 
     public suspend fun setTrayNoticeShown()
 
+    /** Time of the last background sync with [SyncFrequency.SMART] (ADR-0024). Null if none. */
+    public val lastBackgroundSync: Flow<Instant?>
+
+    public suspend fun setLastBackgroundSync(at: Instant)
+
     public suspend fun setCleanupOldFiles(enabled: Boolean)
 
     public suspend fun setSyncFrequency(frequency: SyncFrequency)
@@ -85,6 +90,12 @@ public interface DeviceSettings {
 
         override suspend fun setTrayNoticeShown() {
             trayNoticeShown.value = true
+        }
+
+        override val lastBackgroundSync: MutableStateFlow<Instant?> = MutableStateFlow(null)
+
+        override suspend fun setLastBackgroundSync(at: Instant) {
+            lastBackgroundSync.value = at
         }
 
         override suspend fun setSyncFrequency(frequency: SyncFrequency) {
@@ -151,6 +162,13 @@ internal class DataStoreDeviceSettings(
         store.edit { it[TRAY_NOTICE] = true }
     }
 
+    override val lastBackgroundSync: Flow<Instant?> =
+        store.data.map { prefs -> prefs[LAST_BACKGROUND_SYNC]?.let(Instant::fromEpochMilliseconds) }
+
+    override suspend fun setLastBackgroundSync(at: Instant) {
+        store.edit { it[LAST_BACKGROUND_SYNC] = at.toEpochMilliseconds() }
+    }
+
     override suspend fun setLastUpdateCheck(at: Instant) {
         store.edit { it[LAST_CHECK] = at.toEpochMilliseconds() }
     }
@@ -185,6 +203,7 @@ internal class DataStoreDeviceSettings(
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val KEEP_IN_TRAY = booleanPreferencesKey("keep_running_in_tray")
         val TRAY_NOTICE = booleanPreferencesKey("tray_notice_shown")
+        val LAST_BACKGROUND_SYNC = longPreferencesKey("last_background_sync")
     }
 }
 

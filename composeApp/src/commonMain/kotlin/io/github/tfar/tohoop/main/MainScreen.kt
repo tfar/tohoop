@@ -15,6 +15,7 @@ import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.ForegroundSync
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.SmartSync
 import io.github.tfar.tohoop.core.data.SummaryController
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
@@ -68,11 +69,12 @@ private fun ForegroundWork(session: SessionState.Connected) {
     // The rules for battery, battery saver and the sync settings are in SyncPolicy.
     val settings = koinInject<DeviceSettings>()
     val sessions = koinInject<SessionManager>()
+    val smart = koinInject<SmartSync>()
     // The shared name may have changed on another device (ADR-0018).
     LaunchedEffect(session.account.localId) { sessions.folders.refreshFolderName() }
     // All shared folders sync, not only the shown one (ADR-0017).
     LaunchedEffect(sessions) {
-        ForegroundSync({ sessions.allSessions().map { it.coordinator } }, settings).runWhileVisible()
+        ForegroundSync({ sessions.allSessions().map { it.coordinator } }, settings, smart).runWhileVisible()
     }
     SummaryLoop()
     LocalNetworkCheck(session)
