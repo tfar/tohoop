@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop
 
+import io.github.tfar.tohoop.core.model.ListId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,5 +41,33 @@ public class AppRequests {
     internal data class Pending(
         val id: Long,
         val request: AppRequest,
+    )
+
+    private val pendingList = MutableStateFlow<PendingList?>(null)
+
+    internal val listRequests: StateFlow<PendingList?> = pendingList.asStateFlow()
+
+    /**
+     * Opens [list] of the shared folder [folder] (ADR-0030): from a widget or an app shortcut.
+     * With [focusAdd], the add field gets the focus. Unknown folders and lists are ignored.
+     */
+    public fun openList(
+        folder: String,
+        list: ListId,
+        focusAdd: Boolean,
+    ) {
+        pendingList.update { PendingList(++counter, folder, list, focusAdd) }
+    }
+
+    /** Marks [handled] as done, unless a newer list request came in the meantime. */
+    internal fun done(handled: PendingList) {
+        pendingList.update { current -> current.takeUnless { it == handled } }
+    }
+
+    internal data class PendingList(
+        val id: Long,
+        val folder: String,
+        val list: ListId,
+        val focusAdd: Boolean,
     )
 }

@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="true">Tohoop</string>
+    <string name="share_label">Add to Tohoop</string>
+    <string name="widget_list_name">Tohoop list</string>
+    <string name="widget_list_description">The open items of one list, with check boxes</string>
+    <string name="widget_quick_name">Tohoop quick add</string>
+    <string name="widget_quick_description">Add items with one tap</string>
+    <string name="widget_quick_label">Add</string>
+    <string name="widget_add">Add item</string>
+    <string name="widget_empty">Nothing open</string>
+    <string name="widget_missing">This list is gone. Tap and hold to choose another.</string>
+    <string name="widget_choose">Choose a list for the widget</string>
+    <string name="widget_no_lists">There are no lists yet. Open Tohoop and make a list.</string>
+    <string name="shortcut_add_to">Add to %1$s</string>
 </resources>

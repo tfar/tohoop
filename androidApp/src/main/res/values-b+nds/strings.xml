@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="true">Tohoop</string>
+    <string name="share_label">To Tohoop tofögen</string>
+    <string name="widget_list_name">Tohoop-List</string>
+    <string name="widget_list_description">De open Indrääg vun een List, mit Kastens to’n Afhaken</string>
+    <string name="widget_quick_name">Tohoop gau tofögen</string>
+    <string name="widget_quick_description">Indrääg mit een Tippen tofögen</string>
+    <string name="widget_quick_label">Tofögen</string>
+    <string name="widget_add">Indrag tofögen</string>
+    <string name="widget_empty">Nix open</string>
+    <string name="widget_missing">Disse List gifft dat nich mehr. Lang tippen, üm en anner to wählen.</string>
+    <string name="widget_choose">List för dat Widget wählen</string>
+    <string name="widget_no_lists">Noch keen Listen. Maak Tohoop op un maak en List.</string>
+    <string name="shortcut_add_to">To %1$s tofögen</string>
 </resources>

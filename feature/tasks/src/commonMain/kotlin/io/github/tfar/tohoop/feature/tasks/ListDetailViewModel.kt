@@ -14,6 +14,8 @@ import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.AttachmentId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.PickedFile
+import io.github.tfar.tohoop.core.model.QuickAddPart
+import io.github.tfar.tohoop.core.model.QuickAddResult
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
@@ -99,27 +101,48 @@ public class ListDetailViewModel(
     /** Adding, checking and opening tasks. */
     public inner class TaskEvents internal constructor() {
         public fun onNewTitleChange(title: String) {
-            local.update { it.copy(newTaskTitle = title) }
-        }
-
-        /** Adds the typed task at the end of the list. */
-        public fun onAdd() {
-            add(local.value.newTaskTitle.trim())
-        }
-
-        /** Adds a suggested earlier title at once. */
-        public fun onSuggestion(title: String) {
-            add(title)
-        }
-
-        private fun add(title: String) {
-            if (title.isEmpty()) return
-            local.update { it.copy(newTaskTitle = "") }
-            viewModelScope.launch {
-                val id = commands.tasks.create(listId, TaskDraft(title))
-                // With an active tag filter, a new task gets that tag, so it stays visible.
-                local.value.tagFilter?.let { commands.tasks.setTagged(id, it, true) }
+            // A cleared field starts fresh: earlier "keep as text" choices end.
+            local.update {
+                it.copy(newTaskTitle = title, quickAddIgnored = if (title.isBlank()) emptySet() else it.quickAddIgnored)
             }
+        }
+
+        /** Adds the typed task at the end of the list, in the quick add syntax (ADR-0030). */
+        public fun onAdd() {
+            val list = session.coordinator.view.value.lists[listId] ?: return
+            val parsed = quickAdd(list, local.value)
+            add(parsed)
+        }
+
+        /** Adds a suggested earlier title at once, as it is. */
+        public fun onSuggestion(title: String) {
+            add(QuickAddResult(title))
+        }
+
+        /** Spoken text replaces an empty field or goes after the typed text. */
+        public fun onSpoken(text: String) {
+            local.update {
+                it.copy(
+                    newTaskTitle =
+                        listOf(it.newTaskTitle.trim(), text.trim())
+                            .filter { s ->
+                                s.isNotEmpty()
+                            }.joinToString(" "),
+                )
+            }
+        }
+
+        /** Keeps a recognized part of the typed title as plain text (ADR-0030). */
+        public fun onKeepAsText(part: QuickAddPart) {
+            local.update { it.copy(quickAddIgnored = it.quickAddIgnored + part) }
+        }
+
+        private fun add(item: QuickAddResult) {
+            if (item.title.isBlank()) return
+            local.update { it.copy(newTaskTitle = "", quickAddIgnored = emptySet()) }
+            // With an active tag filter, a new task gets that tag, so it stays visible.
+            val filter = local.value.tagFilter
+            viewModelScope.launch { commands.quickAdd.add(listId, listOf(item), extraTag = filter) }
         }
 
         /** Swipe to delete. The task disappears at once; undo can bring it back (ADR-0019). */
@@ -537,6 +560,8 @@ internal data class LocalState(
     val celebration: CelebrationUi? = null,
     /** Tasks checked a moment ago: they keep their place for [LINGER] (ADR-0023). */
     val lingering: Set<TaskId> = emptySet(),
+    /** Recognized parts that the person keeps as plain text (ADR-0030). */
+    val quickAddIgnored: Set<QuickAddPart> = emptySet(),
     /** Loaded thumbnails of the open task's attachments (ADR-0029). */
     val thumbnails: Map<AttachmentId, Thumbnail> = emptyMap(),
     val attachmentNotice: AttachmentNotice? = null,

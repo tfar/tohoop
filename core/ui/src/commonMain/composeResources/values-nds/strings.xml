@@ -37,4 +37,5 @@
     <string name="clock_minutes_other">%1$d Minuten</string>
     <string name="clock_ahead">so üm %1$s vör</string>
     <string name="clock_behind">so üm %1$s achter</string>
+    <string name="speech_input">Snacken</string>
 </resources>

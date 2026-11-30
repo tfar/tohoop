@@ -41,4 +41,6 @@
     <string name="menu_people">People and devices</string>
     <string name="menu_stats">Statistics</string>
     <string name="clock_notice">This device's clock is %1$s. Its changes can win over newer ones from other devices. Turn on automatic date and time.</string>
+    <string name="tray_quick_add">Quick add…</string>
+    <string name="quick_add_window">Add to Tohoop</string>
 </resources>

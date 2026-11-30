@@ -127,4 +127,15 @@
     <string name="attach_not_yet">Disse Datei is noch nich op den Server. Versöök dat noch eenmal, wenn dat anner Reedschop synchroniseert hett.</string>
     <string name="attach_offline">Keen Verbinnen. Versöök dat later noch eenmal.</string>
     <string name="attach_no_app">Keen App op dit Reedschop kann disse Datei opmaken.</string>
+    <string name="quick_quantity">Mengde: %1$s</string>
+    <string name="quick_tags">Tags: %1$s</string>
+    <string name="quick_repeat">Wedderhaalt: %1$s</string>
+    <string name="quick_keep_text">„%1$s“ as Text behollen</string>
+    <string name="quick_add_title">To Tohoop tofögen</string>
+    <string name="quick_add_text">Indrääg, een per Reeg</string>
+    <string name="quick_add_items_one">%1$d Indrag</string>
+    <string name="quick_add_items_other">%1$d Indrääg</string>
+    <string name="quick_add_list">List</string>
+    <string name="quick_add_list_in_folder">%1$s (%2$s)</string>
+    <string name="quick_add_no_lists">Noch keen Listen. Maak Tohoop op, verbinn en deelt Ordner un maak en List.</string>
 </resources>

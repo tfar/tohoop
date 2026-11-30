@@ -3,7 +3,10 @@ package io.github.tfar.tohoop.feature.tasks
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.NotificationSettings
+import io.github.tfar.tohoop.core.model.QuickAdd
+import io.github.tfar.tohoop.core.model.QuickAddResult
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.SubTasks
@@ -76,6 +79,7 @@ internal class ListDetailBuilder(
             hiddenCount = sections.hidden,
             newTaskTitle = local.newTaskTitle,
             suggestions = suggestions(view, list, local.newTaskTitle, allOpen),
+            quickAdd = quickAdd(list, local).takeIf { it.found.isNotEmpty() },
             editor = editor(),
             notifications = notificationDialog(view, list, local, me),
             move = move(),
@@ -217,3 +221,10 @@ internal fun suggestions(
                 .mapTo(mutableSetOf()) { it.id },
         exclude = open.mapTo(mutableSetOf()) { it.title },
     )
+
+/** The typed title in the quick add syntax; quantities only in shopping lists (ADR-0030). */
+internal fun quickAdd(
+    list: TaskList,
+    local: LocalState,
+): QuickAddResult =
+    QuickAdd.parse(local.newTaskTitle, quantities = list.kind == ListKind.SHOPPING, ignore = local.quickAddIgnored)

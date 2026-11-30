@@ -38,6 +38,7 @@ internal fun MainScreen(session: SessionState.Connected) {
     val open: (ListId) -> Unit = { id -> backStack.add(Route.ListDetail(id)) }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     HandleRequests(backStack)
+    HandleListRequests(session, backStack)
     UndoHost(session.coordinator) { Panes(session, backStack, open, back) }
 }
 
@@ -59,6 +60,33 @@ private fun HandleRequests(backStack: SnapshotStateList<Route>) {
             route?.let(backStack::add)
             // The lists pane opens the dialog of NEW_LIST and marks it done itself.
             if (pending.request != AppRequest.NEW_LIST) requests.done(pending)
+        }
+    }
+}
+
+/**
+ * Opens the list of a widget or shortcut (ADR-0030). A list of another shared folder first
+ * switches the folder; the new folder's screen then handles the request.
+ */
+@Composable
+private fun HandleListRequests(
+    session: SessionState.Connected,
+    backStack: SnapshotStateList<Route>,
+) {
+    val requests = koinInject<AppRequests>()
+    val sessions = koinInject<SessionManager>()
+    LaunchedEffect(requests, session) {
+        requests.listRequests.filterNotNull().collect { pending ->
+            val known = sessions.folderList.value.any { it.localId == pending.folder }
+            if (known && pending.folder != session.account.localId) {
+                sessions.folders.switchTo(pending.folder)
+                return@collect
+            }
+            if (known && pending.list in session.coordinator.view.value.lists) {
+                backStack.retainAll { it == Route.Lists }
+                backStack.add(Route.ListDetail(pending.list, pending.focusAdd))
+            }
+            requests.done(pending)
         }
     }
 }

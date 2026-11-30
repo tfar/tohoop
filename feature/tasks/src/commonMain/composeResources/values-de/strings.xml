@@ -127,4 +127,15 @@
     <string name="attach_not_yet">Diese Datei ist noch nicht auf dem Server. Versuche es noch einmal, wenn das andere Gerät synchronisiert hat.</string>
     <string name="attach_offline">Keine Verbindung. Versuche es später noch einmal.</string>
     <string name="attach_no_app">Keine App auf diesem Gerät kann diese Datei öffnen.</string>
+    <string name="quick_quantity">Menge: %1$s</string>
+    <string name="quick_tags">Tags: %1$s</string>
+    <string name="quick_repeat">Wiederholt: %1$s</string>
+    <string name="quick_keep_text">„%1$s“ als Text behalten</string>
+    <string name="quick_add_title">Zu Tohoop hinzufügen</string>
+    <string name="quick_add_text">Einträge, einer pro Zeile</string>
+    <string name="quick_add_items_one">%1$d Eintrag</string>
+    <string name="quick_add_items_other">%1$d Einträge</string>
+    <string name="quick_add_list">Liste</string>
+    <string name="quick_add_list_in_folder">%1$s (%2$s)</string>
+    <string name="quick_add_no_lists">Noch keine Listen. Öffne Tohoop, verbinde einen geteilten Ordner und lege eine Liste an.</string>
 </resources>

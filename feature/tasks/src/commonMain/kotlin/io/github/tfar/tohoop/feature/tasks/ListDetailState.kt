@@ -7,6 +7,7 @@ import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.PersonLabel
+import io.github.tfar.tohoop.core.model.QuickAddResult
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
@@ -227,6 +228,8 @@ public data class ListDetailUiState(
     val newTaskTitle: String = "",
     /** Earlier titles that match [newTaskTitle], from lists of the same kind. */
     val suggestions: List<String> = emptyList(),
+    /** What quick add recognized in [newTaskTitle]; null when nothing (ADR-0030). */
+    val quickAdd: QuickAddResult? = null,
     val editor: TaskEditor? = null,
     val notifications: NotificationDialog? = null,
     val move: TaskMove? = null,
