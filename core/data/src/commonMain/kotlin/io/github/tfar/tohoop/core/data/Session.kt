@@ -29,6 +29,8 @@ public sealed interface SessionState {
         val coordinator: SyncCoordinator,
         /** Typed changes. Feature code uses them instead of raw operations. */
         val commands: RepositoryCommands,
+        /** Files attached to tasks (ADR-0029). */
+        val attachments: AttachmentStore,
     ) : SessionState
 
     /** Account settings exist, but the app password is missing from the credential store. */
@@ -126,11 +128,13 @@ public class SessionManager internal constructor(
     ids: IdGenerator,
     settings: DeviceSettings,
     uploads: FolderUploadScheduler,
+    attachments: AttachmentPlatform,
 ) : RepositoryConnector {
     private val mutex = Mutex()
     private val stateFlow = MutableStateFlow<SessionState>(SessionState.Loading)
     private val folderFlow = MutableStateFlow<List<FolderInfo>>(emptyList())
-    private val factory = SessionFactory(setup, compressor, power, clock, replicaDispatcher, ids, settings, uploads)
+    private val factory =
+        SessionFactory(setup, compressor, power, clock, replicaDispatcher, ids, settings, uploads, attachments)
     private val reader = FolderReader(setup, compressor, clock)
 
     // Guarded by mutex.

@@ -140,6 +140,13 @@ private fun EntityRecord.toTask(id: TaskId): Task? {
                 .toSet(),
         createdAt = Instant.fromEpochMilliseconds(firstSeen.wallMillis),
         parentId = string(Fields.PARENT_ID)?.takeIf { it.isNotEmpty() }?.let(::TaskId),
+        attachments =
+            sets[Fields.ATTACHMENTS]
+                ?.elements()
+                .orEmpty()
+                .mapNotNull(AttachmentCodec::decode)
+                .distinctBy { it.id }
+                .sortedBy { it.id.value },
     )
 }
 

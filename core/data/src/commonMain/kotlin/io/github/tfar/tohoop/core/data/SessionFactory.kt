@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.data
 import io.github.tfar.tohoop.core.data.db.TohoopDatabase
 import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.Compressor
+import io.github.tfar.tohoop.core.sync.RemoteStore
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.SyncEngine
 import io.github.tfar.tohoop.core.webdav.DavCredentials
@@ -22,25 +23,33 @@ internal class SessionFactory(
     private val ids: IdGenerator,
     private val settings: DeviceSettings,
     private val uploads: FolderUploadScheduler,
+    private val attachments: AttachmentPlatform,
 ) {
     suspend fun open(
         account: AccountSettings,
         secret: String,
         database: TohoopDatabase,
     ): SessionState.Connected {
-        val coordinator = coordinator(account, secret, database)
-        return SessionState.Connected(account, coordinator, RepositoryCommands(coordinator, ids, account.userId))
+        val remote = setup.repositoryClient(account.nextcloud(secret), account.repositoryPath)
+        val files = AttachmentSync(remote, attachments.storage.forFolder(account.localId), clock, attachments.io)
+        val coordinator = coordinator(account, remote, database, files)
+        return SessionState.Connected(
+            account,
+            coordinator,
+            RepositoryCommands(coordinator, ids, account.userId),
+            AttachmentStore(coordinator, files, attachments.images, clock, ids, attachments.io),
+        )
     }
 
     private suspend fun coordinator(
         account: AccountSettings,
-        secret: String,
+        remote: RemoteStore,
         database: TohoopDatabase,
+        files: AttachmentSync,
     ): SyncCoordinator {
         val store = SqlReplicaStore(database)
         val replica =
             withContext(replicaDispatcher) { Replica(account.deviceId, account.userId, clock, store.load(), store) }
-        val remote = setup.repositoryClient(account.nextcloud(secret), account.repositoryPath)
         return SyncCoordinator(
             replica,
             SyncEngine(remote, compressor),
@@ -50,6 +59,7 @@ internal class SessionFactory(
             Compactor(remote, compressor, clock),
             settings,
             { delay -> uploads.schedule(account.localId, delay) },
+            files,
         )
     }
 }
