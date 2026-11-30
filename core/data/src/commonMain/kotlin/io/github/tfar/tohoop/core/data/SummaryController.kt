@@ -14,6 +14,12 @@ public interface SummaryNotifier {
 
     /** Closes a shown summary. Does nothing if none is shown. */
     public suspend fun cancel()
+
+    /**
+     * The number of due and overdue tasks for the app badge, 0 for none (ADR-0025). Called on
+     * each refresh when the number changes. Platforms without a separate badge ignore it.
+     */
+    public suspend fun badge(count: Int) {}
 }
 
 /**
@@ -40,19 +46,28 @@ public class SummaryController(
     ) : this({ listOf(session) }, notifier, clock, timeZone)
 
     private var shown: DueSummary? = null
+    private var badge: Int? = null
 
     public suspend fun refresh() {
         val all = sessions()
         val now = clock.now()
         val zone = timeZone()
-        val parts =
-            all.mapNotNull { session ->
+        val due =
+            all.map { session ->
                 val view = session.coordinator.view.value
                 val settings = session.settings()
-                DueSummaries
-                    .build(view.lists, view.tasks.values, view.completions, settings, now, zone)
+                val summary = DueSummaries.build(view.lists, view.tasks.values, view.completions, settings, now, zone)
+                Triple(session, settings, summary)
+            }
+        // The badge counts the due tasks all day, also before the summary time and after a dismissal (ADR-0025).
+        val count = due.sumOf { it.third.tasks.size }
+        if (count != badge) notifier.badge(count)
+        badge = count
+        val parts =
+            due.mapNotNull { (session, settings, summary) ->
+                summary
                     .takeIf { DueSummaries.shouldShow(it, settings, now, zone) }
-                    ?.let { summary -> if (all.size > 1) summary.inFolder(session.account.displayName) else summary }
+                    ?.let { if (all.size > 1) it.inFolder(session.account.displayName) else it }
             }
         if (parts.isEmpty()) {
             notifier.cancel()

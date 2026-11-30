@@ -32,6 +32,12 @@ class SummaryControllerTest {
         override suspend fun cancel() {
             cancels++
         }
+
+        val badges = mutableListOf<Int>()
+
+        override suspend fun badge(count: Int) {
+            badges += count
+        }
     }
 
     // 2026-11-28 17:00 UTC is 18:00 in Berlin: the default summary time.
@@ -150,5 +156,25 @@ class SummaryControllerTest {
             session.commands.completions.complete(task)
             controller.refresh()
             assertTrue(notifier.cancels > 0)
+        }
+
+    @Test
+    fun theBadgeCountsDueTasksAllDayAndOnlyReportsChanges() =
+        runTest {
+            val session = session()
+            session.dueTask(notify = true)
+            val controller = SummaryController(session, notifier, clock) { berlin }
+            clock.now -= 3.hours // 15:00 local: before the summary time
+            controller.refresh()
+            controller.refresh()
+            assertEquals(listOf(1), notifier.badges, "the badge shows before the summary, once")
+            assertEquals(0, notifier.shown.size)
+
+            val task =
+                session.coordinator.view.value.tasks.keys
+                    .single()
+            session.commands.completions.complete(task)
+            controller.refresh()
+            assertEquals(listOf(1, 0), notifier.badges, "done: the badge goes away")
         }
 }
