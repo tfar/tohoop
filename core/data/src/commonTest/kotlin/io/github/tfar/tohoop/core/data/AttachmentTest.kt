@@ -120,6 +120,16 @@ class AttachmentTest {
         }
 
     @Test
+    fun aPictureNamedByItsMediaIdGetsAReadableName() =
+        runTest {
+            val anna = device("anna")
+            val task = anna.task()
+            val added =
+                assertIs<AddAttachmentResult.Added>(anna.attachments.add(task, picked("25", "image/jpeg", "photo")))
+            assertEquals("picture.jpg", added.attachment.name)
+        }
+
+    @Test
     fun tooLargeFilesAreRefused() =
         runTest {
             val anna = device("anna")

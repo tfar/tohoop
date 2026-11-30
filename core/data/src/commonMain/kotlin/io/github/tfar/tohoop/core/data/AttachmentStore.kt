@@ -165,7 +165,13 @@ public class AttachmentStore internal constructor(
 
         fun thumbName(id: AttachmentId) = id.value + RepositoryLayout.THUMBNAIL_SUFFIX
 
-        /** "IMG_1234.HEIC" becomes "IMG_1234.jpg": the content is JPEG now. */
-        fun jpegName(name: String) = name.substringBeforeLast('.').ifBlank { "photo" } + ".jpg"
+        /**
+         * "IMG_1234.HEIC" becomes "IMG_1234.jpg": the content is JPEG now. The Android Photo
+         * Picker names pictures by their media id ("25"); such names become "picture.jpg".
+         */
+        fun jpegName(name: String): String {
+            val base = name.substringBeforeLast('.')
+            return (if (base.isBlank() || base.all(Char::isDigit)) "picture" else base) + ".jpg"
+        }
     }
 }
