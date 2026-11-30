@@ -90,6 +90,14 @@ erDiagram
   show a sub-task at top level when its parent is missing, in another list, or a sub-task
   itself, so concurrent edits give the same tree on every device. A sub-task's `sortKey`
   orders it among its siblings. Completing a repeating parent resets its sub-tasks.
+- **Smart sync (ADR-0024).** An optional sync frequency that learns from other devices'
+  changes in the last 28 days, in 6 day parts × weekday/weekend, within the Often and
+  Rarely bounds.
+- **Badges and desktop (ADR-0025).** The due count shows as a launcher badge (with the
+  Android summary notification), on the dock or taskbar icon, and in the tray. On desktop,
+  closing the window keeps Tohoop in the tray; a menu bar offers the main commands.
+- **About and licenses (ADR-0026).** A build task lists every shipped library with its
+  license; the About screen shows the list with the app version.
 - **Motion (ADR-0023).** One set of spring tokens (Material 3 expressive values) in
   `core/ui`. Rows slide and fade, checks pop, a checked row keeps its place for 0.8 s,
   and a short burst marks a finished list or parent. "Reduce motion" (app setting, or

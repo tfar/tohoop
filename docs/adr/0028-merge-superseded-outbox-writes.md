@@ -39,5 +39,5 @@ docs/research/crdt-techniques.md.
 
 - Segments get smaller after drag reorders and repeated edits.
 - The task history on other devices shows one change instead of several made within the
-  send delay. The device that made them still shows all of them until its next start.
+  send delay.
 - Undo (ADR-0019) is not affected: it writes new operations.
