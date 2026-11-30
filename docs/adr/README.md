@@ -35,3 +35,4 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0029](0029-attachments.md) | Attachments | Accepted |
 | [0030](0030-quick-add-sharing-and-widgets.md) | Quick add syntax, sharing and home-screen widgets | Accepted |
 | [0031](0031-shared-folder-description.md) | Shared folder description, and telling folders apart | Accepted |
+| [0032](0032-all-folders-view.md) | All folders in one overview | Accepted |

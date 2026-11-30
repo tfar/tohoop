@@ -42,4 +42,4 @@ We will let one install connect to several shared folders:
 - `SessionManager` keeps a map of sessions. Feature screens still work on one session.
 - Background work time grows with the number of folders. Keep the number small (no limit
   in code).
-- Revisit if people ask to see tasks of all folders in one list.
+- Revisit if people ask to see tasks of all folders in one list. ADR-0032 adds an overview of the lists of all folders.
