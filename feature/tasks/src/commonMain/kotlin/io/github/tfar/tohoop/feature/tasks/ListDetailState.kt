@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.tasks
 
 import io.github.tfar.tohoop.core.data.TaskDraft
+import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.ListId
@@ -50,6 +51,8 @@ public data class TaskRow(
     val collapsed: Boolean = false,
     /** The task above, if this task can become its sub-task ("Make sub-task", ADR-0022). */
     val nestTarget: TaskId? = null,
+    /** Number of attached files (ADR-0029). */
+    val attachmentCount: Int = 0,
 ) {
     /** Shown indented under its parent. */
     val indented: Boolean get() = parentId != null && parentTitle == null
@@ -151,6 +154,37 @@ public data class TaskEditor(
     val newSubTaskTitle: String = "",
     /** Title of the parent task of a sub-task. Sub-tasks cannot repeat. */
     val parentTitle: String? = null,
+    /** Attached files with their thumbnails once loaded (ADR-0029). */
+    val attachments: List<AttachmentUi> = emptyList(),
+    val attachmentNotice: AttachmentNotice? = null,
+)
+
+/** An attachment in the task editor. */
+public data class AttachmentUi(
+    val attachment: Attachment,
+    val thumbnail: Thumbnail? = null,
+)
+
+/** JPEG bytes of a thumbnail. Compared by identity: a new download is a new thumbnail. */
+public class Thumbnail(
+    public val bytes: ByteArray,
+)
+
+/** A message in the attachment section of the editor. */
+public enum class AttachmentNotice {
+    ADDING,
+    TOO_LARGE,
+    UNREADABLE,
+    NOT_YET_AVAILABLE,
+    OFFLINE,
+    NO_APP,
+}
+
+/** A file to open with the system viewer. [id] makes the same file twice two requests. */
+public data class OpenFileRequest(
+    val id: Int,
+    val path: String,
+    val mimeType: String,
 )
 
 /** A sub-task in the task editor. */
@@ -198,6 +232,8 @@ public data class ListDetailUiState(
     val move: TaskMove? = null,
     /** The newest milestone burst. The screen plays each [CelebrationUi.id] once (ADR-0023). */
     val celebration: CelebrationUi? = null,
+    /** A file the screen should open with the platform viewer (ADR-0029). */
+    val openFile: OpenFileRequest? = null,
 ) {
     /** Drag and "Move up/down" work only where the manual order is shown as it is stored. */
     val canReorder: Boolean get() = sortMode == SortMode.MANUAL && !flat && tagFilter == null

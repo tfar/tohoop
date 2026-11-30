@@ -111,4 +111,20 @@
     <string name="new_sub_task">Neue Unteraufgabe</string>
     <string name="action_add_sub_task">Unteraufgabe hinzufügen</string>
     <string name="sub_task_no_repeat">Unteraufgaben wiederholen sich nicht. Sie werden zurückgesetzt, wenn die übergeordnete Aufgabe erledigt ist.</string>
+    <string name="attachments_title">Anhänge</string>
+    <string name="attach_take_photo">Foto aufnehmen</string>
+    <string name="attach_picture">Bild hinzufügen</string>
+    <string name="attach_file">Datei hinzufügen</string>
+    <string name="attach_open">%1$s öffnen</string>
+    <string name="attach_remove">%1$s entfernen</string>
+    <string name="attachments_count_one">%1$d Anhang</string>
+    <string name="attachments_count_other">%1$d Anhänge</string>
+    <string name="size_kb">%1$d KB</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="attach_adding">Wird hinzugefügt …</string>
+    <string name="attach_too_large">Die Datei ist größer als 25 MB.</string>
+    <string name="attach_unreadable">Die Datei konnte nicht gelesen werden.</string>
+    <string name="attach_not_yet">Diese Datei ist noch nicht auf dem Server. Versuche es noch einmal, wenn das andere Gerät synchronisiert hat.</string>
+    <string name="attach_offline">Keine Verbindung. Versuche es später noch einmal.</string>
+    <string name="attach_no_app">Keine App auf diesem Gerät kann diese Datei öffnen.</string>
 </resources>

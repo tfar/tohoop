@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
 import io.github.tfar.tohoop.App
 import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.ui.LocalAttachmentSources
+import io.github.tfar.tohoop.core.ui.LocalFileOpener
 import io.github.tfar.tohoop.core.ui.LocalLocalNetworkPermission
 import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
 import io.github.tfar.tohoop.core.ui.LocalQrScanner
@@ -30,6 +32,8 @@ class MainActivity : ComponentActivity() {
                 LocalNotificationPermission provides permission,
                 LocalLocalNetworkPermission provides localNetwork,
                 LocalQrScanner provides CameraQrScanner,
+                LocalAttachmentSources provides AndroidAttachmentSources,
+                LocalFileOpener provides AndroidFileOpener(this),
             ) { App() }
         }
     }

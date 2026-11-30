@@ -51,6 +51,17 @@
             android:name=".InstallResultReceiver"
             android:exported="false" />
 
+        <!-- Shares one attachment file at a time with a viewer, and gives the camera app a file to
+             write the photo to (ADR-0029). Not exported: access only through granted URIs. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
         <!-- Koin creates the workers, so WorkManager must not start itself (workManagerFactory). -->
         <provider
             android:name="androidx.startup.InitializationProvider"

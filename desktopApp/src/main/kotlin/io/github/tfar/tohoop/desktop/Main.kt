@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.desktop
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +42,8 @@ import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.desktopDataModule
 import io.github.tfar.tohoop.core.model.LicenseCatalog
+import io.github.tfar.tohoop.core.ui.LocalAttachmentSources
+import io.github.tfar.tohoop.core.ui.LocalFileOpener
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.app_name
@@ -168,8 +171,17 @@ private fun ApplicationScope.DesktopApp(
             badge.apply()
         }
         AppMenuBar(actions)
-        App()
+        DesktopContent()
     }
+}
+
+/** The app with the desktop's attachment sources and file opener (ADR-0029). */
+@Composable
+private fun DesktopContent() {
+    CompositionLocalProvider(
+        LocalAttachmentSources provides DesktopAttachmentSources,
+        LocalFileOpener provides DesktopFileOpener,
+    ) { App() }
 }
 
 /** The first time the window closes into the tray, a message says that Tohoop still runs. */

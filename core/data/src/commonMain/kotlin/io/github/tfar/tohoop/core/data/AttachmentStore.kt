@@ -2,6 +2,7 @@ package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.AttachmentId
+import io.github.tfar.tohoop.core.model.PickedFile
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.sync.AttachmentCodec
 import io.github.tfar.tohoop.core.sync.EntityRef

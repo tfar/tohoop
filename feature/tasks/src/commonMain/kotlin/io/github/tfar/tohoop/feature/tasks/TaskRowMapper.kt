@@ -83,6 +83,7 @@ internal class TaskRowMapper(
                 schedule = recurrence?.let { scheduleInfo(this) },
                 doneStamp = if (done && recurrence == null) activity.doneStamp(id) else null,
                 parentId = parentId,
+                attachmentCount = attachments.size,
             )
         }
 

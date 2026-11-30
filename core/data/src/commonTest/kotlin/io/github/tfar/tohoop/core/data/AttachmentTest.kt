@@ -2,6 +2,7 @@ package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.PickedFile
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryLayout
 import io.github.tfar.tohoop.core.testing.FakeClock

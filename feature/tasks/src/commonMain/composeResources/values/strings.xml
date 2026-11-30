@@ -110,4 +110,20 @@
     <string name="new_sub_task">New sub-task</string>
     <string name="action_add_sub_task">Add sub-task</string>
     <string name="sub_task_no_repeat">Sub-tasks do not repeat. They reset when the parent task is done.</string>
+    <string name="attachments_title">Attachments</string>
+    <string name="attach_take_photo">Take photo</string>
+    <string name="attach_picture">Add picture</string>
+    <string name="attach_file">Add file</string>
+    <string name="attach_open">Open %1$s</string>
+    <string name="attach_remove">Remove %1$s</string>
+    <string name="attachments_count_one">%1$d attachment</string>
+    <string name="attachments_count_other">%1$d attachments</string>
+    <string name="size_kb">%1$d KB</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="attach_adding">Adding…</string>
+    <string name="attach_too_large">The file is larger than 25 MB.</string>
+    <string name="attach_unreadable">The file could not be read.</string>
+    <string name="attach_not_yet">This file is not on the server yet. Try again after the other device has synced.</string>
+    <string name="attach_offline">No connection. Try again later.</string>
+    <string name="attach_no_app">No app on this device can open this file.</string>
 </resources>
