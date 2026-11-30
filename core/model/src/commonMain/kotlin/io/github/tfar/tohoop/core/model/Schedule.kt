@@ -51,6 +51,21 @@ public object Scheduler {
         return TaskSchedule(lastDone, due, ratio)
     }
 
+    /**
+     * True for a one-time task that is not done, and for a repeating task that is due today or
+     * overdue. The lists, the milestones and the widgets use this rule.
+     */
+    public fun isOpen(
+        task: Task,
+        completions: Collection<Completion>,
+        now: Instant,
+        timeZone: TimeZone,
+    ): Boolean {
+        if (task.recurrence == null) return !task.done
+        val due = schedule(task, completions, now, timeZone).due?.toLocalDateTime(timeZone)?.date
+        return due != null && due <= now.toLocalDateTime(timeZone).date
+    }
+
     /** The typical time between two due dates. The overdue ratio divides by it. */
     public fun interval(recurrence: Recurrence): Duration =
         when (recurrence) {

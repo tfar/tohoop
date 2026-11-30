@@ -7,7 +7,6 @@ import io.github.tfar.tohoop.core.model.Task
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /** What a check finished (ADR-0023 rule 3). */
@@ -59,19 +58,8 @@ internal class Milestones(
         view: RepositoryView,
     ): Int = SubTasks.childrenOf(parent, view.tasks.values).count { isOpen(it, view) }
 
-    /** A one-time task that is not done, or a repeating task that is due today or overdue. */
     private fun isOpen(
         task: Task,
         view: RepositoryView,
-    ): Boolean {
-        if (task.recurrence == null) return !task.done
-        val completions = view.completions.filter { it.taskId == task.id }
-        val due =
-            Scheduler
-                .schedule(task, completions, now, timeZone)
-                .due
-                ?.toLocalDateTime(timeZone)
-                ?.date
-        return due != null && due <= now.toLocalDateTime(timeZone).date
-    }
+    ): Boolean = Scheduler.isOpen(task, view.completions, now, timeZone)
 }
