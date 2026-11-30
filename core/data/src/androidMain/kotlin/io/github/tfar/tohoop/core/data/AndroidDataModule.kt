@@ -73,7 +73,7 @@ public fun androidDataModule(context: Context): Module =
         single<DownloadFolder> { SystemDownloadFolder(app.cacheDir.resolve("updates").absolutePath) }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> { AndroidPowerState(app) }
-        single { PlatformInfo("Android") }
+        single { PlatformInfo("Android", android.os.Build.VERSION.RELEASE) }
         single<Clock> { Clock.System }
         single<CoroutineDispatcher>(named(REPLICA_DISPATCHER)) { Dispatchers.IO.limitedParallelism(1) }
     }

@@ -25,6 +25,7 @@ import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.desktopDataModule
+import io.github.tfar.tohoop.core.model.LicenseCatalog
 import io.github.tfar.tohoop.core.ui.resources.ic_home
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 import io.github.tfar.tohoop.resources.Res
@@ -56,6 +57,8 @@ fun main() {
                     // The app refreshes the summary every minute while it runs (ADR-0013, option E1).
                     single<SummaryScheduler> { SummaryScheduler { } }
                     single { desktopUpdateTarget() }
+                    // The libraries of this build, generated from the POMs (ADR-0026).
+                    single { LicenseCatalog { GENERATED_LICENSES } }
                     single<UpdateInstaller> { OpenInstallerUpdateInstaller { quit() } }
                     // Local changes go up after the send delay while the app runs. Desktop has no job scheduler.
                     single<FolderUploadScheduler> {

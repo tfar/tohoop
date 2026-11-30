@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,8 @@ import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ScreenHeader
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
 import io.github.tfar.tohoop.feature.settings.resources.Res
+import io.github.tfar.tohoop.feature.settings.resources.about_entry
+import io.github.tfar.tohoop.feature.settings.resources.about_entry_detail
 import io.github.tfar.tohoop.feature.settings.resources.action_check_now
 import io.github.tfar.tohoop.feature.settings.resources.action_install
 import io.github.tfar.tohoop.feature.settings.resources.check_updates
@@ -66,6 +69,8 @@ public fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Opens "About Tohoop" (ADR-0026). Null hides the entry. */
+    onOpenAbout: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
@@ -115,6 +120,7 @@ public fun SettingsScreen(
                 state.reduceMotion,
                 viewModel::onReduceMotion,
             )
+            onOpenAbout?.let { AboutEntry(it) }
         }
     }
 }
@@ -212,3 +218,22 @@ private fun statusText(status: UpdateStatus): String? =
         UpdateStatus.Untrusted -> stringResource(Res.string.update_untrusted)
         UpdateStatus.Failed -> stringResource(Res.string.update_failed)
     }
+
+/** The row that opens "About Tohoop". */
+@Composable
+private fun AboutEntry(onOpen: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onOpen)
+            .padding(vertical = 12.dp),
+    ) {
+        Text(stringResource(Res.string.about_entry), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(Res.string.about_entry_detail),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

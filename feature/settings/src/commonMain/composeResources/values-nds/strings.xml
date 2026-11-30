@@ -38,4 +38,14 @@
     <string name="section_display">Utsehn</string>
     <string name="reduce_motion">Bewegen minnern</string>
     <string name="reduce_motion_detail">Maakt Animatschonen un Effekte op dit Reedschop ut. De Android-Instellen „Animatschonen wegnehmen“ maakt se ok ut.</string>
+    <string name="about_title">Över Tohoop</string>
+    <string name="about_system">System: %1$s</string>
+    <string name="about_sync_format">Sync-Format: %1$d</string>
+    <string name="about_licenses">Open-Source-Lizenzen</string>
+    <string name="about_libraries_one">Tohoop bruukt %1$d Open-Source-Bibliotheek.</string>
+    <string name="about_libraries_other">Tohoop bruukt %1$d Open-Source-Bibliotheken.</string>
+    <string name="about_search">Bibliotheken oder Lizenzen söken</string>
+    <string name="about_open_license">Lizenztext vun %1$s opmaken</string>
+    <string name="about_entry">Över Tohoop</string>
+    <string name="about_entry_detail">Version un Open-Source-Lizenzen</string>
 </resources>

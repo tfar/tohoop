@@ -38,4 +38,14 @@
     <string name="section_display">Darstellung</string>
     <string name="reduce_motion">Bewegung reduzieren</string>
     <string name="reduce_motion_detail">Schaltet Animationen und Effekte auf diesem Gerät aus. Die Android-Einstellung „Animationen entfernen“ schaltet sie auch aus.</string>
+    <string name="about_title">Über Tohoop</string>
+    <string name="about_system">System: %1$s</string>
+    <string name="about_sync_format">Sync-Format: %1$d</string>
+    <string name="about_licenses">Open-Source-Lizenzen</string>
+    <string name="about_libraries_one">Tohoop nutzt %1$d Open-Source-Bibliothek.</string>
+    <string name="about_libraries_other">Tohoop nutzt %1$d Open-Source-Bibliotheken.</string>
+    <string name="about_search">Bibliotheken oder Lizenzen suchen</string>
+    <string name="about_open_license">Lizenztext von %1$s öffnen</string>
+    <string name="about_entry">Über Tohoop</string>
+    <string name="about_entry_detail">Version und Open-Source-Lizenzen</string>
 </resources>
