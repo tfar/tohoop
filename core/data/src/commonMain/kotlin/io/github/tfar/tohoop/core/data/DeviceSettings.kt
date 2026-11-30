@@ -37,6 +37,16 @@ public interface DeviceSettings {
 
     public suspend fun setReduceMotion(enabled: Boolean)
 
+    /** Desktop: closing the window keeps the app in the tray (ADR-0025). On by default. */
+    public val keepRunningInTray: Flow<Boolean>
+
+    public suspend fun setKeepRunningInTray(enabled: Boolean)
+
+    /** Desktop: the "still running in the tray" message was shown once. */
+    public val trayNoticeShown: Flow<Boolean>
+
+    public suspend fun setTrayNoticeShown()
+
     public suspend fun setCleanupOldFiles(enabled: Boolean)
 
     public suspend fun setSyncFrequency(frequency: SyncFrequency)
@@ -64,6 +74,17 @@ public interface DeviceSettings {
 
         override suspend fun setReduceMotion(enabled: Boolean) {
             reduceMotion.value = enabled
+        }
+
+        override val keepRunningInTray: MutableStateFlow<Boolean> = MutableStateFlow(true)
+        override val trayNoticeShown: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+        override suspend fun setKeepRunningInTray(enabled: Boolean) {
+            keepRunningInTray.value = enabled
+        }
+
+        override suspend fun setTrayNoticeShown() {
+            trayNoticeShown.value = true
         }
 
         override suspend fun setSyncFrequency(frequency: SyncFrequency) {
@@ -119,6 +140,17 @@ internal class DataStoreDeviceSettings(
         store.edit { it[REDUCE_MOTION] = enabled }
     }
 
+    override val keepRunningInTray: Flow<Boolean> = store.data.map { it[KEEP_IN_TRAY] ?: true }
+    override val trayNoticeShown: Flow<Boolean> = store.data.map { it[TRAY_NOTICE] ?: false }
+
+    override suspend fun setKeepRunningInTray(enabled: Boolean) {
+        store.edit { it[KEEP_IN_TRAY] = enabled }
+    }
+
+    override suspend fun setTrayNoticeShown() {
+        store.edit { it[TRAY_NOTICE] = true }
+    }
+
     override suspend fun setLastUpdateCheck(at: Instant) {
         store.edit { it[LAST_CHECK] = at.toEpochMilliseconds() }
     }
@@ -151,6 +183,8 @@ internal class DataStoreDeviceSettings(
         val ON_BATTERY = booleanPreferencesKey("on_battery_only_on_demand")
         val SEND_DELAY = stringPreferencesKey("send_delay")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val KEEP_IN_TRAY = booleanPreferencesKey("keep_running_in_tray")
+        val TRAY_NOTICE = booleanPreferencesKey("tray_notice_shown")
     }
 }
 

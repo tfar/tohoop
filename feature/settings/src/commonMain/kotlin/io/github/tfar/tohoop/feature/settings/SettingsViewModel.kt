@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.AvailableUpdate
 import io.github.tfar.tohoop.core.data.DeviceSettings
+import io.github.tfar.tohoop.core.data.PlatformInfo
 import io.github.tfar.tohoop.core.data.SendDelay
 import io.github.tfar.tohoop.core.data.SyncFrequency
 import io.github.tfar.tohoop.core.data.UpdateCheck
@@ -54,6 +55,8 @@ public data class SettingsUiState(
     val sync: SyncSettingsUi = SyncSettingsUi(),
     /** No animations or effects on this device (ADR-0023). */
     val reduceMotion: Boolean = false,
+    /** Null where the app cannot keep running in a tray (ADR-0025). */
+    val keepRunningInTray: Boolean? = null,
 )
 
 /** The on/off settings of this device. */
@@ -61,6 +64,7 @@ private data class Toggles(
     val checkForUpdates: Boolean,
     val cleanupOldFiles: Boolean,
     val reduceMotion: Boolean,
+    val keepRunningInTray: Boolean?,
 )
 
 /** The sync settings of this device. */
@@ -74,6 +78,7 @@ public data class SyncSettingsUi(
 public class SettingsViewModel(
     private val settings: DeviceSettings,
     private val updates: UpdateChecker,
+    private val platform: PlatformInfo,
     private val installer: UpdateInstaller,
 ) : ViewModel() {
     private val status = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
@@ -82,7 +87,12 @@ public class SettingsViewModel(
         combine(settings.syncFrequency, settings.onBatteryOnlyOnDemand, settings.sendDelay, ::SyncSettingsUi)
 
     private val toggles =
-        combine(settings.checkForUpdates, settings.cleanupOldFiles, settings.reduceMotion, ::Toggles)
+        combine(
+            settings.checkForUpdates,
+            settings.cleanupOldFiles,
+            settings.reduceMotion,
+            settings.keepRunningInTray,
+        ) { check, cleanup, reduce, tray -> Toggles(check, cleanup, reduce, tray.takeIf { platform.supportsTray }) }
 
     public val state: StateFlow<SettingsUiState> =
         combine(
@@ -106,6 +116,7 @@ public class SettingsViewModel(
                 shown,
                 sync,
                 toggles.reduceMotion,
+                toggles.keepRunningInTray,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState(version = updates.currentVersion.toString()))
 
@@ -115,6 +126,10 @@ public class SettingsViewModel(
 
     public fun onCleanupOldFiles(enabled: Boolean) {
         viewModelScope.launch { settings.setCleanupOldFiles(enabled) }
+    }
+
+    public fun onKeepRunningInTray(enabled: Boolean) {
+        viewModelScope.launch { settings.setKeepRunningInTray(enabled) }
     }
 
     public fun onReduceMotion(enabled: Boolean) {

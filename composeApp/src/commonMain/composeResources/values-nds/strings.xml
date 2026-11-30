@@ -22,4 +22,23 @@
     <string name="folder_rename_failed">De Ordner kunn nich ümnöömt warrn. Pröv dien Verbinnen un versöök dat noch mal.</string>
     <string name="folder_remove">Vun dit Reedschop wegnehmen</string>
     <string name="folder_remove_text">„%1$s“ vun dit Reedschop wegnehmen? De gemeensam Ordner un sien Opgaven blievt op den Server un op de annern Reedschoppen.</string>
+    <string name="tray_open">Tohoop opmaken</string>
+    <string name="tray_quit">Tohoop beennen</string>
+    <string name="tray_due_one">%1$d Opgaav fällig</string>
+    <string name="tray_due_other">%1$d Opgaven fällig</string>
+    <string name="tray_nothing_due">Nix fällig</string>
+    <string name="tray_tooltip">Tohoop – %1$s</string>
+    <string name="tray_still_running_title">Tohoop löppt wieder</string>
+    <string name="tray_still_running_text">Tohoop synchroniseert wieder un wiest fällige Opgaven. Maak dat över dat Tohoop-Symbol op oder ut.</string>
+    <string name="menu_file">Datei</string>
+    <string name="menu_settings">Instellen…</string>
+    <string name="menu_quit">Beennen</string>
+    <string name="menu_edit">Bearbeiden</string>
+    <string name="menu_view">Ansicht</string>
+    <string name="menu_help">Hülp</string>
+    <string name="menu_about">Över Tohoop</string>
+    <string name="menu_new_list">Nee List</string>
+    <string name="menu_lists">Listen</string>
+    <string name="menu_people">Personen un Reedschoppen</string>
+    <string name="menu_stats">Statistik</string>
 </resources>

@@ -48,4 +48,6 @@
     <string name="about_open_license">Lizenztext von %1$s öffnen</string>
     <string name="about_entry">Über Tohoop</string>
     <string name="about_entry_detail">Version und Open-Source-Lizenzen</string>
+    <string name="keep_in_tray">Im Infobereich weiterlaufen</string>
+    <string name="keep_in_tray_detail">Wenn du das Fenster schließt, synchronisiert Tohoop weiter und zeigt fällige Aufgaben. Beende es über das Symbol im Infobereich.</string>
 </resources>

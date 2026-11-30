@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.tfar.tohoop.AppRequest
+import io.github.tfar.tohoop.AppRequests
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.ui.LocalMotion
@@ -45,7 +48,10 @@ import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.choose_list
 import io.github.tfar.tohoop.resources.folders_action
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -213,8 +219,17 @@ private fun ListsPane(
     onOpenRoute: (Route) -> Unit,
 ) {
     var folderMenu by remember { mutableStateOf(false) }
+    val viewModel = listsViewModel(session)
+    // "New list" from the desktop menu bar (ADR-0025).
+    val requests = koinInject<AppRequests>()
+    LaunchedEffect(requests, viewModel) {
+        requests.requests.filterNotNull().filter { it.request == AppRequest.NEW_LIST }.collect { pending ->
+            viewModel.events.onCreate()
+            requests.done(pending)
+        }
+    }
     ListsScreen(
-        listsViewModel(session),
+        viewModel,
         onOpenList = onOpenList,
         headerActions = { AppActions(session.coordinator, onOpenRoute) },
         title = session.account.displayName,

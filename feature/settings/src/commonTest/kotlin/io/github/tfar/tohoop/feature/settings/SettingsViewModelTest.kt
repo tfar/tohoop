@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.data.AppVersion
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.DownloadFolder
 import io.github.tfar.tohoop.core.data.DownloadSink
+import io.github.tfar.tohoop.core.data.PlatformInfo
 import io.github.tfar.tohoop.core.data.SendDelay
 import io.github.tfar.tohoop.core.data.Sha256
 import io.github.tfar.tohoop.core.data.SyncFrequency
@@ -136,7 +137,7 @@ class SettingsViewModelTest {
     @Test
     fun switchesChangeTheDeviceSettings() =
         runTest(dispatcher) {
-            val viewModel = SettingsViewModel(settings, checker) { installed += it }
+            val viewModel = SettingsViewModel(settings, checker, PlatformInfo("Android")) { installed += it }
             advanceUntilIdle()
             assertEquals(
                 SettingsUiState("1.0.0", checkForUpdates = true, cleanupOldFiles = false),
@@ -154,9 +155,24 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun theTraySettingShowsOnlyWhereATrayExists() =
+        runTest(dispatcher) {
+            val phone = SettingsViewModel(settings, checker, PlatformInfo("Android")) { installed += it }
+            advanceUntilIdle()
+            assertEquals(null, phone.state.value.keepRunningInTray)
+
+            val desktop = SettingsViewModel(settings, checker, PlatformInfo("macOS", "26", supportsTray = true)) { }
+            advanceUntilIdle()
+            assertEquals(true, desktop.state.value.keepRunningInTray, "on by default")
+            desktop.onKeepRunningInTray(false)
+            advanceUntilIdle()
+            assertEquals(false, desktop.state.value.keepRunningInTray)
+        }
+
+    @Test
     fun syncChoicesChangeTheDeviceSettings() =
         runTest(dispatcher) {
-            val viewModel = SettingsViewModel(settings, checker) { installed += it }
+            val viewModel = SettingsViewModel(settings, checker, PlatformInfo("Android")) { installed += it }
             advanceUntilIdle()
             assertEquals(SyncSettingsUi(), viewModel.state.value.sync, "defaults: normal, on battery on demand, 30 s")
             viewModel.onSyncFrequency(SyncFrequency.RARELY)
@@ -170,7 +186,7 @@ class SettingsViewModelTest {
     @Test
     fun checkDownloadAndInstall() =
         runTest(dispatcher) {
-            val viewModel = SettingsViewModel(settings, checker) { installed += it }
+            val viewModel = SettingsViewModel(settings, checker, PlatformInfo("Android")) { installed += it }
             viewModel.onCheckNow()
             advanceUntilIdle()
             val available = assertIs<UpdateStatus.Available>(viewModel.state.value.update)
@@ -185,7 +201,7 @@ class SettingsViewModelTest {
     fun aBadSignatureNeverInstalls() =
         runTest(dispatcher) {
             signatureValid = false
-            val viewModel = SettingsViewModel(settings, checker) { installed += it }
+            val viewModel = SettingsViewModel(settings, checker, PlatformInfo("Android")) { installed += it }
             viewModel.onCheckNow()
             advanceUntilIdle()
             assertEquals(UpdateStatus.Untrusted, viewModel.state.value.update)

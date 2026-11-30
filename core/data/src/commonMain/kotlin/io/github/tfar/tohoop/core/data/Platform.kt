@@ -27,4 +27,6 @@ public data class PlatformInfo(
     val name: String,
     /** Version of the operating system, for the About screen. Empty if unknown. */
     val osVersion: String = "",
+    /** The app can keep running in a system tray (desktop with tray support, ADR-0025). */
+    val supportsTray: Boolean = false,
 )

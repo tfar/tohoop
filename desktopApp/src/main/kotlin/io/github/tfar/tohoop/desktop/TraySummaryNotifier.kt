@@ -12,6 +12,7 @@ import io.github.tfar.tohoop.notifications.SummaryText
  */
 internal class TraySummaryNotifier(
     private val tray: TrayState,
+    private val badge: DesktopBadge,
 ) : SummaryNotifier {
     override suspend fun show(summary: DueSummary) {
         val text = SummaryText.of(summary)
@@ -19,4 +20,9 @@ internal class TraySummaryNotifier(
     }
 
     override suspend fun cancel(): Unit = Unit
+
+    /** Dock or taskbar badge and tray tooltip (ADR-0025). */
+    override suspend fun badge(count: Int) {
+        badge.update(count)
+    }
 }

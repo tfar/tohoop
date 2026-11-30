@@ -56,7 +56,13 @@ public fun desktopDataModule(): Module =
         single<DownloadFolder> { SystemDownloadFolder(File(dir, "updates").absolutePath) }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> { DesktopPowerState(DesktopOs.current) }
-        single { PlatformInfo(DesktopOs.current.displayName, System.getProperty("os.version").orEmpty()) }
+        single {
+            PlatformInfo(
+                DesktopOs.current.displayName,
+                System.getProperty("os.version").orEmpty(),
+                supportsTray = java.awt.SystemTray.isSupported(),
+            )
+        }
         single<Clock> { Clock.System }
         single<CoroutineDispatcher>(named(REPLICA_DISPATCHER)) { Dispatchers.IO.limitedParallelism(1) }
     }

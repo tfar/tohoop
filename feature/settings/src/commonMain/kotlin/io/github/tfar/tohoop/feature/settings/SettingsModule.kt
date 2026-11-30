@@ -7,6 +7,6 @@ import org.koin.dsl.module
 /** Koin bindings of the settings screen. Needs `DeviceSettings`, `UpdateChecker` and `UpdateInstaller`. */
 public fun settingsModule(): Module =
     module {
-        viewModel { SettingsViewModel(get(), get(), get()) }
+        viewModel { SettingsViewModel(get(), get(), get(), get()) }
         viewModel { AboutViewModel(get(), get(), get()) }
     }
