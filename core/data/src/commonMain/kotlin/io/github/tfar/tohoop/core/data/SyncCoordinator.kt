@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.core.data
 
+import io.github.tfar.tohoop.core.sync.CompactionResult
 import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.EntityRef
 import io.github.tfar.tohoop.core.sync.EntityType
@@ -89,6 +90,8 @@ public class SyncCoordinator internal constructor(
     private val compactor: Compactor? = null,
     private val settings: DeviceSettings = DeviceSettings.InMemory(),
     private val uploads: UploadScheduler = UploadScheduler.None,
+    /** Attachment files go up before the segments, orphans go after a compaction (ADR-0029). */
+    private val attachments: AttachmentSync? = null,
 ) {
     private val policy = SyncPolicy(power, settings)
     private val viewState = MutableStateFlow(replica.state.materialize())
@@ -176,7 +179,7 @@ public class SyncCoordinator internal constructor(
         withContext(replicaDispatcher) {
             val outcome =
                 policy.skip(trigger)
-                    ?: SyncOutcome.Completed(engine.sync(replica), clock.now()).also {
+                    ?: SyncOutcome.Completed(syncWithAttachments(), clock.now()).also {
                         compactAfter(it)
                         checkClock(it)
                     }
@@ -207,11 +210,20 @@ public class SyncCoordinator internal constructor(
         }
     }
 
+    /** Files first, so a reference and its file usually arrive together (ADR-0029). */
+    private suspend fun syncWithAttachments(): SyncResult {
+        attachments?.uploadPending()
+        return engine.sync(replica)
+    }
+
     /** ADR-0003: any device compacts after a successful sync, at most once per day. */
     private suspend fun compactAfter(outcome: SyncOutcome.Completed) {
         if (compactor != null && outcome.result is SyncResult.Success) {
             // The result does not change what the user sees now. Failures retry with the next sync.
-            compactor.compact(replica, cleanup = settings.cleanupEnabled())
+            val cleanup = settings.cleanupEnabled()
+            val result = compactor.compact(replica, cleanup = cleanup)
+            // Orphan files go with the daily compaction, only with the cleanup setting on (ADR-0029).
+            if (cleanup && result is CompactionResult.Compacted) attachments?.deleteOrphans(replica.state.materialize())
         }
     }
 }

@@ -19,6 +19,7 @@ import kotlin.time.Clock
 public fun androidDataModule(context: Context): Module =
     module {
         val app = context.applicationContext
+        includes(androidFilesModule(app))
         single { HttpClient(OkHttp) { installTimeouts() } }
         single {
             FolderDatabases(
@@ -69,8 +70,6 @@ public fun androidDataModule(context: Context): Module =
                 },
             )
         }
-        single<UpdateCrypto> { JvmUpdateCrypto() }
-        single<DownloadFolder> { SystemDownloadFolder(app.cacheDir.resolve("updates").absolutePath) }
         single<Compressor> { ZstdCompressor() }
         single<PowerState> { AndroidPowerState(app) }
         single { PlatformInfo("Android", android.os.Build.VERSION.RELEASE) }
@@ -82,3 +81,15 @@ private const val ACCOUNT_FILE = "account.preferences_pb"
 private const val DEVICE_SETTINGS_FILE = "device.preferences_pb"
 private const val CREDENTIALS_FILE = "credentials.preferences_pb"
 private const val VIEW_FILE = "view.preferences_pb"
+
+/** Files on this device: update downloads (ADR-0014) and attachments per shared folder (ADR-0029). */
+private fun androidFilesModule(app: Context): Module =
+    module {
+        single<UpdateCrypto> { JvmUpdateCrypto() }
+        single<DownloadFolder> { SystemDownloadFolder(app.cacheDir.resolve("updates").absolutePath) }
+        single {
+            AttachmentStorage { folder ->
+                DirectoryAttachmentFiles(app.filesDir.resolve("attachments/$folder").absolutePath)
+            }
+        }
+    }

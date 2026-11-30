@@ -22,9 +22,25 @@ public fun inMemorySession(
     device: DeviceId = DeviceId("device-1"),
     power: PowerState = PowerState { false },
     repoId: String? = null,
+    /** Attachment files of this device; images do not scale unless [images] is given. */
+    files: AttachmentFiles = AttachmentFiles.InMemory(),
+    images: ImageShrinker = ImageShrinker { _, _, _ -> null },
 ): SessionState.Connected {
+    val attachmentSync = AttachmentSync(remote, files, clock, dispatcher)
     val coordinator =
-        SyncCoordinator(Replica(device, user, clock), SyncEngine(remote, Compressor.None), dispatcher, power, clock)
+        SyncCoordinator(
+            Replica(device, user, clock),
+            SyncEngine(remote, Compressor.None),
+            dispatcher,
+            power,
+            clock,
+            attachments = attachmentSync,
+        )
     val account = AccountSettings("https://example.invalid", "test", "Tohoop", user, device, repoId)
-    return SessionState.Connected(account, coordinator, RepositoryCommands(coordinator, ids, user))
+    return SessionState.Connected(
+        account,
+        coordinator,
+        RepositoryCommands(coordinator, ids, user),
+        AttachmentStore(coordinator, attachmentSync, images, clock, ids, dispatcher),
+    )
 }

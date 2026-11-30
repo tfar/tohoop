@@ -122,6 +122,9 @@ public object Fields {
     /** Set field of a task: tag ids. */
     public const val TAGS: String = "tags"
 
+    /** Set field of a task: attachments as small JSON objects (ADR-0029, added in format 1.x). */
+    public const val ATTACHMENTS: String = "attachments"
+
     /** Set field of a user: favorite list ids. */
     public const val FAVORITES: String = "favorites"
 

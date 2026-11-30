@@ -32,6 +32,7 @@ public fun dataModule(): Module =
                 ids = get(),
                 settings = get(),
                 uploads = get(),
+                attachments = get(),
             )
         }
         single<RepositoryConnector> { get<SessionManager>() }

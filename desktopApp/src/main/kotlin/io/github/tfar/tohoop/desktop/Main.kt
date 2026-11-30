@@ -29,6 +29,7 @@ import androidx.compose.ui.window.isTraySupported
 import io.github.tfar.tohoop.App
 import io.github.tfar.tohoop.AppRequest
 import io.github.tfar.tohoop.AppRequests
+import io.github.tfar.tohoop.core.data.AttachmentPlatform
 import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.FolderUploadScheduler
@@ -78,6 +79,8 @@ fun main() {
                     single { desktopUpdateTarget() }
                     // The libraries of this build, generated from the POMs (ADR-0026).
                     single { LicenseCatalog { GENERATED_LICENSES } }
+                    // Attachments (ADR-0029): app data folder, picture scaling, file work off the UI thread.
+                    single { AttachmentPlatform(get(), SkiaImageShrinker(), Dispatchers.IO) }
                     single<UpdateInstaller> { OpenInstallerUpdateInstaller { quit() } }
                     // Local changes go up after the send delay while the app runs. Desktop has no job scheduler.
                     single<FolderUploadScheduler> {

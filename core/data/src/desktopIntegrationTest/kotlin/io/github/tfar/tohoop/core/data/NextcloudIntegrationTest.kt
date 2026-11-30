@@ -278,6 +278,7 @@ class NextcloudIntegrationTest {
             },
             DeviceSettings.InMemory(),
             { _, _ -> },
+            AttachmentPlatform({ AttachmentFiles.InMemory() }, { _, _, _ -> null }, kotlinx.coroutines.Dispatchers.IO),
         )
     }
 

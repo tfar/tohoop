@@ -64,6 +64,8 @@ public data class Task(
     val tags: Set<TagId>,
     val createdAt: Instant,
     val parentId: TaskId? = null,
+    /** Files attached to the task, oldest first (ADR-0029). */
+    val attachments: List<Attachment> = emptyList(),
 )
 
 public data class Tag(

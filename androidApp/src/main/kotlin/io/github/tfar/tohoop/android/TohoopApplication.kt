@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import io.github.tfar.tohoop.core.data.AttachmentPlatform
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.FolderUploadScheduler
 import io.github.tfar.tohoop.core.data.SummaryNotifier
@@ -62,6 +63,8 @@ private val androidAppModule =
         single { androidUpdateTarget(get()) }
         // The libraries of this build, generated from the POMs (ADR-0026).
         single { LicenseCatalog { GENERATED_LICENSES } }
+        // Attachments (ADR-0029): app storage, photo scaling, file work off the main thread.
+        single { AttachmentPlatform(get(), AndroidImageShrinker(), Dispatchers.IO) }
         single<UpdateInstaller> { PackageInstallerUpdateInstaller(get(), Dispatchers.IO) }
         single<FolderUploadScheduler> { WorkManagerUploadScheduler(get(), Dispatchers.IO) }
         workerOf(::SyncWorker)

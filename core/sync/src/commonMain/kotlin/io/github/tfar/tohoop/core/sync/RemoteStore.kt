@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.core.sync
 
+import io.github.tfar.tohoop.core.model.AttachmentId
 import io.github.tfar.tohoop.core.model.DeviceId
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -96,6 +97,14 @@ public object RepositoryLayout {
     private const val SEQUENCE_DIGITS = 10
     private const val SEGMENT_SUFFIX = ".jsonl.zst"
     private const val SNAPSHOT_SUFFIX = ".json.zst"
+
+    /** Attached files and their thumbnails (ADR-0029). */
+    public const val ATTACHMENTS: String = "attachments"
+    public const val THUMBNAIL_SUFFIX: String = ".thumb.jpg"
+
+    public fun attachmentPath(id: AttachmentId): String = "$ATTACHMENTS/${id.value}"
+
+    public fun thumbnailPath(id: AttachmentId): String = "$ATTACHMENTS/${id.value}$THUMBNAIL_SUFFIX"
 
     public fun deviceFolder(device: DeviceId): String = "$OPS/${device.value}"
 

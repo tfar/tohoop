@@ -68,6 +68,11 @@ class SessionManagerTest {
             IdGenerator { "id-" + (++nextId) },
             DeviceSettings.InMemory(),
             { _, _ -> },
+            AttachmentPlatform(
+                { AttachmentFiles.InMemory() },
+                { _, _, _ -> null },
+                StandardTestDispatcher(testScheduler),
+            ),
         )
 
     @Test

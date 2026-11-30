@@ -55,6 +55,17 @@ public fun desktopDataModule(): Module =
         single<UpdateCrypto> { JvmUpdateCrypto() }
         single<DownloadFolder> { SystemDownloadFolder(File(dir, "updates").absolutePath) }
         single<Compressor> { ZstdCompressor() }
+        // Attachment files per shared folder (ADR-0029), next to the database.
+        single {
+            AttachmentStorage { folder ->
+                DirectoryAttachmentFiles(
+                    DesktopOs.current
+                        .dataDirectory()
+                        .resolve("attachments/$folder")
+                        .absolutePath,
+                )
+            }
+        }
         single<PowerState> { DesktopPowerState(DesktopOs.current) }
         single {
             PlatformInfo(
