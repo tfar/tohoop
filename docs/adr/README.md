@@ -27,3 +27,6 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0021](0021-hide-done-tasks-and-additive-fields.md) | Hide done tasks, and additive fields in format 1.x | Accepted |
 | [0022](0022-sub-tasks.md) | Sub-tasks | Accepted |
 | [0023](0023-motion-and-microinteractions.md) | Motion and microinteractions | Accepted |
+| [0024](0024-smart-sync-intervals.md) | Smart sync intervals | Accepted |
+| [0025](0025-badges-and-desktop-integration.md) | Notification badges and desktop integration | Accepted |
+| [0026](0026-license-list-at-build-time.md) | License list from a build task | Accepted |
