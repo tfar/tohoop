@@ -37,4 +37,6 @@
     <string name="delete_text_other">Damit löschst du die Liste, ihre Unterlisten und %1$d Aufgaben.</string>
     <string name="sync_on_battery">Im Akkubetrieb. Tohoop synchronisiert auf Wunsch und nach deinen Änderungen.</string>
     <string name="sync_manual_only">Automatische Synchronisierung ist aus. Tohoop synchronisiert auf Wunsch und nach deinen Änderungen.</string>
+    <string name="list_in_folder">%1$s, in %2$s</string>
+    <string name="editor_folder">Gemeinsamer Ordner</string>
 </resources>

@@ -45,4 +45,7 @@
     <string name="quick_add_window">Add to Tohoop</string>
     <string name="folder_description">Description (optional)</string>
     <string name="folder_description_hint">For example: shopping and chores for our flat</string>
+    <string name="folders_all">All folders</string>
+    <string name="folder_look">Mark in “All folders”</string>
+    <string name="folder_pick_title">Which shared folder?</string>
 </resources>

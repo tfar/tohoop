@@ -5,7 +5,10 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.FolderLook
+import io.github.tfar.tohoop.core.model.FolderPattern
 import io.github.tfar.tohoop.core.model.UserId
 import io.ktor.http.Url
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +36,8 @@ public data class AccountSettings(
     val localId: String = MAIN_FOLDER,
     /** Shared folder description from `tohoop.json` (ADR-0031), cached. Null if the folder has none. */
     val repoDescription: String? = null,
+    /** Shared look from `tohoop.json` (ADR-0032), cached. Null: the app picks one. */
+    val repoLook: FolderLook? = null,
 ) {
     /**
      * Key of the app password in the [CredentialStore]. Each folder has its own login (ADR-0017);
@@ -166,6 +171,7 @@ internal class DataStoreAccountStore(
             prefs[REPO],
             prefs[REPO_NAME],
             repoDescription = prefs[REPO_DESCRIPTION],
+            repoLook = look(prefs[REPO_COLOR], prefs[REPO_PATTERN]),
         )
     }
 
@@ -183,6 +189,17 @@ internal class DataStoreAccountStore(
             this[REPO_DESCRIPTION] = settings.repoDescription
         } else {
             remove(REPO_DESCRIPTION)
+        }
+        writeLook(settings.repoLook)
+    }
+
+    private fun MutablePreferences.writeLook(look: FolderLook?) {
+        if (look != null) {
+            this[REPO_COLOR] = look.color.key
+            this[REPO_PATTERN] = look.pattern.wire
+        } else {
+            remove(REPO_COLOR)
+            remove(REPO_PATTERN)
         }
     }
 
@@ -207,6 +224,8 @@ internal class DataStoreAccountStore(
         val repoId: String? = null,
         val repoName: String? = null,
         val repoDescription: String? = null,
+        val repoColor: String? = null,
+        val repoPattern: String? = null,
     ) {
         fun toSettings() =
             AccountSettings(
@@ -219,6 +238,7 @@ internal class DataStoreAccountStore(
                 repoName,
                 localId,
                 repoDescription,
+                look(repoColor, repoPattern),
             )
 
         companion object {
@@ -233,6 +253,8 @@ internal class DataStoreAccountStore(
                     s.repoId,
                     s.repoName,
                     s.repoDescription,
+                    s.repoLook?.color?.key,
+                    s.repoLook?.pattern?.wire,
                 )
         }
     }
@@ -246,8 +268,20 @@ internal class DataStoreAccountStore(
         val REPO = stringPreferencesKey("repo_id")
         val REPO_NAME = stringPreferencesKey("repo_name")
         val REPO_DESCRIPTION = stringPreferencesKey("repo_description")
+        val REPO_COLOR = stringPreferencesKey("repo_color")
+        val REPO_PATTERN = stringPreferencesKey("repo_pattern")
         val EXTRAS = stringPreferencesKey("extra_folders")
         val ACTIVE = stringPreferencesKey("active_folder")
-        val MAIN_KEYS = listOf(SERVER, LOGIN, PATH, USER, DEVICE, REPO, REPO_NAME, REPO_DESCRIPTION)
+        val MAIN_KEYS =
+            listOf(SERVER, LOGIN, PATH, USER, DEVICE, REPO, REPO_NAME, REPO_DESCRIPTION, REPO_COLOR, REPO_PATTERN)
     }
+}
+
+/** A cached look, or null when a part is missing or unknown. */
+private fun look(
+    color: String?,
+    pattern: String?,
+): FolderLook? {
+    val shape = FolderPattern.fromWire(pattern)
+    return if (color.isNullOrBlank() || shape == null) null else FolderLook(ColorToken(color), shape)
 }

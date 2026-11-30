@@ -38,4 +38,10 @@
     <string name="clock_ahead">etwa %1$s vor</string>
     <string name="clock_behind">etwa %1$s nach</string>
     <string name="speech_input">Sprechen</string>
+    <string name="pattern_solid">Einfarbig</string>
+    <string name="pattern_stripes">Streifen</string>
+    <string name="pattern_dots">Punkte</string>
+    <string name="pattern_waves">Wellen</string>
+    <string name="pattern_checks">Karos</string>
+    <string name="pattern_zigzag">Zickzack</string>
 </resources>

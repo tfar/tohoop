@@ -52,6 +52,8 @@ public fun ListsScreen(
     viewModel: ListsViewModel,
     onOpenList: (ListId) -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens a list of a given shared folder, for the merged overview (ADR-0032). */
+    onOpenListIn: (folder: String, ListId) -> Unit = { _, id -> onOpenList(id) },
     /** Extra header actions from the app, for example "People" (feature modules do not know each other). */
     headerActions: @Composable RowScope.() -> Unit = {},
     /** The shared folder name (ADR-0018). Null shows "Lists". */
@@ -67,19 +69,19 @@ public fun ListsScreen(
     ListsContent(
         state,
         viewModel.events,
-        onOpenList,
+        { row: ListRow -> onOpenListIn(row.folder, row.id) },
         modifier,
         headerActions,
         ListsTitle(title, onTitleClick, titleClickLabel, titleMenu, notice),
     )
-    ListsDialogs(state.dialog, viewModel.events)
+    ListsDialogs(state.dialog, viewModel.events, state.folders)
 }
 
 @Composable
 private fun ListsContent(
     state: ListsUiState,
     events: ListsViewModel.Events,
-    onOpenList: (ListId) -> Unit,
+    onOpenList: (ListRow) -> Unit,
     modifier: Modifier,
     headerActions: @Composable RowScope.() -> Unit,
     title: ListsTitle,
@@ -125,7 +127,7 @@ private fun ListsContent(
 private fun ListsBody(
     state: ListsUiState,
     events: ListsViewModel.Events,
-    onOpenList: (ListId) -> Unit,
+    onOpenList: (ListRow) -> Unit,
     modifier: Modifier,
 ) {
     // Pull down to sync now.
@@ -142,18 +144,18 @@ private fun ListsBody(
 private fun ListRows(
     state: ListsUiState,
     events: ListsViewModel.Events,
-    onOpenList: (ListId) -> Unit,
+    onOpenList: (ListRow) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (state.favorites.isNotEmpty()) {
             item(key = "favorites-header") { SectionHeader(Res.string.lists_favorites, Modifier.itemMotion(this)) }
-            items(state.favorites, key = { "favorite-" + it.id.value }) { row ->
+            items(state.favorites, key = { "favorite-" + it.folder + "/" + it.id.value }) { row ->
                 ListRowItem(row, events, onOpenList, showTreeControls = false, Modifier.itemMotion(this))
             }
             item(key = "all-header") { SectionHeader(Res.string.lists_all, Modifier.itemMotion(this)) }
         }
         // Rows slide when sub-lists open or close, or a list moves (ADR-0023).
-        items(state.tree, key = { "tree-" + it.id.value }) { row ->
+        items(state.tree, key = { "tree-" + it.folder + "/" + it.id.value }) { row ->
             ListRowItem(row, events, onOpenList, showTreeControls = true, Modifier.itemMotion(this))
         }
     }

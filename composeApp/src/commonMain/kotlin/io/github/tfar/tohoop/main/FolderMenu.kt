@@ -2,9 +2,14 @@ package io.github.tfar.tohoop.main
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,18 +25,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.FolderInfo
 import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.model.FolderLook
+import io.github.tfar.tohoop.core.model.FolderLooks
+import io.github.tfar.tohoop.core.model.FolderPattern
 import io.github.tfar.tohoop.core.ui.AppAlertDialog
+import io.github.tfar.tohoop.core.ui.FolderSwatch
+import io.github.tfar.tohoop.core.ui.ListColor
+import io.github.tfar.tohoop.core.ui.label
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.folder_add
 import io.github.tfar.tohoop.resources.folder_description
 import io.github.tfar.tohoop.resources.folder_description_hint
+import io.github.tfar.tohoop.resources.folder_look
 import io.github.tfar.tohoop.resources.folder_name
 import io.github.tfar.tohoop.resources.folder_remove
 import io.github.tfar.tohoop.resources.folder_remove_text
 import io.github.tfar.tohoop.resources.folder_rename
 import io.github.tfar.tohoop.resources.folder_rename_failed
+import io.github.tfar.tohoop.resources.folders_all
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -50,8 +64,9 @@ private sealed interface FolderDialog {
 }
 
 /**
- * The shared folders of this install (ADR-0017): switch, add, rename (ADR-0018) and remove
- * from this device. The lists header title opens it.
+ * The shared folders of this install (ADR-0017): "All folders" (ADR-0032), switch, add,
+ * name and description (ADR-0018, ADR-0031), and remove from this device. The lists header
+ * title opens it.
  */
 @Composable
 internal fun FolderMenu(
@@ -59,22 +74,20 @@ internal fun FolderMenu(
     onDismiss: () -> Unit,
 ) {
     val sessions = koinInject<SessionManager>()
+    val settings = koinInject<DeviceSettings>()
     val folders by sessions.folderList.collectAsStateWithLifecycle()
+    val allFolders by settings.allFolders.collectAsStateWithLifecycle(initialValue = false)
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<FolderDialog?>(null) }
     val active = folders.firstOrNull { it.active }
-    // Folders with the same name get their server and path as a second line (ADR-0031).
-    val showLocation = sameNames(folders)
+    val merged = allFolders && folders.size > 1
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        folders.forEach { folder ->
-            DropdownMenuItem(
-                text = { FolderRow(folder, showLocation = folder.localId in showLocation) },
-                leadingIcon = { RadioButton(selected = folder.active, onClick = null) },
-                onClick = {
-                    onDismiss()
-                    scope.launch { sessions.folders.switchTo(folder.localId) }
-                },
-            )
+        FolderEntries(folders, merged) { folder ->
+            onDismiss()
+            scope.launch {
+                settings.setAllFolders(folder == null)
+                folder?.let { sessions.folders.switchTo(it) }
+            }
         }
         HorizontalDivider()
         DropdownMenuItem(
@@ -101,19 +114,51 @@ internal fun FolderMenu(
             )
         }
     }
+    val close = { dialog = null }
     when (val d = dialog) {
         is FolderDialog.Rename -> {
-            RenameDialog(d.folder, sessions) { dialog = null }
+            RenameDialog(d.folder, sessions, close)
         }
 
         is FolderDialog.Remove -> {
-            RemoveDialog(d.folder, onRemove = { scope.launch { sessions.folders.remove(d.folder.localId) } }) {
-                dialog =
-                    null
-            }
+            RemoveDialog(d.folder, { scope.launch { sessions.folders.remove(d.folder.localId) } }, close)
         }
 
         null -> {}
+    }
+}
+
+/**
+ * "All folders" (with two or more folders, ADR-0032) and one entry per folder, with its mark.
+ * [onChoose] gets the folder's local id, or null for "All folders".
+ */
+@Composable
+private fun FolderEntries(
+    folders: List<FolderInfo>,
+    merged: Boolean,
+    onChoose: (String?) -> Unit,
+) {
+    if (folders.size > 1) {
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.folders_all)) },
+            leadingIcon = { RadioButton(selected = merged, onClick = null) },
+            onClick = { onChoose(null) },
+        )
+    }
+    // Folders with the same name get their server and path as a second line (ADR-0031).
+    val showLocation = sameNames(folders)
+    folders.forEach { folder ->
+        DropdownMenuItem(
+            text = { FolderRow(folder, showLocation = folder.localId in showLocation) },
+            leadingIcon = { RadioButton(selected = !merged && folder.active, onClick = null) },
+            trailingIcon =
+                if (folders.size > 1) {
+                    { FolderSwatch(folder.look, Modifier.size(width = 6.dp, height = 24.dp)) }
+                } else {
+                    null
+                },
+            onClick = { onChoose(folder.localId) },
+        )
     }
 }
 
@@ -145,7 +190,10 @@ private fun FolderRow(
     }
 }
 
-/** Sets the shared name (ADR-0018) and description (ADR-0031) for everyone in the folder. */
+/**
+ * Sets the shared name (ADR-0018), description (ADR-0031) and look (ADR-0032) for everyone
+ * in the folder. A look that the app picked is written only when the person changes it.
+ */
 @Composable
 private fun RenameDialog(
     folder: FolderInfo,
@@ -154,38 +202,74 @@ private fun RenameDialog(
 ) {
     var name by remember { mutableStateOf(folder.name) }
     var description by remember { mutableStateOf(folder.description.orEmpty()) }
+    var look by remember { mutableStateOf(folder.look) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AppAlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(Res.string.folder_rename)) },
         text = {
-            NamingFields(name, description, failed) { newName, newDescription ->
-                name = newName.take(MAX_NAME)
-                description = newDescription.take(MAX_DESCRIPTION)
-                failed = false
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NamingFields(name, description, failed) { newName, newDescription ->
+                    name = newName.take(MAX_NAME)
+                    description = newDescription.take(MAX_DESCRIPTION)
+                    failed = false
+                }
+                LookPicker(look) { look = it }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = {
+                    val shared = look.takeIf { folder.lookChosen || it != folder.look }
                     scope.launch {
-                        if (sessions.folders.describeFolder(
-                                name,
-                                description,
-                            )
-                        ) {
-                            onClose()
-                        } else {
-                            failed = true
-                        }
+                        if (sessions.folders.describeFolder(name, description, shared)) onClose() else failed = true
                     }
                 },
             ) { Text(stringResource(UiRes.string.uiSave)) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(UiRes.string.uiCancel)) } },
     )
+}
+
+/** Color and pattern of the folder's mark in "All folders" (ADR-0032). Each chip has a text label. */
+@Composable
+private fun LookPicker(
+    look: FolderLook,
+    onChange: (FolderLook) -> Unit,
+) {
+    Text(stringResource(Res.string.folder_look), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FolderLooks.COLORS.mapNotNull(ListColor::of).forEach { color ->
+            FilterChip(
+                selected = look.color == color.token,
+                onClick = { onChange(look.copy(color = color.token)) },
+                label = { Text(stringResource(color.label)) },
+                leadingIcon = {
+                    FolderSwatch(
+                        look.copy(color = color.token, pattern = FolderPattern.SOLID),
+                        Modifier.size(16.dp),
+                    )
+                },
+            )
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FolderPattern.entries.forEach { pattern ->
+            FilterChip(
+                selected = look.pattern == pattern,
+                onClick = { onChange(look.copy(pattern = pattern)) },
+                label = { Text(stringResource(pattern.label())) },
+                leadingIcon = {
+                    FolderSwatch(
+                        look.copy(pattern = pattern),
+                        Modifier.size(width = 12.dp, height = 24.dp),
+                    )
+                },
+            )
+        }
+    }
 }
 
 /** The name and description fields. [onChange] gets both values after each edit. */

@@ -73,3 +73,5 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Keep as text | keep as text | als Text behalten | as Text behollen | ADR-0030, quick add chips |
 | Speak | speak | sprechen | snacken | ADR-0030, speech input button |
 | Folder description | description | Beschreibung | Beschrieven | ADR-0031, shared in tohoop.json |
+| All folders | All folders | Alle Ordner | All Ordners | ADR-0032, merged overview |
+| Folder mark (look) | mark | Markierung | Markeren | ADR-0032, color and pattern |

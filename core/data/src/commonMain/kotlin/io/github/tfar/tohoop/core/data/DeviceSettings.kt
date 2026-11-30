@@ -37,6 +37,11 @@ public interface DeviceSettings {
 
     public suspend fun setReduceMotion(enabled: Boolean)
 
+    /** The lists of all shared folders in one overview (ADR-0032). Off by default. */
+    public val allFolders: Flow<Boolean>
+
+    public suspend fun setAllFolders(enabled: Boolean)
+
     /** Desktop: closing the window keeps the app in the tray (ADR-0025). On by default. */
     public val keepRunningInTray: Flow<Boolean>
 
@@ -76,6 +81,11 @@ public interface DeviceSettings {
         override val onBatteryOnlyOnDemand: MutableStateFlow<Boolean> = MutableStateFlow(true)
         override val sendDelay: MutableStateFlow<SendDelay> = MutableStateFlow(SendDelay.SECONDS_30)
         override val reduceMotion: MutableStateFlow<Boolean> = MutableStateFlow(false)
+        override val allFolders: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+        override suspend fun setAllFolders(enabled: Boolean) {
+            allFolders.value = enabled
+        }
 
         override suspend fun setReduceMotion(enabled: Boolean) {
             reduceMotion.value = enabled
@@ -146,6 +156,11 @@ internal class DataStoreDeviceSettings(
         }
 
     override val reduceMotion: Flow<Boolean> = store.data.map { it[REDUCE_MOTION] ?: false }
+    override val allFolders: Flow<Boolean> = store.data.map { it[ALL_FOLDERS] ?: false }
+
+    override suspend fun setAllFolders(enabled: Boolean) {
+        store.edit { it[ALL_FOLDERS] = enabled }
+    }
 
     override suspend fun setReduceMotion(enabled: Boolean) {
         store.edit { it[REDUCE_MOTION] = enabled }
@@ -201,6 +216,7 @@ internal class DataStoreDeviceSettings(
         val ON_BATTERY = booleanPreferencesKey("on_battery_only_on_demand")
         val SEND_DELAY = stringPreferencesKey("send_delay")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val ALL_FOLDERS = booleanPreferencesKey("all_folders")
         val KEEP_IN_TRAY = booleanPreferencesKey("keep_running_in_tray")
         val TRAY_NOTICE = booleanPreferencesKey("tray_notice_shown")
         val LAST_BACKGROUND_SYNC = longPreferencesKey("last_background_sync")

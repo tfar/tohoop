@@ -45,4 +45,7 @@
     <string name="quick_add_window">Zu Tohoop hinzufügen</string>
     <string name="folder_description">Beschreibung (optional)</string>
     <string name="folder_description_hint">Zum Beispiel: Einkauf und Haushalt für unsere Wohnung</string>
+    <string name="folders_all">Alle Ordner</string>
+    <string name="folder_look">Markierung in „Alle Ordner“</string>
+    <string name="folder_pick_title">Welcher gemeinsame Ordner?</string>
 </resources>

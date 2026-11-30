@@ -1,5 +1,8 @@
 package io.github.tfar.tohoop.core.data
 
+import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.FolderLook
+import io.github.tfar.tohoop.core.model.FolderPattern
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.webdav.DavCredentials
 import io.github.tfar.tohoop.core.webdav.NextcloudAccount
@@ -100,7 +103,13 @@ class RepositorySetupTest {
                 )
             assertEquals(
                 RemoteResult.Ok(Unit),
-                renamer.describe(account, "Familie", "Family Müller", " Hauptstraße 5 "),
+                renamer.describe(
+                    account,
+                    "Familie",
+                    "Family Müller",
+                    " Hauptstraße 5 ",
+                    FolderLook(ColorToken("orange"), FolderPattern.WAVES),
+                ),
             )
             val writes = requests.filter { it.method.value == "PUT" }
             assertEquals(2, writes.size)
@@ -108,6 +117,7 @@ class RepositorySetupTest {
             val body = (writes.last().body as io.ktor.http.content.ByteArrayContent).bytes().decodeToString()
             assertEquals(true, "\"future\":true" in body && "\"name\":\"Family Müller\"" in body, body)
             assertEquals(true, "\"description\":\"Hauptstraße 5\"" in body, body)
+            assertEquals(true, "\"color\":\"orange\"" in body && "\"pattern\":\"waves\"" in body, body)
         }
 
     @Test

@@ -5,7 +5,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.FolderLook
+import io.github.tfar.tohoop.core.model.FolderPattern
 import io.github.tfar.tohoop.core.model.UserId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -90,12 +93,14 @@ class AccountStoreTest {
         runTest {
             val data = MemoryDataStore()
             val store = DataStoreAccountStore(data)
-            store.save(folder("Familie", AccountSettings.MAIN_FOLDER).copy(repoDescription = "Haushalt"))
-            store.save(folder("WG", "f2").copy(repoDescription = "Our flat"))
-            assertEquals(
-                listOf("Haushalt", "Our flat"),
-                DataStoreAccountStore(data).folders.first().map { it.repoDescription },
+            val look = FolderLook(ColorToken("purple"), FolderPattern.DOTS)
+            store.save(
+                folder("Familie", AccountSettings.MAIN_FOLDER).copy(repoDescription = "Haushalt", repoLook = look),
             )
+            store.save(folder("WG", "f2").copy(repoDescription = "Our flat", repoLook = look))
+            val restored = DataStoreAccountStore(data).folders.first()
+            assertEquals(listOf("Haushalt", "Our flat"), restored.map { it.repoDescription })
+            assertEquals(listOf(look, look), restored.map { it.repoLook }, "the look (ADR-0032) too")
             store.save(folder("Familie", AccountSettings.MAIN_FOLDER))
             assertEquals(
                 null,

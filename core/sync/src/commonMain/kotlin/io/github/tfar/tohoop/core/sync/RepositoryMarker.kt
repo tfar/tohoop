@@ -1,5 +1,8 @@
 package io.github.tfar.tohoop.core.sync
 
+import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.FolderLook
+import io.github.tfar.tohoop.core.model.FolderPattern
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,7 +15,18 @@ public data class RepositoryMarker(
     val name: String? = null,
     /** Shared description of the folder (ADR-0031). Optional: older apps ignore it. */
     val description: String? = null,
+    /** Color key of the folder's mark in the merged overview (ADR-0032). Optional. */
+    val color: String? = null,
+    /** Pattern of the folder's mark (ADR-0032), see [FolderPattern]. Optional. */
+    val pattern: String? = null,
 ) {
+    /** The shared look, or null if it is missing or from a newer app. */
+    public val look: FolderLook?
+        get() {
+            val shape = FolderPattern.fromWire(pattern)
+            return if (color.isNullOrBlank() || shape == null) null else FolderLook(ColorToken(color), shape)
+        }
+
     /** Major part of [formatVersion], or null if it is malformed. */
     public val majorVersion: Int? get() = formatVersion.substringBefore('.').toIntOrNull()
 

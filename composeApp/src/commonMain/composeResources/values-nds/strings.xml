@@ -46,4 +46,7 @@
     <string name="quick_add_window">To Tohoop tofögen</string>
     <string name="folder_description">Beschrieven (wenn du wullt)</string>
     <string name="folder_description_hint">To’n Bispeel: Inkoop un Huushollen för uns Wahnung</string>
+    <string name="folders_all">All Ordners</string>
+    <string name="folder_look">Markeren in „All Ordners“</string>
+    <string name="folder_pick_title">Welk gemeensam Ordner?</string>
 </resources>

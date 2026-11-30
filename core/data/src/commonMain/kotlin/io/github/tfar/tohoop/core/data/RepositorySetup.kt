@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.core.data
 
+import io.github.tfar.tohoop.core.model.FolderLook
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.sync.RepositoryLayout
 import io.github.tfar.tohoop.core.sync.RepositoryMarker
@@ -11,6 +12,7 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -116,6 +118,7 @@ public class RepositorySetup(
         path: String,
         name: String,
         description: String?,
+        look: FolderLook? = null,
     ): RemoteResult<Unit> {
         val client = repositoryClient(account, path)
         var result: RemoteResult<Unit> = RemoteResult.PreconditionFailed
@@ -124,7 +127,7 @@ public class RepositorySetup(
             attempts++
             result =
                 when (val read = client.readTagged(RepositoryLayout.MARKER)) {
-                    is RemoteResult.Ok -> writeNaming(client, read.value, name, description)
+                    is RemoteResult.Ok -> writeNaming(client, read.value, Naming(name, description, look))
                     else -> read.mapFailure()
                 }
         }
@@ -134,8 +137,7 @@ public class RepositorySetup(
     private suspend fun writeNaming(
         client: WebDavClient,
         read: TaggedContent,
-        name: String,
-        description: String?,
+        naming: Naming,
     ): RemoteResult<Unit> {
         val content = read.content
         val tag = read.tag
@@ -144,18 +146,7 @@ public class RepositorySetup(
         return if (current == null || tag == null) {
             RemoteResult.Unavailable("Malformed tohoop.json")
         } else {
-            val text = description?.trim()?.takeIf { it.isNotEmpty() }
-            val named = current + ("name" to JsonPrimitive(name.trim()))
-            val updated =
-                JsonObject(
-                    if (text ==
-                        null
-                    ) {
-                        named - "description"
-                    } else {
-                        named + ("description" to JsonPrimitive(text))
-                    },
-                )
+            val updated = JsonObject(naming.applyTo(current))
             client.replace(RepositoryLayout.MARKER, updated.toString().encodeToByteArray(), ifMatch = tag)
         }
     }
@@ -205,3 +196,23 @@ internal fun <T> RemoteResult<*>.mapFailure(): RemoteResult<T> =
         is RemoteResult.Unavailable -> this
         is RemoteResult.Ok -> error("mapFailure() called on a success result")
     }
+
+/** Name, description and look to write into `tohoop.json` (ADR-0018, ADR-0031, ADR-0032). */
+private class Naming(
+    val name: String,
+    val description: String?,
+    val look: FolderLook?,
+) {
+    /** [marker] with the new values. Other keys stay; a blank description is removed; no look keeps the old one. */
+    fun applyTo(marker: Map<String, JsonElement>): Map<String, JsonElement> {
+        val result = marker.toMutableMap()
+        result["name"] = JsonPrimitive(name.trim())
+        val text = description?.trim()?.takeIf { it.isNotEmpty() }
+        if (text == null) result.remove("description") else result["description"] = JsonPrimitive(text)
+        look?.let {
+            result["color"] = JsonPrimitive(it.color.key)
+            result["pattern"] = JsonPrimitive(it.pattern.wire)
+        }
+        return result
+    }
+}

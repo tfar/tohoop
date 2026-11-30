@@ -9,6 +9,7 @@ import io.github.tfar.tohoop.core.data.SyncOutcome
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.FolderLook
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.TaskList
@@ -40,6 +41,15 @@ public data class ListRow(
     val favorite: Boolean,
     val openTasks: Int,
     val folder: String = "",
+    /** The folder mark in the merged overview (ADR-0032); null with one folder. */
+    val mark: FolderChoice? = null,
+)
+
+/** A shared folder as the overview shows it: for row marks and the "New list" folder choice. */
+public data class FolderChoice(
+    val folder: String,
+    val name: String,
+    val look: FolderLook,
 )
 
 public sealed interface ListsDialog {
@@ -76,11 +86,16 @@ public data class ListsUiState(
     val tree: List<ListRow> = emptyList(),
     val sync: SyncStatus = SyncStatus.NEVER,
     val dialog: ListsDialog? = null,
+    /** The folders of the merged overview (ADR-0032); empty with one folder. */
+    val folders: List<FolderChoice> = emptyList(),
 )
 
 /** One shared folder that the overview shows (ADR-0032). */
 public data class FolderSource(
     val session: SessionState.Connected,
+    /** Name and look for the marks of the merged overview. */
+    val name: String = "",
+    val look: FolderLook? = null,
 ) {
     val folder: String get() = session.account.localId
 }
@@ -101,6 +116,14 @@ public class ListsViewModel(
         require(sources.isNotEmpty()) { "The overview needs at least one folder" }
     }
 
+    /** Marks only when the overview shows more than one folder (ADR-0032). */
+    private val choices: List<FolderChoice> =
+        if (sources.size > 1) {
+            sources.mapNotNull { source -> source.look?.let { FolderChoice(source.folder, source.name, it) } }
+        } else {
+            emptyList()
+        }
+
     private val collapsed = MutableStateFlow<Set<ListId>>(emptySet())
     private val dialog = MutableStateFlow<ListsDialog?>(null)
     private val syncing = MutableStateFlow(false)
@@ -117,7 +140,10 @@ public class ListsViewModel(
 
     public val state: StateFlow<ListsUiState> =
         combine(folders, collapsed, dialog, syncing) { states, closed, openDialog, running ->
-            val parts = sources.zip(states) { source, (view, outcome) -> FolderPart(source, view, outcome) }
+            val parts =
+                sources.zip(states) { source, (view, outcome) ->
+                    FolderPart(source, view, outcome, choices.firstOrNull { it.folder == source.folder })
+                }
             ListsUiState(
                 favorites =
                     parts
@@ -127,6 +153,7 @@ public class ListsViewModel(
                 tree = parts.flatMap { it.treeRows(closed) },
                 sync = if (running) SyncStatus.RUNNING else worst(parts.map { syncStatus(it.outcome, false) }),
                 dialog = openDialog,
+                folders = choices,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ListsUiState())
 
@@ -218,11 +245,15 @@ public class ListsViewModel(
             dialog.value = null
         }
 
-        public fun onSave(draft: ListDraft) {
+        /** Saves the editor. [folder]: the folder a new list goes into, chosen in the merged overview (ADR-0032). */
+        public fun onSave(
+            draft: ListDraft,
+            folder: String? = null,
+        ) {
             val editor = dialog.value as? ListsDialog.Editor ?: return
             if (draft.name.isBlank()) return
             dialog.value = null
-            val commands = source(editor.folder).session.commands
+            val commands = source(folder ?: editor.folder).session.commands
             viewModelScope.launch {
                 val editing = editor.editing
                 if (editing == null) {
@@ -261,15 +292,15 @@ private class FolderPart(
     val source: FolderSource,
     val view: RepositoryView,
     val outcome: SyncOutcome?,
+    private val mark: FolderChoice?,
 ) {
     private val favorites = view.favorites[source.session.account.userId].orEmpty()
 
-    fun favoriteRows(): List<ListRow> = favoriteRows(view, favorites).map { it.copy(folder = source.folder) }
+    fun favoriteRows(): List<ListRow> =
+        favoriteRows(view, favorites).map { it.copy(folder = source.folder, mark = mark) }
 
     fun treeRows(collapsed: Set<ListId>): List<ListRow> =
-        treeRows(view, collapsed, favorites).map {
-            it.copy(folder = source.folder)
-        }
+        treeRows(view, collapsed, favorites).map { it.copy(folder = source.folder, mark = mark) }
 }
 
 /** The state that needs attention most, for the sync line of several folders. */
