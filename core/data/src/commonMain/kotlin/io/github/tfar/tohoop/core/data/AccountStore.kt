@@ -31,6 +31,8 @@ public data class AccountSettings(
     val repoName: String? = null,
     /** Local id of the folder on this device. The first folder is [MAIN_FOLDER]. */
     val localId: String = MAIN_FOLDER,
+    /** Shared folder description from `tohoop.json` (ADR-0031), cached. Null if the folder has none. */
+    val repoDescription: String? = null,
 ) {
     /**
      * Key of the app password in the [CredentialStore]. Each folder has its own login (ADR-0017);
@@ -47,6 +49,10 @@ public data class AccountSettings(
         get() =
             repoName?.takeIf { it.isNotBlank() }
                 ?: repositoryPath.trimEnd('/').substringAfterLast('/').ifBlank { Url(serverUrl).host }
+
+    /** Server host and folder path, for example "cloud.example.org · /Tohoop" (ADR-0031). */
+    val location: String
+        get() = "${Url(serverUrl).host} · /${repositoryPath.trim('/')}"
 
     public companion object {
         /** Local id of the first folder. Its database is `tohoop.db`, as before several folders. */
@@ -159,6 +165,7 @@ internal class DataStoreAccountStore(
             DeviceId(value(DEVICE)),
             prefs[REPO],
             prefs[REPO_NAME],
+            repoDescription = prefs[REPO_DESCRIPTION],
         )
     }
 
@@ -170,6 +177,13 @@ internal class DataStoreAccountStore(
         this[DEVICE] = settings.deviceId.value
         settings.repoId?.let { this[REPO] = it }
         if (settings.repoName != null) this[REPO_NAME] = settings.repoName else remove(REPO_NAME)
+        if (settings.repoDescription !=
+            null
+        ) {
+            this[REPO_DESCRIPTION] = settings.repoDescription
+        } else {
+            remove(REPO_DESCRIPTION)
+        }
     }
 
     private fun extras(prefs: Preferences): List<FolderDto> =
@@ -192,9 +206,20 @@ internal class DataStoreAccountStore(
         val device: String,
         val repoId: String? = null,
         val repoName: String? = null,
+        val repoDescription: String? = null,
     ) {
         fun toSettings() =
-            AccountSettings(server, login, path, UserId(user), DeviceId(device), repoId, repoName, localId)
+            AccountSettings(
+                server,
+                login,
+                path,
+                UserId(user),
+                DeviceId(device),
+                repoId,
+                repoName,
+                localId,
+                repoDescription,
+            )
 
         companion object {
             fun of(s: AccountSettings) =
@@ -207,6 +232,7 @@ internal class DataStoreAccountStore(
                     s.deviceId.value,
                     s.repoId,
                     s.repoName,
+                    s.repoDescription,
                 )
         }
     }
@@ -219,8 +245,9 @@ internal class DataStoreAccountStore(
         val DEVICE = stringPreferencesKey("device_id")
         val REPO = stringPreferencesKey("repo_id")
         val REPO_NAME = stringPreferencesKey("repo_name")
+        val REPO_DESCRIPTION = stringPreferencesKey("repo_description")
         val EXTRAS = stringPreferencesKey("extra_folders")
         val ACTIVE = stringPreferencesKey("active_folder")
-        val MAIN_KEYS = listOf(SERVER, LOGIN, PATH, USER, DEVICE, REPO, REPO_NAME)
+        val MAIN_KEYS = listOf(SERVER, LOGIN, PATH, USER, DEVICE, REPO, REPO_NAME, REPO_DESCRIPTION)
     }
 }

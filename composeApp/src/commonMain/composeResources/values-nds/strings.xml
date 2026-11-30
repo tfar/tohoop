@@ -17,9 +17,9 @@
     <string name="settings_action_update">Instellen: Opfrischen dor</string>
     <string name="folders_action">Gemeensam Ordners</string>
     <string name="folder_add">Gemeensam Ordner tofögen</string>
-    <string name="folder_rename">Gemeensam Ordner ümnömen</string>
+    <string name="folder_rename">Naam un Beschrieven</string>
     <string name="folder_name">Naam för all in'n Ordner</string>
-    <string name="folder_rename_failed">De Ordner kunn nich ümnöömt warrn. Pröv dien Verbinnen un versöök dat noch mal.</string>
+    <string name="folder_rename_failed">Spiekern güng nich. Pröv dien Verbinnen un versöök dat noch mal.</string>
     <string name="folder_remove">Vun dit Reedschop wegnehmen</string>
     <string name="folder_remove_text">„%1$s“ vun dit Reedschop wegnehmen? De gemeensam Ordner un sien Opgaven blievt op den Server un op de annern Reedschoppen.</string>
     <string name="tray_open">Tohoop opmaken</string>
@@ -44,4 +44,6 @@
     <string name="clock_notice">De Klock vun dit Reedschop geiht %1$s. Sien Ännern köönt neeere vun anner Reedschoppen överschrieven. Maak Datum un Tiet automaatsch an.</string>
     <string name="tray_quick_add">Gau tofögen …</string>
     <string name="quick_add_window">To Tohoop tofögen</string>
+    <string name="folder_description">Beschrieven (wenn du wullt)</string>
+    <string name="folder_description_hint">To’n Bispeel: Inkoop un Huushollen för uns Wahnung</string>
 </resources>

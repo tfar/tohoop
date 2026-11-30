@@ -98,8 +98,8 @@ private fun ForegroundWork(session: SessionState.Connected) {
     val settings = koinInject<DeviceSettings>()
     val sessions = koinInject<SessionManager>()
     val smart = koinInject<SmartSync>()
-    // The shared name may have changed on another device (ADR-0018).
-    LaunchedEffect(session.account.localId) { sessions.folders.refreshFolderName() }
+    // Names and descriptions may have changed on other devices (ADR-0018, ADR-0031): all folders.
+    LaunchedEffect(session.account.localId) { sessions.folders.refreshFolderNames() }
     // All shared folders sync, not only the shown one (ADR-0017).
     LaunchedEffect(sessions) {
         ForegroundSync({ sessions.allSessions().map { it.coordinator } }, settings, smart).runWhileVisible()

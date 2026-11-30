@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.data
 import io.github.tfar.tohoop.core.sync.RemoteResult
 import io.github.tfar.tohoop.core.sync.RepositoryLayout
 import io.github.tfar.tohoop.core.sync.RepositoryMarker
+import io.github.tfar.tohoop.core.sync.TaggedContent
 import io.github.tfar.tohoop.core.webdav.NextcloudAccount
 import io.github.tfar.tohoop.core.webdav.WebDavClient
 import io.ktor.client.HttpClient
@@ -106,13 +107,15 @@ public class RepositorySetup(
     }
 
     /**
-     * Sets the shared name in `tohoop.json` (ADR-0018). Writes with `If-Match`; if another device
-     * changed the marker in between, it reads again and retries once. Other keys stay as they are.
+     * Sets the shared name (ADR-0018) and description (ADR-0031) in `tohoop.json`. A blank
+     * [description] removes it. Writes with `If-Match`; if another device changed the marker
+     * in between, it reads again and retries once. Other keys stay as they are.
      */
-    public suspend fun rename(
+    public suspend fun describe(
         account: NextcloudAccount,
         path: String,
         name: String,
+        description: String?,
     ): RemoteResult<Unit> {
         val client = repositoryClient(account, path)
         var result: RemoteResult<Unit> = RemoteResult.PreconditionFailed
@@ -121,25 +124,38 @@ public class RepositorySetup(
             attempts++
             result =
                 when (val read = client.readTagged(RepositoryLayout.MARKER)) {
-                    is RemoteResult.Ok -> writeName(client, read.value.content, read.value.tag, name)
+                    is RemoteResult.Ok -> writeNaming(client, read.value, name, description)
                     else -> read.mapFailure()
                 }
         }
         return result
     }
 
-    private suspend fun writeName(
+    private suspend fun writeNaming(
         client: WebDavClient,
-        content: ByteArray,
-        tag: String?,
+        read: TaggedContent,
         name: String,
+        description: String?,
     ): RemoteResult<Unit> {
+        val content = read.content
+        val tag = read.tag
         // Keeps unknown keys of newer apps: edit the JSON object, not the data class.
         val current = runCatching { json.parseToJsonElement(content.decodeToString()).jsonObject }.getOrNull()
         return if (current == null || tag == null) {
             RemoteResult.Unavailable("Malformed tohoop.json")
         } else {
-            val updated = JsonObject(current + ("name" to JsonPrimitive(name.trim())))
+            val text = description?.trim()?.takeIf { it.isNotEmpty() }
+            val named = current + ("name" to JsonPrimitive(name.trim()))
+            val updated =
+                JsonObject(
+                    if (text ==
+                        null
+                    ) {
+                        named - "description"
+                    } else {
+                        named + ("description" to JsonPrimitive(text))
+                    },
+                )
             client.replace(RepositoryLayout.MARKER, updated.toString().encodeToByteArray(), ifMatch = tag)
         }
     }

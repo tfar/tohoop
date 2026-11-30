@@ -84,4 +84,26 @@ class AccountStoreTest {
             store.remove(AccountSettings.MAIN_FOLDER)
             assertEquals(listOf("f2"), store.folders.first().map { it.localId })
         }
+
+    @Test
+    fun theDescriptionIsStoredForEveryFolder() =
+        runTest {
+            val data = MemoryDataStore()
+            val store = DataStoreAccountStore(data)
+            store.save(folder("Familie", AccountSettings.MAIN_FOLDER).copy(repoDescription = "Haushalt"))
+            store.save(folder("WG", "f2").copy(repoDescription = "Our flat"))
+            assertEquals(
+                listOf("Haushalt", "Our flat"),
+                DataStoreAccountStore(data).folders.first().map { it.repoDescription },
+            )
+            store.save(folder("Familie", AccountSettings.MAIN_FOLDER))
+            assertEquals(
+                null,
+                store.folders
+                    .first()
+                    .first()
+                    .repoDescription,
+                "a removed description is gone",
+            )
+        }
 }

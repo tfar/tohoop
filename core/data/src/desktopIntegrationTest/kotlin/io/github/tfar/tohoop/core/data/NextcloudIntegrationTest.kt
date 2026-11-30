@@ -235,6 +235,40 @@ class NextcloudIntegrationTest {
             }
         }
 
+    @Test
+    fun nameAndDescriptionReachTheOtherDevice() =
+        runTest {
+            try {
+                assertIs<RemoteResult.Ok<Unit>>(setup.createFolder(account, folder))
+                assertIs<RemoteResult.Ok<*>>(setup.createRepository(account, folder))
+                val phone = sessionManager()
+                phone.connect(account, folder, JoinAs.NewPerson(emoji = "🌻"))
+                val laptop = sessionManager()
+                laptop.connect(account, folder, JoinAs.NewPerson(emoji = "🦊"))
+
+                // ADR-0031: one device writes both; the other reads them with the If-Match write in between.
+                assertEquals(true, phone.folders.describeFolder("Familie Müller", "Einkauf und Haushalt"))
+                laptop.folders.refreshFolderNames()
+                val seen = laptop.folderList.value.single()
+                assertEquals("Familie Müller" to "Einkauf und Haushalt", seen.name to seen.description)
+
+                assertEquals(true, laptop.folders.describeFolder("Familie Müller", " "))
+                phone.folders.refreshFolderNames()
+                assertEquals(
+                    null,
+                    phone.folderList.value
+                        .single()
+                        .description,
+                    "a blank description is removed",
+                )
+            } finally {
+                http.request(RepositorySetup.folderUrl(account.filesRoot, folder)) {
+                    method = HttpMethod.Delete
+                    basicAuth(user, password)
+                }
+            }
+        }
+
     /** A session manager with its own in-memory database and stores, like a separate device. */
     private fun sessionManager(): SessionManager {
         val driver =
