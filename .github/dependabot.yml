@@ -1,0 +1,29 @@
+# Dependabot (set up 2026-11-30). Security updates are on in the repository settings; this file
+# adds weekly version updates. Each PR is a proposal: the maintainer approves every dependency
+# change (AGENTS.md §11.2). Commit messages follow Conventional Commits (AGENTS.md §10).
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      # Minor and patch updates come as one PR; each major update gets its own PR.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
