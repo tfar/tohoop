@@ -138,7 +138,9 @@ Use what the version catalog already contains. The expected defaults are:
 - Navigation and lifecycle: the multiplatform AndroidX/JetBrains artifacts
 - Date/time: `kotlinx-datetime`. Do not use `java.time` in common code.
 
-**Adding a new dependency requires the maintainer's approval first.** If you ask,
+**Adding a new dependency requires the maintainer's approval first.** Dependabot
+(`.github/dependabot.yml`) opens weekly update PRs and security PRs; they are proposals that
+the maintainer reviews like any other dependency change. If you ask,
 give the library, its license, its maintenance status, the KMP targets it
 supports and why the existing dependencies cannot do the job.
 
