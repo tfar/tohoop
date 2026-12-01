@@ -40,3 +40,22 @@ kotlin {
         }
     }
 }
+
+// Strings for the SwiftUI app, from the Compose resources (ADR-0033). The Xcode project uses
+// build/generated/strings: Localizable.xcstrings and Strings.swift.
+val generateStringCatalog by tasks.registering(GenerateStringCatalogTask::class) {
+    val resources = "src/commonMain/composeResources"
+    prefixes.putAll(
+        mapOf(
+            "app" to rootDir.resolve("composeApp/$resources").path,
+            "ui" to rootDir.resolve("core/ui/$resources").path,
+            "onboarding" to rootDir.resolve("feature/onboarding/$resources").path,
+            "lists" to rootDir.resolve("feature/lists/$resources").path,
+            "tasks" to rootDir.resolve("feature/tasks/$resources").path,
+            "people" to rootDir.resolve("feature/people/$resources").path,
+            "stats" to rootDir.resolve("feature/stats/$resources").path,
+            "settings" to rootDir.resolve("feature/settings/$resources").path,
+        ),
+    )
+    outputDir.set(layout.buildDirectory.dir("generated/strings"))
+}

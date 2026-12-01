@@ -11,6 +11,8 @@ dependencies {
     compileOnly(libs.gradlePlugin.android)
     compileOnly(libs.gradlePlugin.detekt)
     compileOnly(libs.gradlePlugin.ktlint)
+    // Unit tests of generator logic (ADR-0033: String Catalog). The root check task runs them.
+    testImplementation(libs.kotlin.test.junit)
 }
 
 gradlePlugin {
