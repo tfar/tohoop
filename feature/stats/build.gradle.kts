@@ -9,15 +9,12 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
+            api(projects.feature.statsPresentation)
             implementation(projects.core.data)
             implementation(projects.core.ui)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.koin.compose.viewmodel)
-        }
-        commonTest.dependencies {
-            implementation(projects.core.testing)
-            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

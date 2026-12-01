@@ -287,7 +287,8 @@ private fun TaskItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The check pops when it turns done (ADR-0023). A repeating task pops when done today.
-        val pop = popScale(if (row.schedule != null) row.schedule.lastDoneDaysAgo == 0 else row.done)
+        val schedule = row.schedule
+        val pop = popScale(if (schedule != null) schedule.lastDoneDaysAgo == 0 else row.done)
         val popModifier =
             Modifier.graphicsLayer {
                 scaleX = pop
