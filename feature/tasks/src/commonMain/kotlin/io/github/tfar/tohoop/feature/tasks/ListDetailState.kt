@@ -6,13 +6,13 @@ import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.MoveTarget
 import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.QuickAddResult
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
-import io.github.tfar.tohoop.core.ui.MoveTarget
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 

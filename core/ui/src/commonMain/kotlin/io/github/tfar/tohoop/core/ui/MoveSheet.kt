@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.MoveTarget
 import io.github.tfar.tohoop.core.ui.resources.Res
 import io.github.tfar.tohoop.core.ui.resources.action_cancel
 import io.github.tfar.tohoop.core.ui.resources.ic_check
