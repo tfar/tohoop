@@ -60,6 +60,7 @@ Module structure: ADR-0001 and ADR-0010.
 ├── feature/settings/         # device settings: updates, sync file cleanup
 ├── feature/*-presentation/   # each feature's ViewModels and UI state, without Compose (ADR-0033)
 ├── shared-apple/             # TohoopKit: Kotlin/Native framework for the SwiftUI macOS app (ADR-0033)
+├── macosApp/                 # native macOS app: SwiftUI views, XcodeGen project.yml (ADR-0033)
 ├── desktopApp/icons/         # desktop icons, drawn by scripts/desktop-icons.py (also tray and window icons)
 ├── docs/research/            # research notes that lead to ADRs
 └── scripts/                  # developer scripts, for example the Nextcloud integration test
@@ -78,6 +79,8 @@ Always use the Gradle wrapper (`./gradlew`), never a global `gradle`.
 | Run the desktop app | `./gradlew :desktopApp:run` |
 | Run all JVM/common unit tests | `./gradlew allTests` (or `./gradlew test`) |
 | Run the common tests natively on macOS (ADR-0033) | `./gradlew macosArm64Test` |
+| Generate the Xcode project of the native macOS app | `xcodegen generate --spec macosApp/project.yml` |
+| Build the native macOS app | `xcodebuild -project macosApp/Tohoop.xcodeproj -scheme Tohoop build` |
 | Run Android unit tests | `./gradlew testDebugUnitTest` |
 | Run instrumented tests (needs a device) | `./gradlew connectedDebugAndroidTest` |
 | Run the sync against a real Nextcloud (needs Docker) | `scripts/nextcloud-integration-test.sh` |
@@ -91,6 +94,9 @@ The macOS target (ADR-0033) needs Xcode, not only the Command Line Tools. Select
 `sudo xcode-select -s /Applications/Xcode.app`, or set
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for one command. On Linux and
 Windows, Kotlin skips the macOS target.
+
+Run the native macOS app with `TOHOOP_DATA_DIR=<empty folder>` while you develop. Without
+it, the app uses `~/Library/Application Support/Tohoop`, the real data of the JVM app.
 
 **Before you call any change done**, run at least:
 
