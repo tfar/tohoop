@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.MoveTarget
 import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.QuickAdd
 import io.github.tfar.tohoop.core.model.QuickAddResult
@@ -17,7 +18,6 @@ import io.github.tfar.tohoop.core.model.TaskSchedule
 import io.github.tfar.tohoop.core.model.TitleSuggestions
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
-import io.github.tfar.tohoop.core.ui.MoveTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil

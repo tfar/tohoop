@@ -1,7 +1,4 @@
-package io.github.tfar.tohoop.core.ui
-
-import io.github.tfar.tohoop.core.model.ColorToken
-import io.github.tfar.tohoop.core.model.ListId
+package io.github.tfar.tohoop.core.model
 
 /** A place in the "Move to…" sheet. A null [id] is the top level of the list tree. */
 public data class MoveTarget(

@@ -12,10 +12,10 @@ import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.FolderLook
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.MoveTarget
 import io.github.tfar.tohoop.core.model.TaskList
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import io.github.tfar.tohoop.core.sync.SyncResult
-import io.github.tfar.tohoop.core.ui.MoveTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
