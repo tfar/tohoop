@@ -51,3 +51,32 @@ targets:
         CFBundleLocalizations: [en, de, nds]
         # ADR-0012: HTTPS only. App Transport Security stays at its default. Home servers with
         # their own CA work when the user trusts that CA in Keychain Access.
+  TohoopTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Tohoop
+    settings:
+      base:
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared-apple/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.tfar.tohoop.mac.tests
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Tohoop.app/Contents/MacOS/Tohoop"
+schemes:
+  Tohoop:
+    build:
+      targets:
+        Tohoop: all
+        TohoopTests: [test]
+    # Runs and tests from Xcode never touch the real data folder (AGENTS.md §3).
+    run:
+      environmentVariables:
+        TOHOOP_DATA_DIR: "$(BUILD_DIR)/tohoop-dev-data"
+    test:
+      targets:
+        - TohoopTests
+      environmentVariables:
+        TOHOOP_DATA_DIR: "$(BUILD_DIR)/tohoop-test-data"
