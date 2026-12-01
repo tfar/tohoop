@@ -108,13 +108,6 @@ flowchart LR
 - Unsigned builds: users must allow the app in System Settings on first start.
 - Full parity before the first release makes this a long project. Ship it in several
   branches that each leave `main` working.
-
-## Decision outcome (2026-12-01)
-
-- ✅ Option A, with the answers in the table above.
-- ✅ `square/zstd-kmp` approved, on condition that a check of its license, targets and
-  maintenance passes. Report the result before it goes into the version catalog.
-- ✅ `ktor-client-darwin` and `sqldelight-native-driver` approved.
 - `build-logic` changes: the KMP library convention gains `macosArm64`. A new convention
   for the framework. Detekt and ktlint already cover `macosMain`.
 - Module structure changes: 6 `feature/*-presentation` modules, `shared-apple`,
@@ -126,3 +119,10 @@ flowchart LR
   is final. Otherwise, use a fallback rule and record it.
 - Revisit this decision if Compose for native macOS becomes stable and native-looking, or if
   the SwiftUI screens fall behind the Compose screens.
+
+## Decision outcome (2026-12-01)
+
+- ✅ Option A, with the answers in the table above.
+- ✅ `square/zstd-kmp` approved, on condition that a check of its license, targets and
+  maintenance passes. Report the result before it goes into the version catalog.
+- ✅ `ktor-client-darwin` and `sqldelight-native-driver` approved.
