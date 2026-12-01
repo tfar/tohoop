@@ -8,14 +8,17 @@ import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SyncOutcome
 import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.ViewPreferences
+import io.github.tfar.tohoop.core.data.minuteTicker
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.FolderLook
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.MoveTarget
+import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.TaskList
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import io.github.tfar.tohoop.core.sync.SyncResult
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +27,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Sync state shown in the top bar. */
 public enum class SyncStatus { NEVER, RUNNING, UP_TO_DATE, FAILED, POWER_SAVE, ON_BATTERY, MANUAL_ONLY }
@@ -107,10 +113,19 @@ public data class FolderSource(
 public class ListsViewModel(
     private val sources: List<FolderSource>,
     private val preferences: ViewPreferences,
+    clock: Clock,
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** The time for the open counts: a repeating task counts once it is due (#23). */
+    ticker: Flow<Instant> = minuteTicker(clock),
 ) : ViewModel() {
     /** The overview of one shared folder. */
-    public constructor(session: SessionState.Connected, preferences: ViewPreferences) :
-        this(listOf(FolderSource(session)), preferences)
+    public constructor(
+        session: SessionState.Connected,
+        preferences: ViewPreferences,
+        clock: Clock,
+        timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+        ticker: Flow<Instant> = minuteTicker(clock),
+    ) : this(listOf(FolderSource(session)), preferences, clock, timeZone, ticker)
 
     init {
         require(sources.isNotEmpty()) { "The overview needs at least one folder" }
@@ -139,10 +154,17 @@ public class ListsViewModel(
         }
 
     public val state: StateFlow<ListsUiState> =
-        combine(folders, collapsed, dialog, syncing) { states, closed, openDialog, running ->
+        combine(folders, collapsed, dialog, syncing, ticker) { states, closed, openDialog, running, now ->
+            val zone = timeZone()
             val parts =
                 sources.zip(states) { source, (view, outcome) ->
-                    FolderPart(source, view, outcome, choices.firstOrNull { it.folder == source.folder })
+                    FolderPart(
+                        source,
+                        view,
+                        outcome,
+                        choices.firstOrNull { it.folder == source.folder },
+                        openTasks(view, now, zone),
+                    )
                 }
             ListsUiState(
                 favorites =
@@ -293,14 +315,16 @@ private class FolderPart(
     val view: RepositoryView,
     val outcome: SyncOutcome?,
     private val mark: FolderChoice?,
+    /** Open tasks per list. */
+    private val open: Map<ListId, Int>,
 ) {
     private val favorites = view.favorites[source.session.account.userId].orEmpty()
 
     fun favoriteRows(): List<ListRow> =
-        favoriteRows(view, favorites).map { it.copy(folder = source.folder, mark = mark) }
+        favoriteRows(view, favorites, open).map { it.copy(folder = source.folder, mark = mark) }
 
     fun treeRows(collapsed: Set<ListId>): List<ListRow> =
-        treeRows(view, collapsed, favorites).map { it.copy(folder = source.folder, mark = mark) }
+        treeRows(view, collapsed, favorites, open).map { it.copy(folder = source.folder, mark = mark) }
 }
 
 /** The state that needs attention most, for the sync line of several folders. */
@@ -325,9 +349,17 @@ private fun children(
     parent: ListId?,
 ) = lists.values.filter { it.parentId == parent }.sortedWith(listOrder)
 
-private fun openTasks(view: RepositoryView): Map<ListId, Int> =
+/**
+ * Open tasks per list: one-time tasks that are not done, and repeating tasks that are due
+ * today or overdue (#23). The same rule as the list detail and the widgets: Scheduler.isOpen.
+ */
+private fun openTasks(
+    view: RepositoryView,
+    now: Instant,
+    timeZone: TimeZone,
+): Map<ListId, Int> =
     view.tasks.values
-        .filter { !it.done }
+        .filter { Scheduler.isOpen(it, view.completions, now, timeZone) }
         .groupingBy { it.listId }
         .eachCount()
 
@@ -335,8 +367,8 @@ private fun treeRows(
     view: RepositoryView,
     collapsed: Set<ListId>,
     favorites: Set<ListId>,
+    open: Map<ListId, Int>,
 ): List<ListRow> {
-    val open = openTasks(view)
     val rows = mutableListOf<ListRow>()
 
     fun visit(
@@ -357,9 +389,9 @@ private fun treeRows(
 private fun favoriteRows(
     view: RepositoryView,
     favorites: Set<ListId>,
-): List<ListRow> {
-    val open = openTasks(view)
-    return favorites
+    open: Map<ListId, Int>,
+): List<ListRow> =
+    favorites
         .mapNotNull { view.lists[it] }
         .sortedWith(compareBy({ it.name.lowercase() }, { it.id.value }))
         .map {
@@ -371,7 +403,6 @@ private fun favoriteRows(
                 openTasks = open[it.id] ?: 0,
             )
         }
-}
 
 private fun TaskList.toRow(
     depth: Int,

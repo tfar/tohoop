@@ -8,6 +8,7 @@ import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -24,9 +25,10 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val clock = FakeClock()
     private var nextId = 0
     private val session =
-        inMemorySession(FakeRemoteStore.withRepository(), FakeClock(), dispatcher, { "l${++nextId}" })
+        inMemorySession(FakeRemoteStore.withRepository(), clock, dispatcher, { "l${++nextId}" })
 
     @BeforeTest
     fun setUp() {
@@ -45,7 +47,7 @@ class ListsViewModelTest {
             session.commands.lists.create(ListDraft("Kitchen"), parent = home)
             session.commands.lists.create(ListDraft("Bath"), parent = home)
             session.commands.lists.create(ListDraft("Groceries"))
-            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory(), clock, ticker = flowOf(clock.now()))
             advanceUntilIdle()
             assertEquals(
                 listOf("Home" to 0, "Kitchen" to 1, "Bath" to 1, "Groceries" to 0),
@@ -65,7 +67,7 @@ class ListsViewModelTest {
     fun favoritesAppearInTheirOwnSection() =
         runTest(dispatcher) {
             session.commands.lists.create(ListDraft("Home"))
-            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory(), clock, ticker = flowOf(clock.now()))
             advanceUntilIdle()
             viewModel.events.onToggleFavorite(
                 viewModel.state.value.tree
@@ -88,7 +90,7 @@ class ListsViewModelTest {
     @Test
     fun createSaveAndBlankNamesAreIgnored() =
         runTest(dispatcher) {
-            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory(), clock, ticker = flowOf(clock.now()))
             viewModel.events.onCreate()
             viewModel.events.onSave(ListDraft("   "))
             advanceUntilIdle()
@@ -111,7 +113,7 @@ class ListsViewModelTest {
             val garden = session.commands.lists.create(ListDraft("Garden"))
             val shed = session.commands.lists.create(ListDraft("Shed"), parent = home)
             val preferences = ViewPreferences.InMemory()
-            val viewModel = ListsViewModel(session, preferences)
+            val viewModel = ListsViewModel(session, preferences, clock, ticker = flowOf(clock.now()))
             advanceUntilIdle()
             viewModel.events.onMove(shed)
             advanceUntilIdle()
@@ -131,7 +133,7 @@ class ListsViewModelTest {
             val home = session.commands.lists.create(ListDraft("Home"))
             val kitchen = session.commands.lists.create(ListDraft("Kitchen"), parent = home)
             session.commands.lists.create(ListDraft("Garden"))
-            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory(), clock, ticker = flowOf(clock.now()))
             advanceUntilIdle()
             viewModel.events.onMove(home)
             advanceUntilIdle()
@@ -159,7 +161,7 @@ class ListsViewModelTest {
         runTest(dispatcher) {
             val home = session.commands.lists.create(ListDraft("Home"))
             session.commands.lists.create(ListDraft("Kitchen"), parent = home)
-            val viewModel = ListsViewModel(session, ViewPreferences.InMemory())
+            val viewModel = ListsViewModel(session, ViewPreferences.InMemory(), clock, ticker = flowOf(clock.now()))
             viewModel.events.onDelete(home)
             advanceUntilIdle()
             val confirm = assertIs<ListsDialog.ConfirmDelete>(viewModel.state.value.dialog)

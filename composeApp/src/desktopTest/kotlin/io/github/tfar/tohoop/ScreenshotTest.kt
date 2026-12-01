@@ -75,48 +75,7 @@ class ScreenshotTest {
         runTest(dispatcher) {
             val data = SampleData(dispatcher).apply { fill() }
             val folders = allFolders(data)
-            val screens =
-                mapOf<String, @Composable () -> Unit>(
-                    "lists" to { ListsScreen(ListsViewModel(data.session, data.preferences), onOpenList = {}) },
-                    // ADR-0032: three folders with three looks, to check the marks in both themes.
-                    "all-folders" to
-                        { ListsScreen(ListsViewModel(folders, data.preferences), onOpenList = {}) },
-                    "shopping" to { ListDetailScreen(detail(data, data.shopping.value), onBack = {}, onOpenList = {}) },
-                    "household" to
-                        { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },
-                    "settings" to {
-                        SettingsScreen(
-                            SettingsViewModel(
-                                DeviceSettings.InMemory(),
-                                offlineUpdateChecker(data.clock),
-                                PlatformInfo("macOS"),
-                            ) { },
-                            onBack = {},
-                        )
-                    },
-                    "stats" to { StatsScreen(StatsViewModel(data.session, data.clock, TimeZone.UTC), onBack = {}) },
-                    "people" to
-                        {
-                            PeopleScreen(
-                                PeopleViewModel(data.session, data.clock, Random(1), flowOf(data.clock.now)),
-                                onBack = {},
-                            )
-                        },
-                    "add-device" to {
-                        val viewModel =
-                            PeopleViewModel(
-                                data.session,
-                                data.clock,
-                                Random(1),
-                                flowOf(data.clock.now),
-                            ).also { it.onAddDevice() }
-                        PeopleScreen(viewModel, onBack = {})
-                    },
-                    "notifications" to {
-                        val viewModel = detail(data, data.household.value).also { it.notifications.onOpen() }
-                        ListDetailScreen(viewModel, onBack = {}, onOpenList = {})
-                    },
-                )
+            val screens = keyScreens(data, folders)
             for (language in listOf("en", "de", "nds")) {
                 Locale.setDefault(Locale.forLanguageTag(language))
                 for (dark in listOf(false, true)) {
@@ -129,6 +88,64 @@ class ScreenshotTest {
                 }
             }
         }
+
+    /** The screens of the screenshot test, with sample data at a fixed time. */
+    private fun keyScreens(
+        data: SampleData,
+        folders: List<FolderSource>,
+    ): Map<String, @Composable () -> Unit> =
+        mapOf<String, @Composable () -> Unit>(
+            "lists" to
+                {
+                    ListsScreen(
+                        listsOf(data, listOf(FolderSource(data.session))),
+                        onOpenList = {},
+                    )
+                },
+            // ADR-0032: three folders with three looks, to check the marks in both themes.
+            "all-folders" to
+                {
+                    ListsScreen(
+                        listsOf(data, folders),
+                        onOpenList = {},
+                    )
+                },
+            "shopping" to { ListDetailScreen(detail(data, data.shopping.value), onBack = {}, onOpenList = {}) },
+            "household" to
+                { ListDetailScreen(detail(data, data.household.value), onBack = {}, onOpenList = {}) },
+            "settings" to {
+                SettingsScreen(
+                    SettingsViewModel(
+                        DeviceSettings.InMemory(),
+                        offlineUpdateChecker(data.clock),
+                        PlatformInfo("macOS"),
+                    ) { },
+                    onBack = {},
+                )
+            },
+            "stats" to { StatsScreen(StatsViewModel(data.session, data.clock, TimeZone.UTC), onBack = {}) },
+            "people" to
+                {
+                    PeopleScreen(
+                        PeopleViewModel(data.session, data.clock, Random(1), flowOf(data.clock.now)),
+                        onBack = {},
+                    )
+                },
+            "add-device" to {
+                val viewModel =
+                    PeopleViewModel(
+                        data.session,
+                        data.clock,
+                        Random(1),
+                        flowOf(data.clock.now),
+                    ).also { it.onAddDevice() }
+                PeopleScreen(viewModel, onBack = {})
+            },
+            "notifications" to {
+                val viewModel = detail(data, data.household.value).also { it.notifications.onOpen() }
+                ListDetailScreen(viewModel, onBack = {}, onOpenList = {})
+            },
+        )
 
     private fun detail(
         data: SampleData,
@@ -196,4 +213,10 @@ class ScreenshotTest {
             FolderSource(club, "Verein", looks[2]),
         )
     }
+
+    /** The overview at the sample time, so the open counts do not depend on the test day (#23). */
+    private fun listsOf(
+        data: SampleData,
+        folders: List<FolderSource>,
+    ) = ListsViewModel(folders, data.preferences, data.clock, { TimeZone.UTC }, flowOf(data.clock.now))
 }

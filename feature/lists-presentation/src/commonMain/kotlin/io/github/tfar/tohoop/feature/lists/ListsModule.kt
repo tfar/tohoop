@@ -7,5 +7,5 @@ import org.koin.dsl.module
 /** Koin bindings of the list overview. The app passes the folders to show as a parameter (ADR-0032). */
 public fun listsModule(): Module =
     module {
-        viewModel { params -> ListsViewModel(params.get<List<FolderSource>>(), get()) }
+        viewModel { params -> ListsViewModel(params.get<List<FolderSource>>(), get(), get()) }
     }
