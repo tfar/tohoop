@@ -109,6 +109,10 @@ private fun TwoPanes(
                         StatsScreen(koinViewModel { parametersOf(session) }, onBack = null)
                     }
 
+                    Route.AllTasks -> {
+                        AllTasksPane(session, open, onBack = null)
+                    }
+
                     Route.Settings -> {
                         SettingsScreen(koinViewModel(), onBack = null, onOpenAbout = { backStack.add(Route.About) })
                     }
@@ -147,6 +151,10 @@ private fun OnePane(
 
             Route.Stats -> {
                 StatsScreen(koinViewModel { parametersOf(session) }, onBack = back)
+            }
+
+            Route.AllTasks -> {
+                AllTasksPane(session, open, onBack = back)
             }
 
             Route.Settings -> {
