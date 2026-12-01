@@ -82,7 +82,18 @@ public class FakeRemoteStore : RemoteStore {
                 RemoteResult.Ok(
                     children
                         .map { rest ->
-                            RemoteEntry(rest.substringBefore('/'), isDirectory = '/' in rest)
+                            val isDirectory = '/' in rest
+                            // Like getcontentlength: files have a size, folders do not.
+                            val size =
+                                if (isDirectory) {
+                                    null
+                                } else {
+                                    files
+                                        .getValue(prefix + rest)
+                                        .first.size
+                                        .toLong()
+                                }
+                            RemoteEntry(rest.substringBefore('/'), isDirectory, size)
                         }.distinct(),
                 )
             }

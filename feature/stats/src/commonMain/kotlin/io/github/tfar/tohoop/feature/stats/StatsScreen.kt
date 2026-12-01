@@ -29,6 +29,7 @@ import io.github.tfar.tohoop.feature.stats.resources.period_month
 import io.github.tfar.tohoop.feature.stats.resources.period_week
 import io.github.tfar.tohoop.feature.stats.resources.period_year
 import io.github.tfar.tohoop.feature.stats.resources.section_calendar
+import io.github.tfar.tohoop.feature.stats.resources.section_folder
 import io.github.tfar.tohoop.feature.stats.resources.section_lists
 import io.github.tfar.tohoop.feature.stats.resources.section_people
 import io.github.tfar.tohoop.feature.stats.resources.section_tasks
@@ -85,6 +86,10 @@ public fun StatsScreen(
             if (state.tasks.isNotEmpty()) {
                 section("tasks", Res.string.section_tasks)
                 items(state.tasks, key = { "t-" + it.id.value }) { TaskCountRow(it) }
+            }
+            state.facts?.let { facts ->
+                section("folder", Res.string.section_folder)
+                item(key = "folder") { FolderFactsSection(facts, state.files) }
             }
         }
     }

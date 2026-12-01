@@ -19,4 +19,19 @@
     <string name="task_last_done">Last done %1$s</string>
     <string name="task_people">By %1$s</string>
     <string name="stats_empty">Nothing done in this period yet.</string>
+    <!-- Shared folder facts (ADR-0034, issue #21) -->
+    <string name="section_folder">Shared folder</string>
+    <string name="folder_fact_lists">Lists</string>
+    <string name="folder_fact_tasks">Tasks</string>
+    <string name="folder_fact_open">Open</string>
+    <string name="folder_fact_done">Done</string>
+    <string name="folder_fact_people">People</string>
+    <string name="folder_fact_devices">Devices</string>
+    <string name="folder_fact_files">Sync files</string>
+    <string name="folder_fact_storage">Storage on the server</string>
+    <string name="folder_files_loading">Loading…</string>
+    <string name="folder_files_unknown">Unknown (offline)</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
 </resources>

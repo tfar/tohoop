@@ -38,6 +38,7 @@ internal class SessionFactory(
             coordinator,
             RepositoryCommands(coordinator, ids, account.userId),
             AttachmentStore(coordinator, files, attachments.images, clock, ids, attachments.io),
+            RemoteFolderFiles(remote),
         )
     }
 

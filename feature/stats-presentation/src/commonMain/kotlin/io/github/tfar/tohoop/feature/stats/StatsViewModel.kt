@@ -2,7 +2,10 @@ package io.github.tfar.tohoop.feature.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tfar.tohoop.core.data.FolderFacts
+import io.github.tfar.tohoop.core.data.FolderFileStats
 import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.folderFacts
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.HeatMapDay
 import io.github.tfar.tohoop.core.model.PersonLabel
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -52,12 +56,26 @@ public data class HeatMapUi(
     val busiest: HeatMapDay?,
 )
 
+/** The folder's files on the server (ADR-0034): loading, unknown (offline), or known. */
+public sealed interface ServerFiles {
+    public data object Loading : ServerFiles
+
+    public data object Unknown : ServerFiles
+
+    public data class Known(
+        val stats: FolderFileStats,
+    ) : ServerFiles
+}
+
 public data class StatsUiState(
     val period: StatsPeriod = StatsPeriod.WEEK,
     val people: List<Bar> = emptyList(),
     val lists: List<Bar> = emptyList(),
     val tasks: List<TaskRow> = emptyList(),
     val heatMap: HeatMapUi? = null,
+    /** The "Shared folder" section (ADR-0034, issue #21). */
+    val facts: FolderFacts? = null,
+    val files: ServerFiles = ServerFiles.Loading,
 )
 
 /** Statistics of the repository (G6). Counts are occurrences (ADR-0011 rule 5). */
@@ -67,10 +85,17 @@ public class StatsViewModel(
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
     private val period = MutableStateFlow(StatsPeriod.WEEK)
+    private val files = MutableStateFlow<ServerFiles>(ServerFiles.Loading)
 
     public val state: StateFlow<StatsUiState> =
-        combine(session.coordinator.view, period) { view, selected -> build(view, selected) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, StatsUiState())
+        combine(session.coordinator.view, period, files) { view, selected, server ->
+            build(view, selected).copy(facts = folderFacts(view, clock.now(), zone), files = server)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, StatsUiState())
+
+    init {
+        // The server numbers load once per screen; they are not cached (ADR-0034).
+        viewModelScope.launch { files.value = session.files.stats()?.let(ServerFiles::Known) ?: ServerFiles.Unknown }
+    }
 
     public fun onPeriod(selected: StatsPeriod) {
         period.value = selected

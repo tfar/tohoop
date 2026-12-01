@@ -62,7 +62,7 @@ public class WebDavClient(
             RemoteResult.Ok(
                 entries
                     .filter { it.path != self }
-                    .map { RemoteEntry(it.path.substringAfterLast('/'), it.isCollection) },
+                    .map { RemoteEntry(it.path.substringAfterLast('/'), it.isCollection, it.size) },
             )
         }
 
@@ -218,7 +218,8 @@ public class WebDavClient(
         const val PROPFIND_ETAG =
             """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>"""
         const val PROPFIND_TYPE =
-            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
+            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:">""" +
+                """<d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>"""
     }
 }
 
