@@ -10,6 +10,7 @@ import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.TagDraft
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.data.ViewPreferences
+import io.github.tfar.tohoop.core.data.minuteTicker
 import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.AttachmentId
 import io.github.tfar.tohoop.core.model.ListId
@@ -28,7 +29,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -39,7 +39,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** One list: its tasks, sub-lists or flat view, sort, tag filter and the task editor. */
@@ -570,15 +569,6 @@ internal data class LocalState(
 
 /** How long a checked row keeps its place before it moves to "Done" or hides. */
 internal val LINGER = 800.milliseconds
-
-/** Emits [clock]'s time now and then once a minute. */
-internal fun minuteTicker(clock: Clock): Flow<Instant> =
-    flow {
-        while (true) {
-            emit(clock.now())
-            delay(1.minutes)
-        }
-    }
 
 /** Wrapper so that "no recurrence" (null) differs from "invalid input". */
 internal data class RecurrenceChoice(
