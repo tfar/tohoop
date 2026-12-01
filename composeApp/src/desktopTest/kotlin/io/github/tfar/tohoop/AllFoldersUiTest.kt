@@ -18,10 +18,12 @@ import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.ui.theme.TohoopTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -64,6 +66,9 @@ class AllFoldersUiTest {
                 ListsViewModel(
                     listOf(FolderSource(data.session, "Familie", looks[0]), FolderSource(flat, "WG", looks[1])),
                     data.preferences,
+                    data.clock,
+                    { TimeZone.UTC },
+                    flowOf(data.clock.now),
                 )
             var opened: Pair<String, ListId>? = null
             setContent {

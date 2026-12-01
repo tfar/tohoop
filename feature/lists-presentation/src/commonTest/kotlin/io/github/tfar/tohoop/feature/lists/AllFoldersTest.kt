@@ -10,6 +10,7 @@ import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -30,10 +31,11 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class AllFoldersTest {
     private val dispatcher = StandardTestDispatcher()
+    private val clock = FakeClock()
     private var nextId = 0
-    private val family = inMemorySession(FakeRemoteStore.withRepository(), FakeClock(), dispatcher, { "f${++nextId}" })
+    private val family = inMemorySession(FakeRemoteStore.withRepository(), clock, dispatcher, { "f${++nextId}" })
     private val flat =
-        inMemorySession(FakeRemoteStore.withRepository(), FakeClock(), dispatcher, { "w${++nextId}" })
+        inMemorySession(FakeRemoteStore.withRepository(), clock, dispatcher, { "w${++nextId}" })
             .let { it.copy(account = it.account.copy(localId = "wg")) }
     private val teal = FolderLook(ColorToken("teal"), FolderPattern.SOLID)
     private val orange = FolderLook(ColorToken("orange"), FolderPattern.STRIPES)
@@ -52,6 +54,8 @@ class AllFoldersTest {
         ListsViewModel(
             listOf(FolderSource(family, "Familie", teal), FolderSource(flat, "WG", orange)),
             ViewPreferences.InMemory(),
+            clock,
+            ticker = flowOf(clock.now()),
         ).also { advanceUntilIdle() }
 
     @Test
@@ -85,7 +89,12 @@ class AllFoldersTest {
         runTest(dispatcher) {
             family.commands.lists.create(ListDraft("Einkauf"))
             val vm =
-                ListsViewModel(listOf(FolderSource(family, "Familie", teal)), ViewPreferences.InMemory()).also {
+                ListsViewModel(
+                    listOf(FolderSource(family, "Familie", teal)),
+                    ViewPreferences.InMemory(),
+                    clock,
+                    ticker = flowOf(clock.now()),
+                ).also {
                     advanceUntilIdle()
                 }
             assertNull(
