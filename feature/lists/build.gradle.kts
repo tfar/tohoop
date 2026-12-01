@@ -9,6 +9,7 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
+            api(projects.feature.listsPresentation)
             implementation(projects.core.data)
             implementation(projects.core.ui)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -16,7 +17,6 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
         }
         commonTest.dependencies {
-            implementation(projects.core.testing)
             implementation(libs.kotlinx.coroutines.test)
         }
         // Resource lookup tests run on the desktop JVM. The lookup reads the system theme
