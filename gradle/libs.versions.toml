@@ -18,7 +18,8 @@ kotlinx-serialization = "1.13.0"
 kotlinx-datetime = "0.8.0"
 ktor = "3.6.2"
 xmlutil = "1.0.2.1"
-zstd-jni = "1.6.0-1"
+# zstd on all targets, including Kotlin/Native (ADR-0033). Replaces zstd-jni.
+zstd-kmp = "0.4.0"
 sqldelight = "2.4.1"
 koin = "4.2.2"
 androidx-datastore = "1.3.0"
@@ -68,7 +69,7 @@ ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "kto
 ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 xmlutil-core = { module = "io.github.pdvrieze.xmlutil:core", version.ref = "xmlutil" }
-zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstd-jni" }
+zstd-kmp = { module = "com.squareup.zstd:zstd-kmp", version.ref = "zstd-kmp" }
 sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
 sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }

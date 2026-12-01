@@ -1,6 +1,6 @@
 # ADR-0007: Library stack
 
-- **Status:** Accepted
+- **Status:** Accepted (zstd-jni replaced by zstd-kmp in ADR-0033)
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 

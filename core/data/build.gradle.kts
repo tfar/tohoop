@@ -16,6 +16,7 @@ kotlin {
             implementation(libs.sqldelight.runtime)
             implementation(libs.androidx.datastore.preferences.core)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.zstd.kmp)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
@@ -26,8 +27,6 @@ kotlin {
             implementation(libs.sqldelight.android.driver)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.tink.android)
-            // The Android artifact of zstd-jni is an AAR with the native libraries.
-            implementation("${libs.zstd.jni.get()}@aar")
         }
         getByName("desktopMain").dependencies {
             implementation(libs.sqldelight.sqlite.driver)
@@ -35,7 +34,6 @@ kotlin {
             implementation(libs.java.keyring)
             // Update signature check (ADR-0014): the JVM artifact of Tink, as on Android.
             implementation(libs.tink.jvm)
-            implementation(libs.zstd.jni)
         }
         getByName("desktopTest").dependencies {
             implementation(libs.sqldelight.sqlite.driver)
