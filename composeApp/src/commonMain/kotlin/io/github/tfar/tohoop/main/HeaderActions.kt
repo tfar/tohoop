@@ -19,8 +19,10 @@ import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.UndoAction
 import io.github.tfar.tohoop.core.ui.resources.ic_bar_chart
 import io.github.tfar.tohoop.core.ui.resources.ic_group
+import io.github.tfar.tohoop.core.ui.resources.ic_schedule
 import io.github.tfar.tohoop.core.ui.resources.ic_settings
 import io.github.tfar.tohoop.resources.Res
+import io.github.tfar.tohoop.resources.all_tasks_action
 import io.github.tfar.tohoop.resources.people_action
 import io.github.tfar.tohoop.resources.settings_action
 import io.github.tfar.tohoop.resources.settings_action_update
@@ -39,6 +41,7 @@ internal fun AppActions(
     val undoable by coordinator.undoable.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     UndoAction(undoable != null) { scope.launch { coordinator.undo() } }
+    IconAction(UiRes.drawable.ic_schedule, stringResource(Res.string.all_tasks_action), { onOpen(Route.AllTasks) })
     IconAction(UiRes.drawable.ic_bar_chart, stringResource(Res.string.stats_action), { onOpen(Route.Stats) })
     IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), { onOpen(Route.People) })
     SettingsAction { onOpen(Route.Settings) }

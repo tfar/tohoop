@@ -49,4 +49,7 @@
     <string name="folders_all">All Ordners</string>
     <string name="folder_look">Markeren in „All Ordners“</string>
     <string name="folder_pick_title">Welk gemeensam Ordner?</string>
+    <!-- All open tasks (ADR-0035, issue #22) -->
+    <string name="all_tasks_action">All Opgaven</string>
+    <string name="menu_all_tasks">All Opgaven</string>
 </resources>

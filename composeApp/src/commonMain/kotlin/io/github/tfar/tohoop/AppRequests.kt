@@ -11,6 +11,9 @@ public enum class AppRequest {
     LISTS,
     PEOPLE,
     STATISTICS,
+
+    /** All open tasks (ADR-0035). */
+    ALL_TASKS,
     SETTINGS,
     ABOUT,
 

@@ -13,6 +13,8 @@ import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.FolderLooks
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
+import io.github.tfar.tohoop.feature.lists.AllTasksScreen
+import io.github.tfar.tohoop.feature.lists.AllTasksViewModel
 import io.github.tfar.tohoop.feature.lists.FolderSource
 import io.github.tfar.tohoop.feature.lists.ListsScreen
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
@@ -123,6 +125,9 @@ class ScreenshotTest {
                     onBack = {},
                 )
             },
+            "all-tasks" to {
+                AllTasksScreen(allTasksOf(data), onOpenList = { _, _ -> }, onBack = {})
+            },
             "stats" to { StatsScreen(StatsViewModel(data.session, data.clock, TimeZone.UTC), onBack = {}) },
             "people" to
                 {
@@ -219,4 +224,8 @@ class ScreenshotTest {
         data: SampleData,
         folders: List<FolderSource>,
     ) = ListsViewModel(folders, data.preferences, data.clock, { TimeZone.UTC }, flowOf(data.clock.now))
+
+    /** All open tasks at the sample time (ADR-0035). */
+    private fun allTasksOf(data: SampleData) =
+        AllTasksViewModel(listOf(FolderSource(data.session)), data.clock, { TimeZone.UTC }, flowOf(data.clock.now))
 }

@@ -11,6 +11,7 @@ import io.github.tfar.tohoop.AppRequests
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.menu_about
+import io.github.tfar.tohoop.resources.menu_all_tasks
 import io.github.tfar.tohoop.resources.menu_edit
 import io.github.tfar.tohoop.resources.menu_file
 import io.github.tfar.tohoop.resources.menu_help
@@ -79,6 +80,9 @@ internal fun FrameWindowScope.AppMenuBar(actions: MenuActions) {
             }
             Item(stringResource(Res.string.menu_stats), shortcut = shortcut(Key.Three)) {
                 requests.send(AppRequest.STATISTICS)
+            }
+            Item(stringResource(Res.string.menu_all_tasks), shortcut = shortcut(Key.Four)) {
+                requests.send(AppRequest.ALL_TASKS)
             }
         }
         Menu(stringResource(Res.string.menu_help), mnemonic = 'H') {

@@ -48,4 +48,7 @@
     <string name="folders_all">Alle Ordner</string>
     <string name="folder_look">Markierung in „Alle Ordner“</string>
     <string name="folder_pick_title">Welcher gemeinsame Ordner?</string>
+    <!-- All open tasks (ADR-0035, issue #22) -->
+    <string name="all_tasks_action">Alle Aufgaben</string>
+    <string name="menu_all_tasks">Alle Aufgaben</string>
 </resources>

@@ -53,6 +53,7 @@ private fun HandleRequests(backStack: SnapshotStateList<Route>) {
                     AppRequest.LISTS, AppRequest.NEW_LIST -> null
                     AppRequest.PEOPLE -> Route.People
                     AppRequest.STATISTICS -> Route.Stats
+                    AppRequest.ALL_TASKS -> Route.AllTasks
                     AppRequest.SETTINGS -> Route.Settings
                     AppRequest.ABOUT -> Route.About
                 }

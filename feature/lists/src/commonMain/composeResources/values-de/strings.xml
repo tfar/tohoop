@@ -39,4 +39,13 @@
     <string name="sync_manual_only">Automatische Synchronisierung ist aus. Tohoop synchronisiert auf Wunsch und nach deinen Änderungen.</string>
     <string name="list_in_folder">%1$s, in %2$s</string>
     <string name="editor_folder">Gemeinsamer Ordner</string>
+    <!-- All open tasks (ADR-0035, issue #22) -->
+    <string name="all_tasks_title">Alle Aufgaben</string>
+    <string name="group_overdue">Überfällig</string>
+    <string name="group_today">Heute</string>
+    <string name="group_next_7_days">Nächste 7 Tage</string>
+    <string name="group_no_date">Ohne Datum</string>
+    <string name="all_tasks_empty">Nichts ist offen.</string>
+    <string name="all_tasks_mark_done">%1$s als erledigt markieren</string>
+    <string name="all_tasks_list_due">%1$s · %2$s</string>
 </resources>

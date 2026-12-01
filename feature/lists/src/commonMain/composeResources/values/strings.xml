@@ -38,4 +38,13 @@
     <string name="sync_manual_only">Automatic sync is off. Tohoop syncs when you ask and after your changes.</string>
     <string name="list_in_folder">%1$s, in %2$s</string>
     <string name="editor_folder">Shared folder</string>
+    <!-- All open tasks (ADR-0035, issue #22) -->
+    <string name="all_tasks_title">All tasks</string>
+    <string name="group_overdue">Overdue</string>
+    <string name="group_today">Today</string>
+    <string name="group_next_7_days">Next 7 days</string>
+    <string name="group_no_date">No date</string>
+    <string name="all_tasks_empty">Nothing is open.</string>
+    <string name="all_tasks_mark_done">Mark %1$s as done</string>
+    <string name="all_tasks_list_due">%1$s · %2$s</string>
 </resources>
