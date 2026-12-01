@@ -76,6 +76,7 @@ Always use the Gradle wrapper (`./gradlew`), never a global `gradle`.
 | Build the Android debug app | `./gradlew :androidApp:assembleDebug` |
 | Run the desktop app | `./gradlew :desktopApp:run` |
 | Run all JVM/common unit tests | `./gradlew allTests` (or `./gradlew test`) |
+| Run the common tests natively on macOS (ADR-0033) | `./gradlew macosArm64Test` |
 | Run Android unit tests | `./gradlew testDebugUnitTest` |
 | Run instrumented tests (needs a device) | `./gradlew connectedDebugAndroidTest` |
 | Run the sync against a real Nextcloud (needs Docker) | `scripts/nextcloud-integration-test.sh` |
@@ -84,6 +85,11 @@ Always use the Gradle wrapper (`./gradlew`), never a global `gradle`.
 | Android Lint | `./gradlew lintDebug` |
 | Check binary API (libraries) | `./gradlew apiCheck` |
 | Full pre-merge gate | `./gradlew check` |
+
+The macOS target (ADR-0033) needs Xcode, not only the Command Line Tools. Select it with
+`sudo xcode-select -s /Applications/Xcode.app`, or set
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for one command. On Linux and
+Windows, Kotlin skips the macOS target.
 
 **Before you call any change done**, run at least:
 
