@@ -12,6 +12,8 @@ internal data class DavEntry(
     val path: String,
     val isCollection: Boolean,
     val etag: String?,
+    /** `getcontentlength` in bytes, if the server sent a valid one (ADR-0034). */
+    val size: Long? = null,
 )
 
 /** Parses PROPFIND answers (RFC 4918). The server is untrusted, so the parser is strict. */
@@ -57,6 +59,7 @@ internal object Multistatus {
         private var href: String? = null
         private var etag: String? = null
         private var collection = false
+        private var size: Long? = null
         private val text = StringBuilder()
 
         fun start(davName: String?) {
@@ -66,6 +69,7 @@ internal object Multistatus {
                     href = null
                     etag = null
                     collection = false
+                    size = null
                 }
 
                 "collection" -> {
@@ -93,8 +97,18 @@ internal object Multistatus {
                             .trim('"')
                 }
 
+                "getcontentlength" -> {
+                    // Untrusted input: only plain non-negative numbers count.
+                    size =
+                        text
+                            .toString()
+                            .trim()
+                            .takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+                            ?.toLongOrNull()
+                }
+
                 "response" -> {
-                    href?.let { entries += DavEntry(DavPath.fromHref(it), collection, etag) }
+                    href?.let { entries += DavEntry(DavPath.fromHref(it), collection, etag, size) }
                 }
             }
         }

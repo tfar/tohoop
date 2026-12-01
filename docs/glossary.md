@@ -49,6 +49,8 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Up to date | up to date | auf dem neuesten Stand | op'n nieesten Stand | Sync status |
 | Item (shopping list entry) | item | Artikel | Artikel | UI word for a task in a shopping list |
 | Open (not done) | open | offen | apen | "3 open" |
+| Sync files | sync files | Sync-Dateien | Sync-Dateien | Files of a shared folder on the server, ADR-0034 |
+| Storage on the server | storage on the server | Speicher auf dem Server | Spieker op den Server | Size of the sync files, ADR-0034 |
 | Sort | sort | sortieren | sorteren | |
 | Manual order | manual order | eigene Reihenfolge | egen Reeg | Sort mode |
 | Without tag | without tag | ohne Schlagwort | ahn Stichwoort | Section title |

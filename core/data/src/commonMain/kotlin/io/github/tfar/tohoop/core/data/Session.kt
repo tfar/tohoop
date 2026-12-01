@@ -33,6 +33,8 @@ public sealed interface SessionState {
         val commands: RepositoryCommands,
         /** Files attached to tasks (ADR-0029). */
         val attachments: AttachmentStore,
+        /** The folder's files on the server, for the statistics (ADR-0034). */
+        val files: FolderFiles = FolderFiles.None,
     ) : SessionState
 
     /** Account settings exist, but the app password is missing from the credential store. */

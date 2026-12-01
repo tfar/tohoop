@@ -1,5 +1,7 @@
 package io.github.tfar.tohoop.feature.stats
 
+import io.github.tfar.tohoop.core.data.FolderFileStats
+import io.github.tfar.tohoop.core.data.FolderFiles
 import io.github.tfar.tohoop.core.data.ListDraft
 import io.github.tfar.tohoop.core.data.Profile
 import io.github.tfar.tohoop.core.data.TaskDraft
@@ -114,5 +116,32 @@ class StatsViewModelTest {
             )
             assertEquals(0, checkNotNull(viewModel.state.value.heatMap).total)
             assertEquals(null, checkNotNull(viewModel.state.value.heatMap).busiest)
+        }
+
+    @Test
+    fun sharedFolderFactsAndServerFilesAreShown() =
+        runTest(dispatcher) {
+            val home = session.commands.lists.create(ListDraft("Home"))
+            session.commands.tasks.create(home, TaskDraft("Milk"))
+            val offline = StatsViewModel(session, clock, TimeZone.UTC)
+            val online =
+                StatsViewModel(
+                    session.copy(files = FolderFiles { FolderFileStats(files = 5, bytes = 2048) }),
+                    clock,
+                    TimeZone.UTC,
+                )
+            advanceUntilIdle()
+            assertEquals(
+                1,
+                offline.state.value.facts
+                    ?.lists,
+            )
+            assertEquals(
+                1,
+                offline.state.value.facts
+                    ?.open,
+            )
+            assertEquals(ServerFiles.Unknown, offline.state.value.files)
+            assertEquals(ServerFiles.Known(FolderFileStats(5, 2048)), online.state.value.files)
         }
 }

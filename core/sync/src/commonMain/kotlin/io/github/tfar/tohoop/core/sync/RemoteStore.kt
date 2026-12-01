@@ -34,6 +34,8 @@ public class TaggedContent(
 public data class RemoteEntry(
     val name: String,
     val isDirectory: Boolean,
+    /** File size in bytes; null for folders and when the server does not say (ADR-0034). */
+    val size: Long? = null,
 )
 
 /**
