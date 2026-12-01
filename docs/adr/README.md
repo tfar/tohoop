@@ -38,3 +38,4 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0032](0032-all-folders-view.md) | All folders in one overview | Accepted |
 | [0033](0033-native-macos-app.md) | Native macOS app with SwiftUI and shared Kotlin logic | Accepted |
 | [0034](0034-shared-folder-facts.md) | Shared folder facts in Statistics | Accepted |
+| [0035](0035-all-open-tasks-view.md) | All open tasks in one view | Accepted |
