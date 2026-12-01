@@ -64,12 +64,14 @@ flowchart LR
    - Credentials: Keychain through the Security framework (platform interop, no library).
    - Compression: `square/zstd-kmp` on all targets. It replaces zstd-jni (Q3).
    - Update signature check: a native check with the Security framework (Q5).
-5. **Swift interop:** Kotlin Swift export (Q2). Swift code observes `StateFlow<UiState>` and
+5. **Swift interop:** hand-written wrappers, no dependency and no experimental API (Q2).
+   `TohoopKit` exposes each ViewModel through a small `FlowWatcher`-style class. Swift code observes `StateFlow<UiState>` and
    sends events. It holds no business logic.
 6. **Strings:** a Gradle task generates a String Catalog (`Localizable.xcstrings`) for
    `en`, `de` and `nds` from `composeResources/values*/strings.xml`. The XML files stay the
    single source.
-7. **App module:** `macosApp/` holds the Xcode project, `App`, scenes, views, menu bar,
+7. **App module:** `macosApp/` holds an XcodeGen `project.yml` (the `.xcodeproj` is
+   generated, not committed), `App`, scenes, views, menu bar,
    dock badge and notifications (`UserNotifications`). It holds no business logic.
 8. **Scope of the first release:** full parity with the Compose app (Q4).
 9. **JVM desktop app:** the native app replaces it on macOS. The JVM app stays for Windows (Q1).
@@ -93,7 +95,7 @@ flowchart LR
 | # | Question | Options | Recommendation | Decision |
 |---|---|---|---|---|
 | Q1 | What happens to the JVM desktop app on macOS? | (a) Native app replaces it on macOS; JVM app stays for Windows. (b) Both ship. | (a) | (a) |
-| Q2 | Swift interop for Flows and suspend functions | (a) SKIE (Touchlab, Apache-2.0, new Gradle plugin). (b) Kotlin Swift export (check stability for Kotlin 2.4.21). (c) Hand-written `FlowWatcher` wrappers, no dependency. | (c) for the first step; revisit (a) if wrappers grow. | (b) Swift export |
+| Q2 | Swift interop for Flows and suspend functions | (a) SKIE (Touchlab, Apache-2.0, new Gradle plugin). (b) Kotlin Swift export (check stability for Kotlin 2.4.21). (c) Hand-written `FlowWatcher` wrappers, no dependency. | (c) for the first step; revisit (a) if wrappers grow. | (c) Own wrappers (amended 2026-12-01) |
 | Q3 | zstd on Kotlin/Native | (a) `com.squareup.zstd:zstd-kmp` for all targets, replacing zstd-jni (verify license, targets, maintenance). (b) cinterop to a bundled libzstd built from source. | (a), if the check passes | (a) |
 | Q4 | First release scope | (a) Full parity. (b) Onboarding, lists, tasks, sync. People, stats and settings later. | (b) | (a) Full parity |
 | Q5 | Self-update on macOS (ADR-0014) | (a) Reuse the ADR-0014 channel with a native signature check. (b) Sparkle (new dependency). (c) No self-update in the first release. | (c), then decide with Q1 | (a) ADR-0014 channel |
@@ -102,9 +104,8 @@ flowchart LR
 
 ## Consequences
 
-- Kotlin Swift export may still be experimental in Kotlin 2.4.21. Check its status first.
-  If it needs an opt-in, record the approval and keep it out of public module APIs
-  (AGENTS.md §7.2). If it cannot export Flows, fall back to thin wrappers.
+- The wrappers are our own code. They need tests, and they grow with every ViewModel.
+  Revisit SKIE or Swift export (Alpha on 2026-12-01) if they become a burden.
 - Unsigned builds: users must allow the app in System Settings on first start.
 - Full parity before the first release makes this a long project. Ship it in several
   branches that each leave `main` working.
@@ -126,3 +127,13 @@ flowchart LR
 - ✅ `square/zstd-kmp` approved, on condition that a check of its license, targets and
   maintenance passes. Report the result before it goes into the version catalog.
 - ✅ `ktor-client-darwin` and `sqldelight-native-driver` approved.
+- ✅ XcodeGen approved as a build tool for `macosApp` (MIT, Homebrew).
+- ✅ `square/zstd-kmp` check passed: Apache-2.0, 0.4.0 (2025-10-02), targets include
+  `macos_arm64`, JVM (macOS, Windows, Linux) and Android. 64-bit Android libraries are
+  16 KB aligned.
+
+### Amendment (2026-12-01, before merge)
+
+The maintainer changed Q2 from Swift export to hand-written wrappers. Swift export is Alpha
+in the Kotlin docs, and AGENTS.md §7.2 avoids experimental APIs. Nothing was built on the
+first answer.
