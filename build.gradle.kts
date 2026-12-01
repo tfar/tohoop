@@ -28,3 +28,8 @@ plugins {
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.ktlint) apply false
 }
+
+// The convention plugins live in an included build. Run their tests with every check.
+tasks.register("check") {
+    dependsOn(gradle.includedBuild("build-logic").task(":convention:test"))
+}
