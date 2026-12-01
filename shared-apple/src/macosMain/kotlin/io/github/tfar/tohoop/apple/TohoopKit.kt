@@ -1,0 +1,155 @@
+package io.github.tfar.tohoop.apple
+
+import io.github.tfar.tohoop.core.data.AppVersion
+import io.github.tfar.tohoop.core.data.AttachmentPlatform
+import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
+import io.github.tfar.tohoop.core.data.FolderUploadScheduler
+import io.github.tfar.tohoop.core.data.SessionManager
+import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.SummaryScheduler
+import io.github.tfar.tohoop.core.data.SyncTrigger
+import io.github.tfar.tohoop.core.data.UpdateTarget
+import io.github.tfar.tohoop.core.data.dataModule
+import io.github.tfar.tohoop.core.data.macosDataModule
+import io.github.tfar.tohoop.feature.lists.FolderSource
+import io.github.tfar.tohoop.feature.lists.ListsUiState
+import io.github.tfar.tohoop.feature.lists.ListsViewModel
+import io.github.tfar.tohoop.feature.lists.listsModule
+import io.github.tfar.tohoop.feature.onboarding.OnboardingUiState
+import io.github.tfar.tohoop.feature.onboarding.OnboardingViewModel
+import io.github.tfar.tohoop.feature.onboarding.onboardingModule
+import io.github.tfar.tohoop.feature.people.PeopleUiState
+import io.github.tfar.tohoop.feature.people.PeopleViewModel
+import io.github.tfar.tohoop.feature.people.peopleModule
+import io.github.tfar.tohoop.feature.settings.AboutUiState
+import io.github.tfar.tohoop.feature.settings.AboutViewModel
+import io.github.tfar.tohoop.feature.settings.SettingsUiState
+import io.github.tfar.tohoop.feature.settings.SettingsViewModel
+import io.github.tfar.tohoop.feature.settings.settingsModule
+import io.github.tfar.tohoop.feature.stats.StatsUiState
+import io.github.tfar.tohoop.feature.stats.StatsViewModel
+import io.github.tfar.tohoop.feature.stats.statsModule
+import io.github.tfar.tohoop.feature.tasks.ListDetailUiState
+import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
+import io.github.tfar.tohoop.feature.tasks.QuickAddUiState
+import io.github.tfar.tohoop.feature.tasks.QuickAddViewModel
+import io.github.tfar.tohoop.feature.tasks.tasksModule
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.koin.core.Koin
+import org.koin.core.module.Module
+import org.koin.core.parameter.parametersOf
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+
+/**
+ * Entry point of the shared code for the SwiftUI app (ADR-0033). Create one at app start.
+ * [screens] creates the ViewModels of the screens.
+ */
+public class TohoopKit(
+    platform: ApplePlatform,
+) {
+    // The composition root picks the dispatchers, as the desktop entry point does.
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // SwiftUI reads state on the main thread.
+    private val main = Dispatchers.Main.immediate
+    private val koin: Koin = koinApplication { modules(appleModules(platform, background)) }.koin
+
+    public val sessions: SessionManager = koin.get()
+
+    /** The session state for the root view: loading, onboarding or connected. */
+    public val sessionState: FlowWatcher<SessionState> = FlowWatcher(sessions.state, main)
+
+    /** One [Screen] per call; Swift closes it when the view goes away. */
+    public val screens: Screens = Screens(koin, main)
+
+    /** Loads the stored folders. Call once at start. */
+    public fun start() {
+        background.launch { sessions.open() }
+    }
+
+    /** Syncs all folders now, for the Sync now command. */
+    public fun syncNow() {
+        background.launch { sessions.allSessions().forEach { it.coordinator.sync(SyncTrigger.MANUAL) } }
+    }
+}
+
+/** Creates the ViewModel of each screen. Get it from [TohoopKit.screens]. */
+public class Screens internal constructor(
+    private val koin: Koin,
+    private val main: CoroutineDispatcher,
+) {
+    public fun onboarding(): Screen<OnboardingViewModel, OnboardingUiState> =
+        Screen.of(main, { koin.get() }) { it.state }
+
+    public fun lists(folders: List<FolderSource>): Screen<ListsViewModel, ListsUiState> =
+        Screen.of(main, { koin.get { parametersOf(folders) } }) { it.state }
+
+    public fun listDetail(
+        session: SessionState.Connected,
+        listId: String,
+    ): Screen<ListDetailViewModel, ListDetailUiState> =
+        Screen.of(main, { koin.get { parametersOf(session, listId) } }) { it.state }
+
+    public fun quickAdd(text: String): Screen<QuickAddViewModel, QuickAddUiState> =
+        Screen.of(main, { koin.get { parametersOf(text) } }) { it.state }
+
+    public fun people(session: SessionState.Connected): Screen<PeopleViewModel, PeopleUiState> =
+        Screen.of(main, { koin.get { parametersOf(session) } }) { it.state }
+
+    public fun stats(session: SessionState.Connected): Screen<StatsViewModel, StatsUiState> =
+        Screen.of(main, { koin.get { parametersOf(session) } }) { it.state }
+
+    public fun settings(): Screen<SettingsViewModel, SettingsUiState> = Screen.of(main, { koin.get() }) { it.state }
+
+    public fun about(): Screen<AboutViewModel, AboutUiState> = Screen.of(main, { koin.get() }) { it.state }
+
+    /** Whether the list detail is syncing, for its progress indicator. */
+    public fun syncing(screen: ListDetailViewModel): FlowWatcher<Boolean> = FlowWatcher(screen.syncing, main)
+
+    /** Whether undo is possible (ADR-0019), for the Edit menu. */
+    public fun canUndo(screen: ListDetailViewModel): FlowWatcher<Boolean> = FlowWatcher(screen.canUndo, main)
+}
+
+private fun appleModules(
+    platform: ApplePlatform,
+    background: CoroutineScope,
+): List<Module> =
+    listOf(
+        dataModule(),
+        platform.dataDirectory
+            ?.let { macosDataModule(platform.updateCrypto, it) }
+            ?: macosDataModule(platform.updateCrypto),
+        onboardingModule(),
+        listsModule(),
+        tasksModule(),
+        peopleModule(),
+        statsModule(),
+        settingsModule(),
+        module {
+            single { platform.urlOpener }
+            single { platform.summaryNotifier }
+            // The app refreshes the summary while it runs, as on desktop (ADR-0013, option E1).
+            single { SummaryScheduler { } }
+            // No self-update yet: the native release asset comes with ADR-0014 support.
+            single { UpdateTarget(AppVersion.parse(platform.appVersion) ?: AppVersion(0, 0, 0), assetSuffix = null) }
+            single { platform.licenses }
+            single { AttachmentPlatform(get(), platform.imageShrinker, Dispatchers.IO) }
+            single { platform.updateInstaller }
+            // Local changes go up after the send delay while the app runs, as on desktop.
+            single<FolderUploadScheduler> {
+                CoroutineFolderUploadScheduler(background) { folder ->
+                    get<SessionManager>()
+                        .allSessions()
+                        .firstOrNull { it.account.localId == folder }
+                        ?.coordinator
+                        ?.sync(SyncTrigger.LOCAL_CHANGES)
+                }
+            }
+        },
+    )

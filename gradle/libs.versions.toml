@@ -125,6 +125,7 @@ tohoop-quality = { id = "tohoop.quality" }
 tohoop-kmp-library = { id = "tohoop.kmp.library" }
 tohoop-kmp-compose = { id = "tohoop.kmp.compose" }
 tohoop-kmp-macos = { id = "tohoop.kmp.macos" }
+tohoop-apple-framework = { id = "tohoop.apple.framework" }
 tohoop-android-application = { id = "tohoop.android.application" }
 tohoop-desktop-application = { id = "tohoop.desktop.application" }
 tohoop-licenses = { id = "tohoop.licenses" }

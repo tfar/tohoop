@@ -32,9 +32,13 @@ import kotlin.time.Clock
  * Data lives in the same folder as in the JVM desktop app. The native app replaces it on
  * macOS, so lists, settings and accounts carry over.
  */
-public fun macosDataModule(updateCrypto: UpdateCrypto): Module =
+public fun macosDataModule(
+    updateCrypto: UpdateCrypto,
+    /** Where data lives. Tests and development builds give a separate folder. */
+    dataDirectory: String = macosDataDirectory(),
+): Module =
     module {
-        val dir = macosDataDirectory().also { SystemFileSystem.createDirectories(Path(it)) }
+        val dir = dataDirectory.also { SystemFileSystem.createDirectories(Path(it)) }
         single { HttpClient(Darwin) { installTimeouts() } }
         single {
             FolderDatabases(
