@@ -14,15 +14,18 @@ struct RootView: View {
                 Text(L10n.App.chooseList)
                     .foregroundStyle(.secondary)
             }
+        case is SessionStateAddingFolder:
+            // One more shared folder (ADR-0017): a fresh onboarding; the user can go back.
+            OnboardingView(kit: model.kit, onCancel: {
+                // TohoopKit exports a Kotlin class named Task, so name the Swift one in full.
+                _Concurrency.Task { try? await model.kit.sessions.folders.cancelAdding() }
+            })
+            .id(UUID())
         case is SessionStateLoading:
             ProgressView()
         default:
-            // Not connected, credentials missing or adding a folder.
-            VStack(spacing: 8) {
-                Text(L10n.App.appName).font(.largeTitle)
-                Text(L10n.App.appTagline).foregroundStyle(.secondary)
-            }
-            .padding()
+            // Not connected, or credentials missing (for example after a restore).
+            OnboardingView(kit: model.kit)
         }
     }
 }
