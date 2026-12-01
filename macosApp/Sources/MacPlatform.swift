@@ -1,0 +1,122 @@
+import AppKit
+import CryptoKit
+import Foundation
+import ImageIO
+import TohoopKit
+import UniformTypeIdentifiers
+
+/// What the shared code needs from macOS (ADR-0033): the parts that only Swift or AppKit can do.
+final class MacPlatform: NSObject, ApplePlatform {
+    let appVersion: String
+    let dataDirectory: String?
+
+    init(dataDirectory: String?) {
+        appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+        self.dataDirectory = dataDirectory
+    }
+
+    var updateCrypto: UpdateCrypto { CryptoKitUpdateCrypto() }
+    var urlOpener: UrlOpener { WorkspaceUrlOpener() }
+    var summaryNotifier: SummaryNotifier { DockSummaryNotifier() }
+    var imageShrinker: ImageShrinker { ImageIOShrinker() }
+    var updateInstaller: UpdateInstaller { OpenFileUpdateInstaller() }
+    // The license list of the native build comes with the About screen (ADR-0026).
+    var licenses: LicenseCatalog { NativeLicenses() }
+}
+
+/// Ed25519 and SHA-256 with CryptoKit, for the update check (ADR-0014).
+final class CryptoKitUpdateCrypto: NSObject, UpdateCrypto {
+    func verifyEd25519(publicKey: KotlinByteArray, data: KotlinByteArray, signature: KotlinByteArray) -> Bool {
+        guard let key = try? Curve25519.Signing.PublicKey(rawRepresentation: publicKey.data) else { return false }
+        return key.isValidSignature(signature.data, for: data.data)
+    }
+
+    func sha256() -> Sha256 { IncrementalSha256() }
+}
+
+final class IncrementalSha256: NSObject, Sha256 {
+    private var hasher = SHA256()
+
+    func update(bytes: KotlinByteArray, length: Int32) {
+        hasher.update(data: bytes.data.prefix(Int(length)))
+    }
+
+    func hex() -> String {
+        hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+final class WorkspaceUrlOpener: NSObject, UrlOpener {
+    func open(url: String) {
+        guard let target = URL(string: url) else { return }
+        DispatchQueue.main.async { NSWorkspace.shared.open(target) }
+    }
+}
+
+/// The dock badge (ADR-0025). The daily summary notification itself comes with the
+/// notifications work (ADR-0013), so show and cancel only keep the badge for now.
+final class DockSummaryNotifier: NSObject, SummaryNotifier {
+    func show(summary: DueSummary, completionHandler: @escaping (Error?) -> Void) {
+        completionHandler(nil)
+    }
+
+    func cancel(completionHandler: @escaping (Error?) -> Void) {
+        completionHandler(nil)
+    }
+
+    func badge(count: Int32, completionHandler: @escaping (Error?) -> Void) {
+        // The caller does not wait for the dock: complete now, draw on the main thread.
+        let label = count > 0 ? String(count) : nil
+        DispatchQueue.main.async { NSApp.dockTile.badgeLabel = label }
+        completionHandler(nil)
+    }
+}
+
+/// Scales pictures for attachments (ADR-0029): longest side at most `maxSide`, JPEG at `quality` percent.
+final class ImageIOShrinker: NSObject, ImageShrinker {
+    func shrink(bytes: KotlinByteArray, maxSide: Int32, quality: Int32) -> KotlinByteArray? {
+        guard let source = CGImageSourceCreateWithData(bytes.data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int(maxSide),
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        let jpeg: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: Double(quality) / 100]
+        CGImageDestinationAddImage(destination, image, jpeg as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return KotlinByteArray.from(output as Data)
+    }
+}
+
+/// Opens a verified download, as the JVM desktop app does (ADR-0014).
+final class OpenFileUpdateInstaller: NSObject, UpdateInstaller {
+    func install(path: String, completionHandler: @escaping (Error?) -> Void) {
+        let file = URL(fileURLWithPath: path)
+        DispatchQueue.main.async { NSWorkspace.shared.open(file) }
+        completionHandler(nil)
+    }
+}
+
+final class NativeLicenses: NSObject, LicenseCatalog {
+    func libraries() -> [ThirdPartyLibrary] { [] }
+}
+
+extension KotlinByteArray {
+    /// The bytes as `Data`.
+    var data: Data {
+        var bytes = [UInt8](repeating: 0, count: Int(size))
+        for i in 0..<Int(size) { bytes[i] = UInt8(bitPattern: get(index: Int32(i))) }
+        return Data(bytes)
+    }
+
+    static func from(_ data: Data) -> KotlinByteArray {
+        let array = KotlinByteArray(size: Int32(data.count))
+        for (i, byte) in data.enumerated() { array.set(index: Int32(i), value: Int8(bitPattern: byte)) }
+        return array
+    }
+}

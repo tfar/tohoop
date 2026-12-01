@@ -9,3 +9,7 @@ captures/
 *.keystore
 *.jks
 google-services.json
+
+# Native macOS app (ADR-0033): XcodeGen generates the project and Info.plist.
+macosApp/*.xcodeproj/
+macosApp/Info.plist
