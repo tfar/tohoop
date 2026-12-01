@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinJvmCompilation
 
 plugins {
     alias(libs.plugins.tohoop.kmp.library)
+    alias(libs.plugins.tohoop.kmp.macos)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.sqldelight)
 }
@@ -34,6 +35,11 @@ kotlin {
             implementation(libs.java.keyring)
             // Update signature check (ADR-0014): the JVM artifact of Tink, as on Android.
             implementation(libs.tink.jvm)
+        }
+        // Native macOS app (ADR-0033).
+        macosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+            implementation(libs.sqldelight.native.driver)
         }
         getByName("desktopTest").dependencies {
             implementation(libs.sqldelight.sqlite.driver)

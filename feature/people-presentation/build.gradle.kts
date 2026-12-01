@@ -2,6 +2,7 @@
 // :feature:people and the macOS app (ADR-0033) both use them.
 plugins {
     alias(libs.plugins.tohoop.kmp.library)
+    alias(libs.plugins.tohoop.kmp.macos)
 }
 
 kotlin {

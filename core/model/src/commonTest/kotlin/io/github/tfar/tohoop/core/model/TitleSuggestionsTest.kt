@@ -13,7 +13,7 @@ class TitleSuggestionsTest {
         title: String,
         list: ListId = shop,
         day: Int = 1,
-    ) = PastTitle(title, list, Instant.parse("2026-11-%02dT10:00:00Z".format(day)))
+    ) = PastTitle(title, list, Instant.parse("2026-11-${day.toString().padStart(2, '0')}T10:00:00Z"))
 
     private val history =
         listOf(
