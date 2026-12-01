@@ -119,6 +119,13 @@ internal fun CrdtState.canonicalDump(): String =
             .forEach { appendLine("completion $it") }
         revokedCompletions.map { it.value }.sorted().forEach { appendLine("revoked $it") }
         history.all().entries.sortedBy { it.key }.forEach { (task, changes) ->
-            changes.forEach { appendLine("history $task ${it.hlc} ${it.author.value} ${it.changes.toSortedMap()}") }
+            changes.forEach { change ->
+                // Sorted by key, as toSortedMap() did. toSortedMap() exists only on the JVM (ADR-0033).
+                val sorted =
+                    change.changes.entries
+                        .sortedBy { it.key }
+                        .associate { it.key to it.value }
+                appendLine("history $task ${change.hlc} ${change.author.value} $sorted")
+            }
         }
     }
