@@ -59,6 +59,7 @@ Module structure: ADR-0001 and ADR-0010.
 ├── feature/stats/            # statistics: people, lists, tasks, calendar heat map
 ├── feature/settings/         # device settings: updates, sync file cleanup
 ├── feature/*-presentation/   # each feature's ViewModels and UI state, without Compose (ADR-0033)
+├── shared-apple/             # TohoopKit: Kotlin/Native framework for the SwiftUI macOS app (ADR-0033)
 ├── desktopApp/icons/         # desktop icons, drawn by scripts/desktop-icons.py (also tray and window icons)
 ├── docs/research/            # research notes that lead to ADRs
 └── scripts/                  # developer scripts, for example the Nextcloud integration test

@@ -27,6 +27,10 @@ gradlePlugin {
             id = "tohoop.kmp.macos"
             implementationClass = "KmpMacosConventionPlugin"
         }
+        register("appleFramework") {
+            id = "tohoop.apple.framework"
+            implementationClass = "AppleFrameworkConventionPlugin"
+        }
         register("kmpCompose") {
             id = "tohoop.kmp.compose"
             implementationClass = "KmpComposeConventionPlugin"

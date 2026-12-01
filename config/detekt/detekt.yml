@@ -9,7 +9,7 @@ style:
     ignoreAnnotated: ['Preview']
   MagicNumber:
     # The detekt default excludes test folders by name. Add the KMP test folders of this
-    # project (desktopTest, androidHostTest) to the same list. Production code is unchanged.
+    # project (desktopTest, androidHostTest, macosTest) to the same list. Production code is unchanged.
     excludes:
       - '**/test/**'
       - '**/androidTest/**'
@@ -20,6 +20,7 @@ style:
       - '**/desktopTest/**'
       - '**/androidHostTest/**'
       - '**/desktopIntegrationTest/**'
+      - '**/macosTest/**'
       - '**/*.kts'
   ForbiddenImport:
     # Dialogs must stay above the software keyboard (AGENTS.md §7.4): use AppAlertDialog.
