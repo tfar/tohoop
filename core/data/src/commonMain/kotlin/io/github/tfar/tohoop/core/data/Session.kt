@@ -403,7 +403,8 @@ public class SessionManager internal constructor(
                         null
                     } else {
                         val account = shared.applyTo(stored)
-                        known.replaceAll { if (it.localId == localId) account else it }
+                        // A loop, not replaceAll: replaceAll is JVM-only (ADR-0033).
+                        for (i in known.indices) if (known[i].localId == localId) known[i] = account
                         open[localId]?.let {
                             open[localId] =
                                 it.copy(account = shared.applyTo(it.account))
