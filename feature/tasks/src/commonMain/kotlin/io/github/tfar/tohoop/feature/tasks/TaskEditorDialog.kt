@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +33,7 @@ import io.github.tfar.tohoop.feature.tasks.resources.tag_kind_general
 import io.github.tfar.tohoop.feature.tasks.resources.tag_kind_shop
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
+import io.github.tfar.tohoop.core.ui.resources.action_cancel as uiCancel
 import io.github.tfar.tohoop.core.ui.resources.action_delete as uiDelete
 import io.github.tfar.tohoop.core.ui.resources.action_save as uiSave
 
@@ -66,7 +68,17 @@ internal fun TaskEditorDialog(
                 Text(stringResource(UiRes.string.uiSave))
             }
         },
-        dismissButton = { TextButton(onClick = events::onDelete) { Text(stringResource(UiRes.string.uiDelete)) } },
+        // Delete is not where Cancel usually sits: it is a separate, red action, and Cancel closes
+        // without saving, as in the list dialogs and the native macOS editor.
+        dismissButton = {
+            Row {
+                TextButton(
+                    onClick = events::onDelete,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(UiRes.string.uiDelete)) }
+                TextButton(onClick = events::onDismiss) { Text(stringResource(UiRes.string.uiCancel)) }
+            }
+        },
     )
 }
 
