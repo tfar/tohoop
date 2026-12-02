@@ -4,16 +4,18 @@ import TohoopKit
 /// The list overview (ADR-0032), as `ListsScreen` in Compose: favorites, then the list tree.
 struct ListsView: View {
     @State private var model: ScreenModel<ListsViewModel, ListsUiState>
+    @Binding var selection: ListSelection?
 
-    init(kit: TohoopKit, sources: [FolderSource]) {
+    init(kit: TohoopKit, sources: [FolderSource], selection: Binding<ListSelection?>) {
         _model = State(initialValue: ScreenModel(kit.screens.lists(folders: sources)))
+        _selection = selection
     }
 
     private var events: ListsViewModel.Events { model.viewModel.events }
 
     var body: some View {
         let state = model.state.value
-        List {
+        List(selection: $selection) {
             if state.tree.isEmpty {
                 Text(L10n.Lists.listsEmpty).foregroundStyle(.secondary)
             }
@@ -21,12 +23,14 @@ struct ListsView: View {
                 Section(L10n.Lists.listsFavorites) {
                     ForEach(state.favorites, id: \.self) { row in
                         ListRowView(row: row, events: events, treeControls: false)
+                            .tag(ListSelection(row))
                     }
                 }
             }
             Section(state.favorites.isEmpty ? "" : L10n.Lists.listsAll) {
                 ForEach(state.tree, id: \.self) { row in
                     ListRowView(row: row, events: events, treeControls: true)
+                        .tag(ListSelection(row))
                 }
             }
         }
@@ -51,6 +55,21 @@ struct ListsView: View {
                 ListDialogView(dialog: dialog, folders: state.folders, events: events)
             }
         }
+    }
+}
+
+/// The open list: its folder and id. A list can show twice, as favorite and in the tree.
+struct ListSelection: Hashable {
+    let folder: String
+    let id: String
+
+    init(folder: String, id: String) {
+        self.folder = folder
+        self.id = id
+    }
+
+    init(_ row: ListRow) {
+        self.init(folder: row.folder, id: row.idText())
     }
 }
 

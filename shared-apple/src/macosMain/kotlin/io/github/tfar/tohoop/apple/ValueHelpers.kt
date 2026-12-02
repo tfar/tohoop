@@ -27,3 +27,6 @@ public fun MoveTarget.key(): String = id?.value ?: ""
 
 /** The color token for a name, or null for no color. */
 public fun colorToken(name: String?): ColorToken? = name?.let(::ColorToken)
+
+/** The list id as text, to open the list (TohoopKit.Screens.listDetail). */
+public fun ListRow.idText(): String = id.value

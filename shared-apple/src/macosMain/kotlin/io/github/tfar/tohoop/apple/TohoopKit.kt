@@ -111,6 +111,14 @@ public class TohoopKit(
         }
     }
 
+    /**
+     * Shows [localId] as the active folder, but keeps the merged overview (ADR-0032): a list of
+     * another folder opens in its own folder, as in the Compose app.
+     */
+    public fun activateFolder(localId: String) {
+        background.launch { sessions.folders.switchTo(localId) }
+    }
+
     /** Turns the merged overview of all folders on or off (ADR-0032). */
     public fun showAllFolders(enabled: Boolean) {
         background.launch { settings.setAllFolders(enabled) }
