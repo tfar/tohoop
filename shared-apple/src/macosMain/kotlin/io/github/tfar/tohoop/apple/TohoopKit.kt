@@ -92,6 +92,9 @@ public class TohoopKit(
             main,
         )
 
+    /** Undo, redo and pending deletes of the shown folder (ADR-0036). */
+    public val undo: UndoControl = UndoControl(sessions, background, main)
+
     /** One [Screen] per call; Swift closes it when the view goes away. */
     public val screens: Screens = Screens(koin, main)
 
