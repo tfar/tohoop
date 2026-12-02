@@ -13,7 +13,14 @@ struct TohoopApp: App {
             RootView(model: delegate.model)
                 .frame(minWidth: 640, minHeight: 420)
         }
-        .commands { UndoCommands(undo: delegate.model.kit.undo) }
+        .commands {
+            UndoCommands(undo: delegate.model.kit.undo)
+            AboutCommand()
+        }
+        // Settings of this device, as the Settings screen in Compose (⌘,).
+        Settings { SettingsView(kit: delegate.model.kit) }
+        Window(L10n.Settings.aboutTitle, id: "about") { AboutView(kit: delegate.model.kit) }
+            .windowResizability(.contentSize)
     }
 }
 
@@ -62,5 +69,16 @@ struct UndoCommands: Commands {
     /// The field editor of the text field the user is typing in, if any.
     private var editingText: NSTextView? {
         NSApp.keyWindow?.firstResponder as? NSTextView
+    }
+}
+
+/// "About Tohoop" in the app menu opens the app's About window (ADR-0026), not the system panel.
+struct AboutCommand: Commands {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button(L10n.Settings.aboutTitle) { openWindow(id: "about") }
+        }
     }
 }
