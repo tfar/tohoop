@@ -41,6 +41,10 @@ private struct ListEditor: View {
     private var isNew: Bool { dialog.editing == nil }
 
     var body: some View {
+        // A sheet shows no navigation title on macOS: the heading names the dialog, as in Compose.
+        Text(isNew ? L10n.Lists.editorTitleNew : L10n.Lists.editorTitleEdit)
+            .font(.headline).accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading).padding([.horizontal, .top])
         Form {
             TextField(L10n.Lists.editorName, text: $name)
             TextField(L10n.Lists.editorEmoji, text: $emoji)
