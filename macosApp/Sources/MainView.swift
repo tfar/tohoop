@@ -8,6 +8,7 @@ struct MainView: View {
     @State private var overview: Observed<Overview>
     @State private var folders: Observed<FolderList>
     @State private var selection: SidebarItem?
+    @State private var newList = false
     /// In the merged overview, the place that waits for the choice of a folder (ADR-0032).
     @State private var askingFolder: SidebarItem?
 
@@ -31,13 +32,22 @@ struct MainView: View {
 
     var body: some View {
         NavigationSplitView {
-            ListsView(kit: model.kit, sources: sources, selection: $selection)
+            ListsView(kit: model.kit, sources: sources, selection: $selection, newList: $newList)
                 // A new folder set needs a new ViewModel, as in the Compose app.
                 .id(sources.map { $0.folder }.joined(separator: "|"))
                 .navigationSplitViewColumnWidth(min: 240, ideal: 300)
                 .toolbar { ToolbarItem(placement: .navigation) { folderMenu } }
         } detail: {
             detail
+        }
+        // Menu commands (ADR-0025): a place, the lists, or a new list.
+        .onChange(of: model.command) { _, command in
+            switch command {
+            case let .show(item): selection = item
+            case .newList: newList = true
+            case nil: return
+            }
+            model.command = nil
         }
         // A list of another folder opens in its own folder, as in the Compose app (ADR-0032).
         .onChange(of: selection) { old, new in

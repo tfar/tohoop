@@ -5,8 +5,11 @@ import TohoopKit
 struct ListsView: View {
     @State private var model: ScreenModel<ListsViewModel, ListsUiState>
     @Binding var selection: SidebarItem?
+    /// File → New list (⌘N) sets it; the view opens the editor and clears it.
+    @Binding var newList: Bool
 
-    init(kit: TohoopKit, sources: [FolderSource], selection: Binding<SidebarItem?>) {
+    init(kit: TohoopKit, sources: [FolderSource], selection: Binding<SidebarItem?>, newList: Binding<Bool>) {
+        _newList = newList
         _model = State(initialValue: ScreenModel(kit.screens.lists(folders: sources)))
         _selection = selection
     }
@@ -56,6 +59,11 @@ struct ListsView: View {
             }
         }
         .navigationSubtitle(state.sync.label)
+        .onChange(of: newList, initial: true) { _, wanted in
+            guard wanted else { return }
+            newList = false
+            events.onCreate(parent: nil, folder: nil)
+        }
         .sheet(isPresented: Binding(get: { state.dialog != nil }, set: { if !$0 { events.onDismissDialog() } })) {
             if let dialog = state.dialog {
                 ListDialogView(dialog: dialog, folders: state.folders, events: events)

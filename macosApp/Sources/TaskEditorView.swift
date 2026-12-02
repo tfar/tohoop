@@ -17,6 +17,9 @@ struct TaskEditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // A sheet shows no navigation title on macOS: the heading names the dialog, as in Compose.
+            Text(L10n.Tasks.editorTitle).font(.headline).accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading).padding([.horizontal, .top])
             Form {
                 Section {
                     // Return saves, as the Save button does: the field sends its text first.

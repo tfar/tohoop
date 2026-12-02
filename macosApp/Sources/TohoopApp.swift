@@ -9,18 +9,31 @@ struct TohoopApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        WindowGroup(L10n.App.appName) {
+        WindowGroup(L10n.App.appName, id: "main") {
             RootView(model: delegate.model)
                 .frame(minWidth: 640, minHeight: 420)
         }
         .commands {
             UndoCommands(undo: delegate.model.kit.undo)
             AboutCommand()
+            AppCommands(model: delegate.model)
         }
         // Settings of this device, as the Settings screen in Compose (⌘,).
         Settings { SettingsView(kit: delegate.model.kit) }
         Window(L10n.Settings.aboutTitle, id: "about") { AboutView(kit: delegate.model.kit) }
             .windowResizability(.contentSize)
+            // About is in the app menu, not in the Window menu.
+            .commandsRemoved()
+        // Quick add from the menu bar extra (ADR-0030), as the tray's quick add window.
+        Window(L10n.App.quickAddWindow, id: "quick-add") { QuickAddView(kit: delegate.model.kit) }
+            .windowResizability(.contentSize)
+        // The menu bar extra replaces the tray icon of the JVM app (ADR-0025). It is always
+        // there, as the tray icon; "Keep running" only decides what closing the window does.
+        MenuBarExtra {
+            StatusMenu(model: delegate.model)
+        } label: {
+            Image(systemName: "checklist")
+        }
     }
 }
 
@@ -32,6 +45,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A delete waits for undo; leaving the app makes it final (ADR-0036 rule 3).
     func applicationWillResignActive(_ notification: Notification) {
         model.kit.undo.commitPendingDeletes {}
+    }
+
+    /// With "Keep running" on, closing the window keeps the app in the menu bar; it syncs and
+    /// shows the summary and the badge (ADR-0025). Off, closing the window quits.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !model.keepRunning.value.value
     }
 
     /// Quits only after the pending deletes are written, so no delete is lost.
