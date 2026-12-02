@@ -1,0 +1,97 @@
+import SwiftUI
+import TohoopKit
+
+/// All open tasks of the shown folders, grouped by due date (ADR-0035), as `AllTasksScreen` in
+/// Compose. A click on a task opens its list; the check completes it in its own folder.
+struct AllTasksView: View {
+    @State private var model: ScreenModel<AllTasksViewModel, AllTasksUiState>
+    let onOpenList: (ListSelection) -> Void
+
+    init(kit: TohoopKit, sources: [FolderSource], onOpenList: @escaping (ListSelection) -> Void) {
+        _model = State(initialValue: ScreenModel(kit.screens.allTasks(folders: sources)))
+        self.onOpenList = onOpenList
+    }
+
+    var body: some View {
+        let state = model.state.value
+        Group {
+            if state.groups.isEmpty {
+                Text(L10n.Lists.allTasksEmpty).foregroundStyle(.secondary).padding()
+            } else {
+                List {
+                    ForEach(state.groups, id: \.self) { group in
+                        Section(group.group.title) {
+                            ForEach(group.rows, id: \.self) { row in
+                                AllTaskItem(row: row, onCheck: { model.viewModel.onCheck(row: row) },
+                                            onOpen: { onOpenList(ListSelection(folder: row.folder, id: row.listIdText())) })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(L10n.Lists.allTasksTitle)
+    }
+}
+
+extension DueGroup {
+    var title: String {
+        switch self {
+        case .overdue: L10n.Lists.groupOverdue
+        case .today: L10n.Lists.groupToday
+        case .next7Days: L10n.Lists.groupNext7Days
+        default: L10n.Lists.groupNoDate
+        }
+    }
+}
+
+private struct AllTaskItem: View {
+    let row: AllTaskRow
+    let onCheck: () -> Void
+    let onOpen: () -> Void
+
+    var body: some View {
+        let list = row.mark.map { L10n.Lists.listInFolder(row.listName, $0.name) } ?? row.listName
+        HStack(alignment: .top, spacing: 8) {
+            CompleteControl(repeating: row.repeating, label: L10n.Lists.allTasksMarkDone(row.title), onCheck: onCheck)
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text([row.quantity, row.title].compactMap { $0 }.joined(separator: " "))
+                    Text(row.due.map { L10n.Lists.allTasksListDue(list, Dates.medium($0)) } ?? list)
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(list)
+            if let mark = row.mark {
+                // The folder mark of the merged overview (ADR-0032).
+                RoundedRectangle(cornerRadius: 2).fill(Palette.color(mark.look.colorName()) ?? .secondary)
+                    .frame(width: 4, height: 24).accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// The check of a task. A repeating task is never "checked": a check-mark button records a
+/// completion (ADR-0011), as in Compose. A one-time task has a check box.
+struct CompleteControl: View {
+    let repeating: Bool
+    var done = false
+    let label: String
+    let onCheck: () -> Void
+
+    var body: some View {
+        if repeating {
+            Button(action: onCheck) { Image(systemName: "checkmark") }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(label)
+                .help(label)
+        } else {
+            Toggle(isOn: Binding(get: { done }, set: { _ in onCheck() })) { EmptyView() }
+                .toggleStyle(.checkbox)
+                .accessibilityLabel(label)
+        }
+    }
+}

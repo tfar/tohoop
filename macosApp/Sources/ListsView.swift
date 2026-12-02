@@ -66,15 +66,17 @@ struct ListsView: View {
 
 /// What the sidebar shows on the right: one of the app's places, or a list.
 enum SidebarItem: Hashable {
+    case allTasks
     case stats
     case people
     case list(ListSelection)
 
     /// The places above the lists, in the order of the Compose bar.
-    static let destinations: [SidebarItem] = [.stats, .people]
+    static let destinations: [SidebarItem] = [.allTasks, .stats, .people]
 
     var title: String {
         switch self {
+        case .allTasks: L10n.App.allTasksAction
         case .stats: L10n.App.statsAction
         case .people: L10n.App.navPeople
         case .list: ""
@@ -83,6 +85,7 @@ enum SidebarItem: Hashable {
 
     var symbol: String {
         switch self {
+        case .allTasks: "clock"
         case .stats: "chart.bar"
         case .people: "person.2"
         case .list: "list.bullet"

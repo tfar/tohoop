@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.apple
 
+import io.github.tfar.tohoop.feature.lists.AllTaskRow
 import io.github.tfar.tohoop.feature.tasks.ListHeader
 import io.github.tfar.tohoop.feature.tasks.SubListRow
 import io.github.tfar.tohoop.feature.tasks.TaskRow
@@ -24,3 +25,9 @@ public fun TaskRow.nestTitle(section: TaskSection): String? =
 /** The title of the parent task, for "Move out of …" (ADR-0022). */
 public fun TaskRow.parentTitleIn(section: TaskSection): String? =
     parentTitle ?: parentId?.let { parent -> section.tasks.firstOrNull { it.id == parent }?.title }
+
+/** The list of a task in "All tasks", to open it (ADR-0035). */
+public fun AllTaskRow.listIdText(): String = listId.value
+
+/** A key that is unique across folders: folder and task id. */
+public fun AllTaskRow.key(): String = "$folder/${id.value}"

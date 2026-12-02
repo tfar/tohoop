@@ -196,9 +196,9 @@ private struct TaskRowView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             if row.indented { Spacer().frame(width: 20) }
-            Toggle(isOn: Binding(get: { row.done }, set: { _ in vm.tasks.onToggleDone(row: row) })) { EmptyView() }
-                .toggleStyle(.checkbox)
-                .accessibilityLabel(row.done ? L10n.Tasks.taskMarkOpen(row.title) : L10n.Tasks.taskMarkDone(row.title))
+            CompleteControl(repeating: row.schedule != nil, done: row.done,
+                            label: row.done ? L10n.Tasks.taskMarkOpen(row.title) : L10n.Tasks.taskMarkDone(row.title),
+                            onCheck: { vm.tasks.onToggleDone(row: row) })
             Button { vm.tasks.onOpen(id: row.id) } label: { rowText }
                 .buttonStyle(.plain)
                 .accessibilityHint(L10n.Tasks.editorTitle)
