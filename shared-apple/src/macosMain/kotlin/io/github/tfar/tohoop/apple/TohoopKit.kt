@@ -100,9 +100,10 @@ public class TohoopKit(
     /** One [Screen] per call; Swift closes it when the view goes away. */
     public val screens: Screens = Screens(koin, main)
 
-    /** Loads the stored folders. Call once at start. */
+    /** Loads the stored folders and starts the work of the running app. Call once at start. */
     public fun start() {
         background.launch { sessions.open() }
+        AppWork(sessions, settings, koin.get(), koin.get(), koin.get(), koin.get(), koin.get()).start(background)
     }
 
     /** Shows the active folder alone and switches to [localId] (ADR-0017). */
@@ -130,6 +131,16 @@ public class TohoopKit(
     public fun addingFolder(adding: Boolean) {
         background.launch { if (adding) sessions.folders.startAdding() else sessions.folders.cancelAdding() }
     }
+
+    /** Device settings for the Swift app: keep running when the window closes (ADR-0025). */
+    public val keepRunning: FlowWatcher<KotlinBooleanBox> =
+        FlowWatcher(
+            settings.keepRunningInTray
+                .map(
+                    ::KotlinBooleanBox,
+                ).stateIn(background, SharingStarted.Eagerly, KotlinBooleanBox(true)),
+            main,
+        )
 
     /** Syncs all folders now, for the Sync now command. */
     public fun syncNow() {
@@ -215,3 +226,8 @@ private fun appleModules(
             }
         },
     )
+
+/** A Boolean that Swift can observe: FlowWatcher needs an object type. */
+public data class KotlinBooleanBox(
+    val value: Boolean,
+)
