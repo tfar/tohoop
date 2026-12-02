@@ -179,10 +179,15 @@ sequenceDiagram
 with its own login, database, user and device id. All of them sync; the UI shows one at
 a time. The first folder keeps `tohoop.db` and the old account keys.
 
-**Undo (ADR-0019).** Each local change records its inverse steps; undo applies them as
-new operations. Deletes wait until the undo snackbar closes, the next change, or the app
-going to the background. The UI offers undo with a snackbar after deletes and "done",
-an Undo button in the header, and Ctrl/Cmd+Z on desktop.
+**Undo and redo (ADR-0036).** Each local change records its inverse steps; undo applies
+them as new operations, and the inverse of the undo becomes the redo step. Deletes wait
+until the undo snackbar closes, the next change, or the app going to the background. The
+UI offers undo with a snackbar after deletes and "done", Undo and Redo buttons in the
+header, and Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z on desktop.
+
+**Navigation (ADR-0037).** Lists, All tasks, Statistics and People are destinations of
+a bottom bar on compact windows and a rail on wider windows. Lists shows the lists and
+the open list side by side when both get 360 dp.
 
 **When the app syncs.** `SyncPolicy` decides per trigger. Three device settings
 control it: "Sync automatically" (`SyncFrequency`), "On battery, sync only when
