@@ -31,6 +31,7 @@ import io.github.tfar.tohoop.core.ui.resources.ic_description
 import io.github.tfar.tohoop.core.ui.resources.ic_image
 import io.github.tfar.tohoop.core.ui.resources.ic_photo_camera
 import io.github.tfar.tohoop.core.ui.resources.ic_photo_library
+import io.github.tfar.tohoop.core.ui.sizeText
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.attach_adding
 import io.github.tfar.tohoop.feature.tasks.resources.attach_file
@@ -44,8 +45,6 @@ import io.github.tfar.tohoop.feature.tasks.resources.attach_take_photo
 import io.github.tfar.tohoop.feature.tasks.resources.attach_too_large
 import io.github.tfar.tohoop.feature.tasks.resources.attach_unreadable
 import io.github.tfar.tohoop.feature.tasks.resources.attachments_title
-import io.github.tfar.tohoop.feature.tasks.resources.size_kb
-import io.github.tfar.tohoop.feature.tasks.resources.size_mb
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -160,27 +159,6 @@ private fun Preview(item: AttachmentUi) {
     }
 }
 
-/** "412 KB" or "3 MB": whole numbers, so no locale decimal separator is needed. */
-@Composable
-private fun sizeText(bytes: Long): String =
-    if (bytes >=
-        MB
-    ) {
-        stringResource(Res.string.size_mb, ((bytes + MB / 2) / MB).toInt())
-    } else {
-        stringResource(
-            Res.string.size_kb,
-            (
-                (
-                    bytes +
-                        KB -
-                        1
-                ) /
-                    KB
-            ).toInt(),
-        )
-    }
-
 private fun AttachmentNotice.text(): StringResource =
     when (this) {
         AttachmentNotice.ADDING -> Res.string.attach_adding
@@ -191,6 +169,4 @@ private fun AttachmentNotice.text(): StringResource =
         AttachmentNotice.NO_APP -> Res.string.attach_no_app
     }
 
-private const val KB = 1024L
-private const val MB = 1024L * 1024
 private val PREVIEW = 48.dp

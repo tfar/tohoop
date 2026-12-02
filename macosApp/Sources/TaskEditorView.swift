@@ -88,12 +88,6 @@ enum Attachments {
         return FilesKt.pickedFile(path: url.path, name: url.lastPathComponent, mimeType: mime,
                                   size: Int64(values?.fileSize ?? 0))
     }
-
-    /// "412 KB" or "3 MB": whole numbers, as in Compose.
-    static func size(_ bytes: Int64) -> String {
-        let mb: Int64 = 1024 * 1024
-        return bytes >= mb ? L10n.Tasks.sizeMb(Int((bytes + mb / 2) / mb)) : L10n.Tasks.sizeKb(Int((bytes + 1023) / 1024))
-    }
 }
 
 private struct AttachmentSection: View {
@@ -110,7 +104,7 @@ private struct AttachmentSection: View {
                             preview(item)
                             VStack(alignment: .leading) {
                                 Text(attachment.name)
-                                Text(Attachments.size(attachment.size)).font(.caption).foregroundStyle(.secondary)
+                                Text(ByteSize.text(attachment.size)).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                         }

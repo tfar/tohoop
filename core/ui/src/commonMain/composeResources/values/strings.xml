@@ -45,4 +45,7 @@
     <string name="pattern_waves">Waves</string>
     <string name="pattern_checks">Checks</string>
     <string name="pattern_zigzag">Zigzag</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
 </resources>

@@ -1,9 +1,9 @@
-package io.github.tfar.tohoop.feature.stats
+package io.github.tfar.tohoop.core.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Storage sizes of the shared folder facts (ADR-0034): base 1000, small files never "0 kB". */
+/** Sizes of the shared folder facts (ADR-0034) and attachments: base 1000, small files never "0 kB". */
 class ByteSizeTest {
     @Test
     fun unitsAndRounding() {
