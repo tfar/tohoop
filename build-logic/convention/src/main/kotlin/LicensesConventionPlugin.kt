@@ -7,6 +7,8 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.attributes.Category
 import org.gradle.api.artifacts.result.ResolvedArtifactResult
+import org.gradle.maven.MavenModule
+import org.gradle.maven.MavenPomArtifact
 import org.gradle.api.provider.Property
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.register
@@ -34,23 +36,36 @@ class LicensesConventionPlugin : Plugin<Project> {
                 .flatMap { name -> configurations.named(name) }
                 .flatMap { it.incoming.resolutionResult.rootComponent }
                 .map(::libraryModules)
-        val poms =
-            configurations.create("licensePoms") {
-                isCanBeConsumed = false
-                isCanBeResolved = true
-                isTransitive = false
-                dependencies.addAllLater(modules.map { list -> list.map { project.dependencies.create("$it@pom") } })
-            }
-        val pomArtifacts = poms.incoming.artifacts.resolvedArtifacts
+        // The POM of each module, without variant selection: a POM-only dependency of a Kotlin
+        // Multiplatform module ("annotation-macosarm64") has several variants and no attributes
+        // to choose one, so the native framework could not list its libraries.
+        val pomArtifacts = modules.map { list -> list.mapNotNull { pomOf(it) } }
         tasks.register<GenerateLicensesTask>("generateLicenses") {
             description = "Writes the list of shipped libraries and their licenses (ADR-0026)."
-            pomEntries.set(pomArtifacts.map { set -> set.mapNotNull(::pomEntry).sorted() })
-            pomFiles.from(pomArtifacts.map { set -> set.map { it.file } })
+            pomEntries.set(pomArtifacts.map { pairs -> pairs.map { (module, file) -> module + "\t" + file.name }.sorted() })
+            pomFiles.from(pomArtifacts.map { pairs -> pairs.map { it.second } })
             overrides.set(rootProject.layout.projectDirectory.file("config/licenses/overrides.properties"))
             packageName.set(settings.packageName)
             outputDir.set(layout.buildDirectory.dir("generated/licenses/kotlin"))
         }
     }
+}
+
+/** "group:name:version" and its POM file, or null if the repositories have no POM. */
+private fun Project.pomOf(module: String): Pair<String, java.io.File>? {
+    val (group, name, version) = module.split(':')
+    val result =
+        dependencies
+            .createArtifactResolutionQuery()
+            .forModule(group, name, version)
+            .withArtifacts(MavenModule::class.java, MavenPomArtifact::class.java)
+            .execute()
+    val pom =
+        result.resolvedComponents
+            .flatMap { it.getArtifacts(MavenPomArtifact::class.java) }
+            .filterIsInstance<ResolvedArtifactResult>()
+            .firstOrNull()
+    return pom?.let { module to it.file }
 }
 
 /** "group:name:version" of every library in the graph below [root], sorted. */
@@ -72,11 +87,3 @@ private fun libraryModules(root: ResolvedComponentResult): List<String> {
 private val CATEGORY = Attribute.of(Category.CATEGORY_ATTRIBUTE.name, String::class.java)
 
 private fun isPlatform(category: String): Boolean = category == Category.REGULAR_PLATFORM || category == Category.ENFORCED_PLATFORM
-
-/** "group:name:version" of a library artifact, or null for a project or file. */
-private fun moduleOf(artifact: ResolvedArtifactResult): String? =
-    (artifact.id.componentIdentifier as? ModuleComponentIdentifier)?.let { "${it.group}:${it.module}:${it.version}" }
-
-/** "group:name:version<TAB>file name" of a POM artifact. */
-private fun pomEntry(artifact: ResolvedArtifactResult): String? =
-    moduleOf(artifact)?.let { it + "\t" + artifact.file.name }
