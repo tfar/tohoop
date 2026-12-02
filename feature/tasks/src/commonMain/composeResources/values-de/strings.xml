@@ -119,8 +119,6 @@
     <string name="attach_remove">%1$s entfernen</string>
     <string name="attachments_count_one">%1$d Anhang</string>
     <string name="attachments_count_other">%1$d Anhänge</string>
-    <string name="size_kb">%1$d KB</string>
-    <string name="size_mb">%1$d MB</string>
     <string name="attach_adding">Wird hinzugefügt …</string>
     <string name="attach_too_large">Die Datei ist größer als 25 MB.</string>
     <string name="attach_unreadable">Die Datei konnte nicht gelesen werden.</string>

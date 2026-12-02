@@ -31,7 +31,4 @@
     <string name="folder_fact_storage">Storage on the server</string>
     <string name="folder_files_loading">Loading…</string>
     <string name="folder_files_unknown">Unknown (offline)</string>
-    <string name="size_kb">%1$s kB</string>
-    <string name="size_mb">%1$s MB</string>
-    <string name="size_gb">%1$s GB</string>
 </resources>

@@ -107,7 +107,8 @@ class AttachmentUiTest {
                     ?.isNotEmpty() == true
             }
             onNodeWithText("receipt.pdf").performScrollTo().assertIsDisplayed()
-            onNodeWithText("2 KB").assertIsDisplayed()
+            // 2048 bytes: base 1000 and rounded up, as every size in the app (ADR-0034).
+            onNodeWithText("3 kB").assertIsDisplayed()
             onNodeWithContentDescription("Remove receipt.pdf").assertIsDisplayed()
             onNodeWithText("Save").performClick()
             onNodeWithContentDescription("1 attachment").assertIsDisplayed()

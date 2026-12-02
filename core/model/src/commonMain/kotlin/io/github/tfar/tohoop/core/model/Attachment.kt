@@ -50,7 +50,10 @@ public data class Attachment(
     val isImage: Boolean get() = mimeType.startsWith("image/")
 
     public companion object {
-        /** Largest file after scaling (ADR-0029). */
-        public const val MAX_SIZE: Long = 25L * 1024 * 1024
+        /**
+         * Largest file after scaling: 25 MB (ADR-0029), base 1000 as the app shows sizes
+         * (ADR-0034), so the limit and the shown size agree.
+         */
+        public const val MAX_SIZE: Long = 25_000_000L
     }
 }

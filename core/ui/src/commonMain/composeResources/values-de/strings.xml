@@ -46,4 +46,7 @@
     <string name="pattern_waves">Wellen</string>
     <string name="pattern_checks">Karos</string>
     <string name="pattern_zigzag">Zickzack</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
 </resources>

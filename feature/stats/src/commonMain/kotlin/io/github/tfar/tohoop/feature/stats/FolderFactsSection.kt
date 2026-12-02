@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.data.FolderFacts
-import io.github.tfar.tohoop.core.ui.formatDecimal
+import io.github.tfar.tohoop.core.ui.sizeText
 import io.github.tfar.tohoop.feature.stats.resources.Res
 import io.github.tfar.tohoop.feature.stats.resources.folder_fact_devices
 import io.github.tfar.tohoop.feature.stats.resources.folder_fact_done
@@ -24,9 +24,6 @@ import io.github.tfar.tohoop.feature.stats.resources.folder_fact_storage
 import io.github.tfar.tohoop.feature.stats.resources.folder_fact_tasks
 import io.github.tfar.tohoop.feature.stats.resources.folder_files_loading
 import io.github.tfar.tohoop.feature.stats.resources.folder_files_unknown
-import io.github.tfar.tohoop.feature.stats.resources.size_gb
-import io.github.tfar.tohoop.feature.stats.resources.size_kb
-import io.github.tfar.tohoop.feature.stats.resources.size_mb
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,32 +75,3 @@ private fun Fact(
         Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }
-
-/** A size in the locale's number format (ADR-0034). */
-@Composable
-private fun sizeText(bytes: Long): String {
-    val (unit, value) = byteSize(bytes)
-    val text = value.formatDecimal(if (unit == SizeUnit.KB) 0 else 1)
-    return when (unit) {
-        SizeUnit.KB -> stringResource(Res.string.size_kb, text)
-        SizeUnit.MB -> stringResource(Res.string.size_mb, text)
-        SizeUnit.GB -> stringResource(Res.string.size_gb, text)
-    }
-}
-
-internal enum class SizeUnit { KB, MB, GB }
-
-/**
- * The unit and value for [bytes], base 1000 (ADR-0034). Below 1 MB it is whole kB, rounded up,
- * so a small file never shows as "0 kB".
- */
-internal fun byteSize(bytes: Long): Pair<SizeUnit, Double> =
-    when {
-        bytes >= GIGA -> SizeUnit.GB to bytes / GIGA.toDouble()
-        bytes >= MEGA -> SizeUnit.MB to bytes / MEGA.toDouble()
-        else -> SizeUnit.KB to ((bytes + KILO - 1) / KILO).toDouble()
-    }
-
-private const val KILO = 1_000L
-private const val MEGA = 1_000_000L
-private const val GIGA = 1_000_000_000L

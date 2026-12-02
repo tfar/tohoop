@@ -221,7 +221,7 @@ private struct FolderFactsView: View {
             switch files {
             case let known as ServerFilesKnown:
                 fact(L10n.Stats.folderFactFiles, Int32(known.stats.files))
-                row(L10n.Stats.folderFactStorage, Self.size(known.stats.bytes))
+                row(L10n.Stats.folderFactStorage, ByteSize.text(known.stats.bytes))
             case is ServerFilesUnknown:
                 row(L10n.Stats.folderFactFiles, L10n.Stats.folderFilesUnknown)
                 row(L10n.Stats.folderFactStorage, L10n.Stats.folderFilesUnknown)
@@ -242,17 +242,5 @@ private struct FolderFactsView: View {
             Text(value)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// kB, MB or GB, base 1000, in the locale's number format (ADR-0034). Below 1 MB whole kB,
-    /// rounded up, so a small file never shows as "0 kB".
-    static func size(_ bytes: Int64) -> String {
-        if bytes >= 1_000_000_000 {
-            return L10n.Stats.sizeGb((Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1))))
-        }
-        if bytes >= 1_000_000 {
-            return L10n.Stats.sizeMb((Double(bytes) / 1e6).formatted(.number.precision(.fractionLength(1))))
-        }
-        return L10n.Stats.sizeKb(((bytes + 999) / 1000).formatted())
     }
 }

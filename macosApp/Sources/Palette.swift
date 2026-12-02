@@ -89,3 +89,17 @@ struct ListMark: View {
         .accessibilityHidden(true)
     }
 }
+
+/// A file or storage size, as `sizeText` in Compose: kB, MB or GB, base 1000, in the locale's
+/// number format (ADR-0034). Below 1 MB whole kB, rounded up, so a small file never shows as "0 kB".
+enum ByteSize {
+    static func text(_ bytes: Int64) -> String {
+        if bytes >= 1_000_000_000 {
+            return L10n.Ui.sizeGb((Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1))))
+        }
+        if bytes >= 1_000_000 {
+            return L10n.Ui.sizeMb((Double(bytes) / 1e6).formatted(.number.precision(.fractionLength(1))))
+        }
+        return L10n.Ui.sizeKb(((bytes + 999) / 1000).formatted())
+    }
+}
