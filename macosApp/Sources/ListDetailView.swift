@@ -27,7 +27,25 @@ struct ListDetailView: View {
                 AddTaskBar(state: state, kind: header.kind, events: vm.tasks)
             }
             .navigationTitle([header.emoji, header.name].compactMap { $0 }.joined(separator: " "))
-            .toolbar { ListToolbar(state: state, events: vm.view, tasks: vm.tasks) }
+            .toolbar { ListToolbar(state: state, events: vm.view, tasks: vm.tasks, notifications: vm.notifications) }
+            .sheet(isPresented: Binding(get: { state.editor != nil && state.move == nil }, set: { if !$0 { vm.editor.onDismiss() } })) {
+                if let editor = state.editor { TaskEditorView(editor: editor, vm: vm) }
+            }
+            .sheet(isPresented: Binding(get: { state.move != nil }, set: { if !$0 { vm.move.onDismiss() } })) {
+                if let move = state.move {
+                    MoveTargetsView(title: L10n.Tasks.moveTaskTitle(move.title), targets: move.targets,
+                                    recent: EditorHelpersKt.recentTargets(targets: move.targets, recent: move.recent),
+                                    onPick: { vm.move.onPick(list: $0.id) }, onCancel: vm.move.onDismiss)
+                }
+            }
+            .sheet(isPresented: Binding(get: { state.notifications != nil }, set: { if !$0 { vm.notifications.onClose() } })) {
+                if let dialog = state.notifications { NotificationsView(dialog: dialog, events: vm.notifications) }
+            }
+            // A file to show with the system viewer (ADR-0029).
+            .onChange(of: state.openFile?.id) { _, id in
+                guard id != nil, let request = state.openFile else { return }
+                vm.attachments.onOpened(opened: NSWorkspace.shared.open(URL(fileURLWithPath: request.path)))
+            }
         } else if state.missing {
             Text(L10n.Tasks.listMissing).foregroundStyle(.secondary)
         } else {
@@ -41,6 +59,7 @@ private struct ListToolbar: ToolbarContent {
     let state: ListDetailUiState
     let events: ListDetailViewModel.ViewEvents
     let tasks: ListDetailViewModel.TaskEvents
+    let notifications: ListDetailViewModel.NotificationEvents
 
     var body: some ToolbarContent {
         ToolbarItemGroup {
@@ -60,6 +79,8 @@ private struct ListToolbar: ToolbarContent {
                     Button(L10n.Tasks.viewShare, action: events.onShareFlat)
                 }
                 Button(L10n.Tasks.removeDone, action: tasks.onRemoveDone).disabled(state.doneCount == 0)
+                Divider()
+                Button(L10n.Tasks.actionNotifications, action: notifications.onOpen)
             } label: {
                 Label(L10n.Tasks.actionSort, systemImage: "arrow.up.arrow.down")
             }
@@ -164,7 +185,8 @@ extension SectionTitle {
     }
 }
 
-/// One task: check box, title, tags and schedule. The context menu holds the row actions.
+/// One task: check box, then title, tags and schedule; a click on the text opens the editor,
+/// as a tap does in Compose. The context menu holds the row actions.
 private struct TaskRowView: View {
     let row: TaskItem
     let section: TaskSection
@@ -177,22 +199,9 @@ private struct TaskRowView: View {
             Toggle(isOn: Binding(get: { row.done }, set: { _ in vm.tasks.onToggleDone(row: row) })) { EmptyView() }
                 .toggleStyle(.checkbox)
                 .accessibilityLabel(row.done ? L10n.Tasks.taskMarkOpen(row.title) : L10n.Tasks.taskMarkDone(row.title))
-            VStack(alignment: .leading, spacing: 2) {
-                Text([row.quantity, row.title].compactMap { $0 }.joined(separator: " "))
-                    .strikethrough(row.done)
-                    .foregroundStyle(row.done ? .secondary : .primary)
-                if let parent = row.parentTitle {
-                    Text(L10n.Tasks.subTaskOf(parent)).font(.caption).foregroundStyle(.secondary)
-                }
-                if let list = row.listName {
-                    Text(L10n.Tasks.taskInList(list)).font(.caption).foregroundStyle(.secondary)
-                }
-                if !row.tags.isEmpty {
-                    Text(row.tags.map(\.name).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-                }
-                if let schedule = row.schedule { ScheduleLines(schedule: schedule) }
-            }
-            Spacer()
+            Button { vm.tasks.onOpen(id: row.id) } label: { rowText }
+                .buttonStyle(.plain)
+                .accessibilityHint(L10n.Tasks.editorTitle)
             if let progress = row.subTasks {
                 Button { vm.tree.onToggleSubTasks(id: row.id) } label: {
                     HStack(spacing: 4) {
@@ -206,6 +215,9 @@ private struct TaskRowView: View {
         }
         .accessibilityElement(children: .contain)
         .contextMenu {
+            Button(L10n.Tasks.editorTitle) { vm.tasks.onOpen(id: row.id) }
+            Button(L10n.Tasks.actionMoveTo) { vm.move.onOpen(id: row.id) }
+            Divider()
             if state.canReorder {
                 Button(L10n.Tasks.actionMoveUp) { vm.tree.onMoveUp(row: row) }
                 Button(L10n.Tasks.actionMoveDown) { vm.tree.onMoveDown(row: row) }
@@ -219,6 +231,31 @@ private struct TaskRowView: View {
             }
             Button(L10n.Ui.actionDelete, role: .destructive) { vm.tasks.onDelete(id: row.id) }
         }
+    }
+
+    private var rowText: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text([row.quantity, row.title].compactMap { $0 }.joined(separator: " "))
+                .strikethrough(row.done)
+                .foregroundStyle(row.done ? .secondary : .primary)
+            if let parent = row.parentTitle {
+                Text(L10n.Tasks.subTaskOf(parent)).font(.caption).foregroundStyle(.secondary)
+            }
+            if let list = row.listName {
+                Text(L10n.Tasks.taskInList(list)).font(.caption).foregroundStyle(.secondary)
+            }
+            if !row.tags.isEmpty {
+                Text(row.tags.map(\.name).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+            }
+            if let schedule = row.schedule { ScheduleLines(schedule: schedule) }
+            if row.attachmentCount > 0 {
+                Label(countText(Int(row.attachmentCount), one: L10n.Tasks.attachmentsCountOne, other: L10n.Tasks.attachmentsCountOther),
+                      systemImage: "paperclip")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 
@@ -253,6 +290,15 @@ private struct AddTaskBar: View {
     let events: ListDetailViewModel.TaskEvents
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let found = state.quickAdd, found.found.count > 0 { QuickAddHints(result: found, events: events) }
+            if !state.suggestions.isEmpty { Suggestions(titles: state.suggestions, events: events) }
+            field
+        }
+        .padding(12)
+    }
+
+    private var field: some View {
         HStack {
             BoundField(label: kind == .shopping ? L10n.Tasks.addItemHint : L10n.Tasks.addTaskHint,
                        text: state.newTaskTitle, enabled: true,
@@ -262,6 +308,5 @@ private struct AddTaskBar: View {
                 .disabled(state.newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                 .help(L10n.Tasks.actionAdd)
         }
-        .padding(12)
     }
 }

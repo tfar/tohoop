@@ -10,12 +10,15 @@ struct BoundField: View {
     let enabled: Bool
     let onChange: (String) -> Void
     var onSubmit: () -> Void = {}
+    var multiline = false
 
     @State private var editing: String
     @State private var echo = EchoFilter()
     @State private var lastSent: String?
 
-    init(label: String, text: String, enabled: Bool, onChange: @escaping (String) -> Void, onSubmit: @escaping () -> Void = {}) {
+    init(label: String, text: String, enabled: Bool = true, multiline: Bool = false,
+         onChange: @escaping (String) -> Void, onSubmit: @escaping () -> Void = {}) {
+        self.multiline = multiline
         self.label = label
         self.text = text
         self.enabled = enabled
@@ -26,7 +29,8 @@ struct BoundField: View {
     }
 
     var body: some View {
-        TextField(label, text: $editing)
+        TextField(label, text: $editing, axis: multiline ? .vertical : .horizontal)
+            .lineLimit(multiline ? 2...6 : 1...1)
             .textFieldStyle(.roundedBorder)
             .disabled(!enabled)
             .onSubmit {
