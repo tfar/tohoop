@@ -36,6 +36,11 @@ public fun macosDataModule(
     updateCrypto: UpdateCrypto,
     /** Where data lives. Tests and development builds give a separate folder. */
     dataDirectory: String = macosDataDirectory(),
+    /**
+     * Development runs only: credentials in a file in [dataDirectory], not in the keychain,
+     * which asks after each rebuild of the unsigned debug app (AGENTS.md §3).
+     */
+    testCredentials: Boolean = false,
 ): Module =
     module {
         val dir = dataDirectory.also { SystemFileSystem.createDirectories(Path(it)) }
@@ -49,7 +54,10 @@ public fun macosDataModule(
             )
         }
         single<AccountStore> { DataStoreAccountStore(preferences("$dir/account.preferences_pb")) }
-        single<CredentialStore> { KeychainCredentialStore(Dispatchers.IO) }
+        single<CredentialStore> {
+            val keychain = KeychainCredentialStore(Dispatchers.IO)
+            if (testCredentials) testCredentialStore("$dir/test-credentials.json", keychain) else keychain
+        }
         single<ViewPreferences> { DataStoreViewPreferences(preferences("$dir/view.preferences_pb")) }
         single<DeviceSettings> { DataStoreDeviceSettings(preferences("$dir/device.preferences_pb")) }
         single { updateCrypto }

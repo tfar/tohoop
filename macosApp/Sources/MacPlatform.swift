@@ -9,10 +9,12 @@ import UniformTypeIdentifiers
 final class MacPlatform: NSObject, ApplePlatform {
     let appVersion: String
     let dataDirectory: String?
+    let testCredentials: Bool
 
-    init(dataDirectory: String?) {
+    init(dataDirectory: String?, testCredentials: Bool = false) {
         appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
         self.dataDirectory = dataDirectory
+        self.testCredentials = testCredentials
     }
 
     var updateCrypto: UpdateCrypto { CryptoKitUpdateCrypto() }

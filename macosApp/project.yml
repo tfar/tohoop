@@ -71,12 +71,15 @@ schemes:
       targets:
         Tohoop: all
         TohoopTests: [test]
-    # Runs and tests from Xcode never touch the real data folder (AGENTS.md §3).
+    # Runs and tests from Xcode never touch the real data folder, and keep the test server's
+    # credentials in a file there, not in the keychain (AGENTS.md §3; debug builds only).
     run:
       environmentVariables:
         TOHOOP_DATA_DIR: "$(BUILD_DIR)/tohoop-dev-data"
+        TOHOOP_TEST_CREDENTIALS: "1"
     test:
       targets:
         - TohoopTests
       environmentVariables:
         TOHOOP_DATA_DIR: "$(BUILD_DIR)/tohoop-test-data"
+        TOHOOP_TEST_CREDENTIALS: "1"
