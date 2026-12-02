@@ -254,7 +254,10 @@ Details: ADR-0014 (supersedes ADR-0006).
 - A tag `vX.Y.Z` on `main` starts `.github/workflows/release.yml`. It builds a
   signed APK, a DMG and an MSI, writes `SHA256SUMS`, signs it with Ed25519, and
   publishes all files to the public repository `tfar/tohoop-releases`.
-  Desktop builds are unsigned.
+  The DMG is the native macOS app (ADR-0033, `scripts/package-macos-app.sh`); the
+  MSI is the JVM app for Windows. Desktop builds are unsigned. A JVM app on macOS
+  updates to the native app through the same DMG: it keeps the data folder and the
+  keychain entries.
 - `UpdateChecker` (`core/data`) reads the latest release at most once a day,
   if the setting is on. It trusts only `SHA256SUMS` with a valid signature and
   files with the signed hash.
