@@ -66,14 +66,16 @@ struct ListsView: View {
 
 /// What the sidebar shows on the right: one of the app's places, or a list.
 enum SidebarItem: Hashable {
+    case stats
     case people
     case list(ListSelection)
 
     /// The places above the lists, in the order of the Compose bar.
-    static let destinations: [SidebarItem] = [.people]
+    static let destinations: [SidebarItem] = [.stats, .people]
 
     var title: String {
         switch self {
+        case .stats: L10n.App.statsAction
         case .people: L10n.App.navPeople
         case .list: ""
         }
@@ -81,13 +83,14 @@ enum SidebarItem: Hashable {
 
     var symbol: String {
         switch self {
+        case .stats: "chart.bar"
         case .people: "person.2"
         case .list: "list.bullet"
         }
     }
 
     /// People and Statistics belong to one folder: the merged overview asks which (ADR-0032).
-    var needsFolder: Bool { self == .people }
+    var needsFolder: Bool { self == .people || self == .stats }
 }
 
 /// The open list: its folder and id. A list can show twice, as favorite and in the tree.

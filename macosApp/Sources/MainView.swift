@@ -76,6 +76,8 @@ struct MainView: View {
                 }
                 .id(open)
             }
+        case .stats:
+            StatsView(kit: model.kit, session: session).id(session.account.localId)
         case .people:
             PeopleView(kit: model.kit, session: session).id(session.account.localId)
         case nil:
