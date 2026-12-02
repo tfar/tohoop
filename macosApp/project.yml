@@ -37,6 +37,10 @@ targets:
         script: |
           cd "$SRCROOT/.."
           ./gradlew :shared-apple:embedAndSignAppleFrameworkForXcode :shared-apple:generateStringCatalog
+        # Declared, so Xcode runs this phase before it needs the files: a fresh clone has none.
+        outputFiles:
+          - $(SRCROOT)/../shared-apple/build/generated/strings/Strings.swift
+          - $(SRCROOT)/../shared-apple/build/generated/strings/Localizable.xcstrings
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.tfar.tohoop.mac
