@@ -22,7 +22,7 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0016](0016-compaction-rollout.md) | Compaction rollout in two steps | Accepted |
 | [0017](0017-several-shared-folders-per-install.md) | Several shared folders per install | Accepted |
 | [0018](0018-shared-folder-name.md) | Shared folder name in tohoop.json | Accepted |
-| [0019](0019-undo-with-compensating-changes.md) | Undo with compensating changes | Accepted |
+| [0019](0019-undo-with-compensating-changes.md) | Undo with compensating changes | Superseded by ADR-0036 |
 | [0020](0020-task-change-history-in-snapshots.md) | Task change history in the state and in snapshots | Accepted |
 | [0021](0021-hide-done-tasks-and-additive-fields.md) | Hide done tasks, and additive fields in format 1.x | Accepted |
 | [0022](0022-sub-tasks.md) | Sub-tasks | Accepted |
@@ -39,3 +39,4 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0033](0033-native-macos-app.md) | Native macOS app with SwiftUI and shared Kotlin logic | Accepted |
 | [0034](0034-shared-folder-facts.md) | Shared folder facts in Statistics | Accepted |
 | [0035](0035-all-open-tasks-view.md) | All open tasks in one view | Accepted |
+| [0036](0036-undo-and-redo.md) | Undo and redo | Accepted |

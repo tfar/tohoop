@@ -1,6 +1,6 @@
 # ADR-0019: Undo with compensating changes
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0036](0036-undo-and-redo.md)
 - **Date:** 2026-11-29
 - **Deciders:** Maintainer
 
