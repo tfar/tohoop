@@ -27,6 +27,7 @@ import io.github.tfar.tohoop.core.ui.formatShort
 import io.github.tfar.tohoop.core.ui.shade
 import io.github.tfar.tohoop.feature.people.resources.Res
 import io.github.tfar.tohoop.feature.people.resources.action_close
+import io.github.tfar.tohoop.feature.people.resources.action_remove
 import io.github.tfar.tohoop.feature.people.resources.offer_expired
 import io.github.tfar.tohoop.feature.people.resources.offer_qr_description
 import io.github.tfar.tohoop.feature.people.resources.offer_text
@@ -44,7 +45,6 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_cancel as uiCancel
-import io.github.tfar.tohoop.core.ui.resources.action_delete as uiDelete
 import io.github.tfar.tohoop.core.ui.resources.action_save as uiSave
 import io.github.tfar.tohoop.core.ui.resources.color_none as uiColorNone
 
@@ -60,10 +60,11 @@ internal fun PeopleDialogs(
             onDismissRequest = viewModel::onDismissRemove,
             title = { Text(stringResource(Res.string.remove_title, device.name)) },
             text = { Text(stringResource(Res.string.remove_text)) },
+            // "Remove", as the title says: the device is not deleted, it only leaves the list.
             confirmButton = {
                 TextButton(
                     onClick = viewModel::onConfirmRemove,
-                ) { Text(stringResource(UiRes.string.uiDelete)) }
+                ) { Text(stringResource(Res.string.action_remove)) }
             },
             dismissButton = {
                 TextButton(

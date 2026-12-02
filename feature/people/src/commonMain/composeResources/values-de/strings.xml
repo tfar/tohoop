@@ -7,6 +7,7 @@
     <string name="action_edit_profile">Mein Profil bearbeiten</string>
     <string name="action_add_device">Gerät verknüpfen</string>
     <string name="action_remove_device">%1$s entfernen</string>
+    <string name="action_remove">Entfernen</string>
     <string name="profile_title">Mein Profil</string>
     <string name="profile_nickname">Spitzname (optional)</string>
     <string name="profile_emoji">Avatar</string>
