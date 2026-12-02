@@ -5,6 +5,7 @@ import io.github.tfar.tohoop.core.sync.Compactor
 import io.github.tfar.tohoop.core.sync.EntityRef
 import io.github.tfar.tohoop.core.sync.EntityType
 import io.github.tfar.tohoop.core.sync.Fields
+import io.github.tfar.tohoop.core.sync.InverseStep
 import io.github.tfar.tohoop.core.sync.Op
 import io.github.tfar.tohoop.core.sync.Replica
 import io.github.tfar.tohoop.core.sync.RepositoryView
@@ -98,9 +99,13 @@ public class SyncCoordinator internal constructor(
     private val lastOutcomeState = MutableStateFlow<SyncOutcome?>(null)
     private val history = UndoHistory()
     private val undoState = MutableStateFlow<UndoInfo?>(null)
+    private val redoState = MutableStateFlow(false)
 
-    /** The newest change of this session that [undo] would reverse, or null (ADR-0019). */
+    /** The newest change of this session that [undo] would reverse, or null (ADR-0036). */
     public val undoable: StateFlow<UndoInfo?> = undoState.asStateFlow()
+
+    /** True if [redo] has an undone change to apply again (ADR-0036). */
+    public val redoable: StateFlow<Boolean> = redoState.asStateFlow()
 
     /** The visible repository content. Updates after local changes and syncs. */
     public val view: StateFlow<RepositoryView> = viewState.asStateFlow()
@@ -148,17 +153,55 @@ public class SyncCoordinator internal constructor(
         if (wrote) uploads.schedule(settings.sendDelay.first().duration)
     }
 
-    /** Reverses the newest change of this session. Returns false if there is none. */
+    /**
+     * Reverses the newest change of this session. Returns false if there is none. The inverse
+     * of the undo becomes the redo step (ADR-0036).
+     */
     public suspend fun undo(): Boolean {
         val entry =
             withContext(replicaDispatcher) {
                 history.pop()?.also { entry ->
-                    if (entry is UndoHistory.Entry.Steps) replica.applyInverse(entry.steps)
+                    when (entry) {
+                        is UndoHistory.Entry.Steps -> {
+                            val (_, redo) = replica.captureInverse { applyInverse(entry.steps) }
+                            // The undo of a creation deletes the item; the format cannot restore it.
+                            val lossless = entry.steps.none { it is InverseStep.DeleteEntity }
+                            history.pushRedo(UndoHistory.Redo.Steps(entry.kind, redo).takeIf { lossless })
+                        }
+
+                        is UndoHistory.Entry.PendingDelete -> {
+                            history.pushRedo(UndoHistory.Redo.Delete(entry.refs))
+                        }
+                    }
                     publish()
                 }
             }
         if (entry is UndoHistory.Entry.Steps) uploads.schedule(settings.sendDelay.first().duration)
         return entry != null
+    }
+
+    /** Applies the newest undone change again (ADR-0036). Returns false if there is none. */
+    public suspend fun redo(): Boolean {
+        val redo =
+            withContext(replicaDispatcher) {
+                history.popRedo()?.also { redo ->
+                    when (redo) {
+                        is UndoHistory.Redo.Steps -> {
+                            writePendingDeletes()
+                            val (_, steps) = replica.captureInverse { applyInverse(redo.steps) }
+                            history.pushSteps(redo.kind, steps, fromRedo = true)
+                        }
+
+                        is UndoHistory.Redo.Delete -> {
+                            writePendingDeletes()
+                            history.pushDelete(redo.refs, fromRedo = true)
+                        }
+                    }
+                    publish()
+                }
+            }
+        if (redo is UndoHistory.Redo.Steps) uploads.schedule(settings.sendDelay.first().duration)
+        return redo != null
     }
 
     /** Operations not uploaded yet. Read it on the replica dispatcher, for example in tests. */
@@ -173,6 +216,7 @@ public class SyncCoordinator internal constructor(
     private fun publish() {
         viewState.value = replica.state.materialize().without(history.pending)
         undoState.value = history.latest
+        redoState.value = history.canRedo
     }
 
     public suspend fun sync(trigger: SyncTrigger): SyncOutcome =

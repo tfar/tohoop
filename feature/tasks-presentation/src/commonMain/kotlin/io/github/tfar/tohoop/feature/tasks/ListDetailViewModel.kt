@@ -81,11 +81,11 @@ public class ListDetailViewModel(
     /** True while a pull-to-sync runs. */
     public val syncing: StateFlow<Boolean> = syncingState.asStateFlow()
 
-    /** True if the user has a change of this session to undo (ADR-0019). */
-    public val canUndo: StateFlow<Boolean> =
-        session.coordinator.undoable
-            .map { it != null }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Whether the user has a change of this session to undo or to redo (ADR-0036). */
+    public val undo: StateFlow<UndoUiState> =
+        combine(session.coordinator.undoable, session.coordinator.redoable) { undoable, redoable ->
+            UndoUiState(canUndo = undoable != null, canRedo = redoable)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, UndoUiState())
 
     public val tasks: TaskEvents = TaskEvents()
     public val editor: EditorEvents = EditorEvents()
@@ -306,9 +306,14 @@ public class ListDetailViewModel(
             }
         }
 
-        /** Undoes the user's newest change of this session (ADR-0019). */
+        /** Undoes the user's newest change of this session (ADR-0036). */
         public fun onUndo() {
             viewModelScope.launch { session.coordinator.undo() }
+        }
+
+        /** Applies the newest undone change again (ADR-0036). */
+        public fun onRedo() {
+            viewModelScope.launch { session.coordinator.redo() }
         }
 
         /** The milestone burst has played; a new screen (for example after rotation) must not repeat it. */

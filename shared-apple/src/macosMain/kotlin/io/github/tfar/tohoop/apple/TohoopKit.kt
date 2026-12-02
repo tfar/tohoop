@@ -33,6 +33,7 @@ import io.github.tfar.tohoop.feature.tasks.ListDetailUiState
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.feature.tasks.QuickAddUiState
 import io.github.tfar.tohoop.feature.tasks.QuickAddViewModel
+import io.github.tfar.tohoop.feature.tasks.UndoUiState
 import io.github.tfar.tohoop.feature.tasks.tasksModule
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -112,8 +113,8 @@ public class Screens internal constructor(
     /** Whether the list detail is syncing, for its progress indicator. */
     public fun syncing(screen: ListDetailViewModel): FlowWatcher<Boolean> = FlowWatcher(screen.syncing, main)
 
-    /** Whether undo is possible (ADR-0019), for the Edit menu. */
-    public fun canUndo(screen: ListDetailViewModel): FlowWatcher<Boolean> = FlowWatcher(screen.canUndo, main)
+    /** Whether undo and redo are possible (ADR-0036), for the Edit menu. */
+    public fun undo(screen: ListDetailViewModel): FlowWatcher<UndoUiState> = FlowWatcher(screen.undo, main)
 }
 
 private fun appleModules(

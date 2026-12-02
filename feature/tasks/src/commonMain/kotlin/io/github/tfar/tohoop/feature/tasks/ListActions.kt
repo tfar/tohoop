@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.RedoAction
 import io.github.tfar.tohoop.core.ui.UndoAction
 import io.github.tfar.tohoop.core.ui.resources.ic_account_tree
 import io.github.tfar.tohoop.core.ui.resources.ic_check
@@ -37,16 +38,17 @@ import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_more as uiMore
 
-/** Top bar actions: flat view toggle, sort menu and more options. */
+/** Top bar actions: undo and redo, flat view toggle, sort menu and more options. */
 @Composable
 internal fun ListActions(
     state: ListDetailUiState,
     view: ListDetailViewModel.ViewEvents,
     tasks: ListDetailViewModel.TaskEvents,
     notifications: ListDetailViewModel.NotificationEvents,
-    canUndo: Boolean,
+    undo: UndoUiState,
 ) {
-    UndoAction(canUndo, view::onUndo)
+    UndoAction(undo.canUndo, view::onUndo)
+    RedoAction(undo.canRedo, view::onRedo)
     IconAction(
         icon = if (state.flat) UiRes.drawable.ic_account_tree else UiRes.drawable.ic_view_agenda,
         label = stringResource(if (state.flat) Res.string.view_tree else Res.string.view_flat),

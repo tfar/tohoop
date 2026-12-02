@@ -142,6 +142,7 @@ private fun ApplicationScope.DesktopApp(
                     }
                 },
                 undo = { scope.launch { (sessions.state.value as? SessionState.Connected)?.coordinator?.undo() } },
+                redo = { scope.launch { (sessions.state.value as? SessionState.Connected)?.coordinator?.redo() } },
                 show = { visible = true },
                 quickAdd = { quickAdd = true },
                 quit = ::exitApplication,
@@ -163,8 +164,9 @@ private fun ApplicationScope.DesktopApp(
         visible = visible,
         title = stringResource(Res.string.app_name),
         icon = remember { resourceIcon("icons/window.png") },
-        // Ctrl+Z (Cmd+Z on macOS) undoes the newest change (ADR-0019). Text fields handle it first.
-        onKeyEvent = { event -> isUndo(event).also { if (it) actions.undo() } },
+        // Ctrl+Z undoes the newest change, Ctrl+Shift+Z redoes it; Cmd on macOS (ADR-0036).
+        // Text fields handle both first.
+        onKeyEvent = { event -> undoRedoKey(event, actions) },
     ) {
         LaunchedEffect(window) {
             badge.window = window
@@ -271,8 +273,13 @@ private object BrowserUrlOpener : UrlOpener {
     }
 }
 
-private fun isUndo(event: KeyEvent): Boolean =
-    event.type == KeyEventType.KeyDown &&
-        event.key == Key.Z &&
-        (event.isMetaPressed || event.isCtrlPressed) &&
-        !event.isShiftPressed
+/** Runs undo for Ctrl+Z and redo for Ctrl+Shift+Z (Cmd on macOS). Returns true if it used [event]. */
+private fun undoRedoKey(
+    event: KeyEvent,
+    actions: MenuActions,
+): Boolean {
+    val command =
+        event.type == KeyEventType.KeyDown && event.key == Key.Z && (event.isMetaPressed || event.isCtrlPressed)
+    if (command) (if (event.isShiftPressed) actions.redo else actions.undo)()
+    return command
+}

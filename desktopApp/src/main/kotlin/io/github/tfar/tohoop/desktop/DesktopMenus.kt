@@ -31,6 +31,7 @@ import io.github.tfar.tohoop.resources.tray_quit
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_sync_now as uiSyncNow
+import io.github.tfar.tohoop.core.ui.resources.redo_action as uiRedo
 import io.github.tfar.tohoop.core.ui.resources.undo_action as uiUndo
 
 /** What the menus do. The window and tray code in Main.kt provide it. */
@@ -38,6 +39,7 @@ internal class MenuActions(
     val requests: AppRequests,
     val syncNow: () -> Unit,
     val undo: () -> Unit,
+    val redo: () -> Unit,
     val show: () -> Unit,
     /** Opens the quick add window (ADR-0030). */
     val quickAdd: () -> Unit,
@@ -46,7 +48,7 @@ internal class MenuActions(
 
 /**
  * The menu bar (ADR-0025): the system menu bar on macOS, the window menu on Windows.
- * Shortcuts use Cmd on macOS and Ctrl elsewhere. Undo has no menu shortcut: text fields must
+ * Shortcuts use Cmd on macOS and Ctrl elsewhere. Undo and redo have no menu shortcuts: text fields must
  * get Ctrl+Z first, so the window handles that key.
  */
 @Composable
@@ -69,6 +71,7 @@ internal fun FrameWindowScope.AppMenuBar(actions: MenuActions) {
         }
         Menu(stringResource(Res.string.menu_edit), mnemonic = 'E') {
             Item(stringResource(UiRes.string.uiUndo), onClick = actions.undo)
+            Item(stringResource(UiRes.string.uiRedo), onClick = actions.redo)
         }
         Menu(stringResource(Res.string.menu_view), mnemonic = 'V') {
             Item(
