@@ -4,7 +4,6 @@ import io.github.tfar.tohoop.core.data.ImageShrinker
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.UpdateCrypto
 import io.github.tfar.tohoop.core.data.UpdateInstaller
-import io.github.tfar.tohoop.core.model.LicenseCatalog
 import io.github.tfar.tohoop.feature.onboarding.UrlOpener
 
 /**
@@ -36,7 +35,4 @@ public interface ApplePlatform {
     public val imageShrinker: ImageShrinker
 
     public val updateInstaller: UpdateInstaller
-
-    /** The libraries of this build (ADR-0026). */
-    public val licenses: LicenseCatalog
 }
