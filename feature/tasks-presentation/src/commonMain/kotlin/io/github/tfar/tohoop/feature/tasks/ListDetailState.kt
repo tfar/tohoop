@@ -251,3 +251,9 @@ public data class NotificationDialog(
     /** My daily summary time, for all lists. */
     val summaryTime: LocalTime,
 )
+
+/** The header's undo and redo buttons (ADR-0036). */
+public data class UndoUiState(
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
+)

@@ -25,6 +25,8 @@
     <string name="undo_deleted">Deleted</string>
     <string name="undo_done">Marked as done</string>
     <string name="undo_last_change">Undo the last change</string>
+    <string name="redo_action">Redo</string>
+    <string name="redo_last_change">Redo the undone change</string>
     <string name="move_search">Search lists</string>
     <string name="move_recent">Recent</string>
     <string name="move_all">All lists</string>

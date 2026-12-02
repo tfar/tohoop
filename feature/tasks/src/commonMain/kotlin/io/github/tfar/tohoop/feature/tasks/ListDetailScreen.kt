@@ -66,7 +66,7 @@ public fun ListDetailScreen(
     focusAdd: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
+    val undo by viewModel.undo.collectAsStateWithLifecycle()
     // A list deleted elsewhere closes its screen.
     LaunchedEffect(state.missing) { if (state.missing) onBack?.invoke() }
     val header = state.header
@@ -86,7 +86,7 @@ public fun ListDetailScreen(
                         IconAction(UiRes.drawable.ic_arrow_back, stringResource(UiRes.string.uiBack), onBack)
                     }
                 },
-                actions = { ListActions(state, viewModel.view, viewModel.tasks, viewModel.notifications, canUndo) },
+                actions = { ListActions(state, viewModel.view, viewModel.tasks, viewModel.notifications, undo) },
             )
         },
         bottomBar = { AddTaskBar(state, header.kind, viewModel.tasks, focusAdd) },

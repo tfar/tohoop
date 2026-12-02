@@ -17,7 +17,10 @@ public data class UndoInfo(
     val serial: Long,
 )
 
-/** The user's own changes of this session, newest last (ADR-0019). Not thread-safe. */
+/**
+ * The user's own changes of this session, newest last, and the undone changes that redo can
+ * apply again (ADR-0036). Not thread-safe.
+ */
 internal class UndoHistory {
     sealed interface Entry {
         val kind: UndoKind
@@ -38,7 +41,21 @@ internal class UndoHistory {
         }
     }
 
+    /** An undone change that redo applies again (ADR-0036). */
+    sealed interface Redo {
+        data class Steps(
+            val kind: UndoKind,
+            val steps: List<InverseStep>,
+        ) : Redo
+
+        /** An undone pending delete: redo hides the entities again. */
+        data class Delete(
+            val refs: List<EntityRef>,
+        ) : Redo
+    }
+
     private val entries = ArrayDeque<Entry>()
+    private val redos = ArrayDeque<Redo>()
     private var serial = 0L
 
     val pending: Set<EntityRef>
@@ -46,18 +63,42 @@ internal class UndoHistory {
 
     val latest: UndoInfo? get() = entries.lastOrNull()?.let { UndoInfo(it.kind, it.serial) }
 
+    val canRedo: Boolean get() = redos.isNotEmpty()
+
+    /** Records a change. A new change clears the redo history, a redo ([fromRedo]) does not. */
     fun pushSteps(
         kind: UndoKind,
         steps: List<InverseStep>,
+        fromRedo: Boolean = false,
     ) {
+        if (!fromRedo) redos.clear()
         if (steps.isNotEmpty()) push(Entry.Steps(kind, ++serial, steps))
     }
 
-    fun pushDelete(refs: List<EntityRef>) {
+    fun pushDelete(
+        refs: List<EntityRef>,
+        fromRedo: Boolean = false,
+    ) {
+        if (!fromRedo) redos.clear()
         if (refs.isNotEmpty()) push(Entry.PendingDelete(++serial, refs))
     }
 
     fun pop(): Entry? = entries.removeLastOrNull()
+
+    /**
+     * Records what redo applies after an undo. Null means the undo cannot be redone, for
+     * example the undo of a creation: then older redo steps can depend on it, and all go.
+     */
+    fun pushRedo(redo: Redo?) {
+        if (redo == null) {
+            redos.clear()
+            return
+        }
+        redos.addLast(redo)
+        while (redos.size > MAX_ENTRIES) redos.removeFirst()
+    }
+
+    fun popRedo(): Redo? = redos.removeLastOrNull()
 
     /** Removes the pending deletes and returns their entities, which are now to be deleted. */
     fun takePending(): List<EntityRef> {

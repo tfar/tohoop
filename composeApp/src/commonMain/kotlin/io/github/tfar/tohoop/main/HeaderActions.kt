@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.data.SyncCoordinator
 import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.ui.IconAction
+import io.github.tfar.tohoop.core.ui.RedoAction
 import io.github.tfar.tohoop.core.ui.UndoAction
 import io.github.tfar.tohoop.core.ui.resources.ic_bar_chart
 import io.github.tfar.tohoop.core.ui.resources.ic_group
@@ -32,15 +33,17 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
-/** Header actions of the lists screen: undo (ADR-0019) and the app-level screens. */
+/** Header actions of the lists screen: undo and redo (ADR-0036) and the app-level screens. */
 @Composable
 internal fun AppActions(
     coordinator: SyncCoordinator,
     onOpen: (Route) -> Unit,
 ) {
     val undoable by coordinator.undoable.collectAsStateWithLifecycle()
+    val redoable by coordinator.redoable.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     UndoAction(undoable != null) { scope.launch { coordinator.undo() } }
+    RedoAction(redoable) { scope.launch { coordinator.redo() } }
     IconAction(UiRes.drawable.ic_schedule, stringResource(Res.string.all_tasks_action), { onOpen(Route.AllTasks) })
     IconAction(UiRes.drawable.ic_bar_chart, stringResource(Res.string.stats_action), { onOpen(Route.Stats) })
     IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), { onOpen(Route.People) })
