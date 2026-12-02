@@ -179,7 +179,7 @@ private fun appleModules(
     listOf(
         dataModule(),
         platform.dataDirectory
-            ?.let { macosDataModule(platform.updateCrypto, it) }
+            ?.let { macosDataModule(platform.updateCrypto, it, testCredentials = platform.testCredentials) }
             ?: macosDataModule(platform.updateCrypto),
         onboardingModule(),
         listsModule(),

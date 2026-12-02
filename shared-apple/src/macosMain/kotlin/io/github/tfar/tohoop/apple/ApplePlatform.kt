@@ -18,6 +18,12 @@ public interface ApplePlatform {
     /** Where data lives. Null: `~/Library/Application Support/Tohoop`, as in the JVM app. */
     public val dataDirectory: String?
 
+    /**
+     * Development runs only: keep credentials in a file in [dataDirectory], not in the keychain
+     * (AGENTS.md §3). The Swift app sets it only in debug builds.
+     */
+    public val testCredentials: Boolean
+
     /** Ed25519 and SHA-256 for the update check (ADR-0014), with CryptoKit. */
     public val updateCrypto: UpdateCrypto
 

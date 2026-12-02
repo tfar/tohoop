@@ -100,6 +100,11 @@ Run the native macOS app with `TOHOOP_DATA_DIR=<empty folder>` while you develop
 it, the app uses `~/Library/Application Support/Tohoop`, the real data of the JVM app. The
 Xcode scheme sets it for Run and Test.
 
+`TOHOOP_TEST_CREDENTIALS=1` (debug builds only, with `TOHOOP_DATA_DIR`) keeps the app password
+in `test-credentials.json` in that folder, not in the keychain. The unsigned debug app changes
+with each build, so the keychain would ask for the login password every time. The file is not
+encrypted: use it only with a throwaway test server. The Xcode scheme sets it for Run and Test.
+
 **Before you call any change done**, run at least:
 
 1. `./gradlew ktlintFormat`
