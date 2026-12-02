@@ -8,6 +8,11 @@ import TohoopKit
 final class AppModel {
     let kit: TohoopKit
     let session: Observed<SessionState>
+    let keepRunning: Observed<KotlinBooleanBox>
+    /// A menu command for the main window: New list or a place (ADR-0025).
+    var command: AppCommand?
+    /// The badge count: household tasks due today or overdue (ADR-0025).
+    var dueCount = 0
 
     init(environment: [String: String] = ProcessInfo.processInfo.environment) {
         // TOHOOP_DATA_DIR keeps development runs away from the real data folder.
@@ -15,6 +20,8 @@ final class AppModel {
         let platform = MacPlatform(dataDirectory: dataDirectory, testCredentials: Self.testCredentials(environment, dataDirectory))
         kit = TohoopKit(platform: platform)
         session = Observed(kit.sessionState)
+        keepRunning = Observed(kit.keepRunning)
+        DueCount.model = self
         kit.start()
     }
 
@@ -28,4 +35,16 @@ final class AppModel {
             return false
         #endif
     }
+}
+
+/// What a menu asks the main window to do, as `AppRequest` in the Compose app.
+enum AppCommand: Equatable {
+    case newList
+    case show(SidebarItem?)
+}
+
+/// Lets the dock notifier, which TohoopKit calls, publish the due count to the menu bar extra.
+@MainActor
+enum DueCount {
+    static weak var model: AppModel?
 }

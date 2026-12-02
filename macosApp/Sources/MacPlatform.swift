@@ -4,6 +4,7 @@ import Foundation
 import ImageIO
 import TohoopKit
 import UniformTypeIdentifiers
+import UserNotifications
 
 /// What the shared code needs from macOS (ADR-0033): the parts that only Swift or AppKit can do.
 final class MacPlatform: NSObject, ApplePlatform {
@@ -55,21 +56,33 @@ final class WorkspaceUrlOpener: NSObject, UrlOpener {
     }
 }
 
-/// The dock badge (ADR-0025). The daily summary notification itself comes with the
-/// notifications work (ADR-0013), so show and cancel only keep the badge for now.
+/// The daily summary as a notification and the dock badge (ADR-0013, ADR-0025), as the JVM
+/// app's tray notifier. macOS shows it only if the user allowed notifications for Tohoop.
 final class DockSummaryNotifier: NSObject, SummaryNotifier {
+    private static let id = "daily-summary"
+
     func show(summary: DueSummary, completionHandler: @escaping (Error?) -> Void) {
-        completionHandler(nil)
+        let content = UNMutableNotificationContent()
+        let count = summary.tasks.count
+        content.title = countText(count, one: L10n.App.summaryTitleOne, other: L10n.App.summaryTitleOther)
+        content.body = summary.taskNames()
+        let request = UNNotificationRequest(identifier: Self.id, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { completionHandler($0) }
     }
 
+    /// A summary dismissed on another device closes here too.
     func cancel(completionHandler: @escaping (Error?) -> Void) {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.id])
         completionHandler(nil)
     }
 
     func badge(count: Int32, completionHandler: @escaping (Error?) -> Void) {
         // The caller does not wait for the dock: complete now, draw on the main thread.
         let label = count > 0 ? String(count) : nil
-        DispatchQueue.main.async { NSApp.dockTile.badgeLabel = label }
+        DispatchQueue.main.async {
+            NSApp.dockTile.badgeLabel = label
+            DueCount.model?.dueCount = Int(count)
+        }
         completionHandler(nil)
     }
 }
