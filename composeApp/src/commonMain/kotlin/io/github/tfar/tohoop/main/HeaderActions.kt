@@ -18,36 +18,30 @@ import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.RedoAction
 import io.github.tfar.tohoop.core.ui.UndoAction
-import io.github.tfar.tohoop.core.ui.resources.ic_bar_chart
-import io.github.tfar.tohoop.core.ui.resources.ic_group
-import io.github.tfar.tohoop.core.ui.resources.ic_schedule
 import io.github.tfar.tohoop.core.ui.resources.ic_settings
 import io.github.tfar.tohoop.resources.Res
-import io.github.tfar.tohoop.resources.all_tasks_action
-import io.github.tfar.tohoop.resources.people_action
 import io.github.tfar.tohoop.resources.settings_action
 import io.github.tfar.tohoop.resources.settings_action_update
-import io.github.tfar.tohoop.resources.stats_action
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
-/** Header actions of the lists screen: undo and redo (ADR-0036) and the app-level screens. */
+/**
+ * Header actions of the lists screen: undo and redo (ADR-0036) and Settings. The other
+ * app-level screens are destinations of the bar or rail (ADR-0037).
+ */
 @Composable
 internal fun AppActions(
     coordinator: SyncCoordinator,
-    onOpen: (Route) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val undoable by coordinator.undoable.collectAsStateWithLifecycle()
     val redoable by coordinator.redoable.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     UndoAction(undoable != null) { scope.launch { coordinator.undo() } }
     RedoAction(redoable) { scope.launch { coordinator.redo() } }
-    IconAction(UiRes.drawable.ic_schedule, stringResource(Res.string.all_tasks_action), { onOpen(Route.AllTasks) })
-    IconAction(UiRes.drawable.ic_bar_chart, stringResource(Res.string.stats_action), { onOpen(Route.Stats) })
-    IconAction(UiRes.drawable.ic_group, stringResource(Res.string.people_action), { onOpen(Route.People) })
-    SettingsAction { onOpen(Route.Settings) }
+    SettingsAction(onOpenSettings)
 }
 
 /** Settings, with a dot when an update is ready (ADR-0014). The label says it too, not only the dot. */

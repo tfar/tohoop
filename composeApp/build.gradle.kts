@@ -18,6 +18,9 @@ kotlin {
             implementation(projects.feature.settings)
             api(projects.core.ui)
             implementation(libs.androidx.navigation3.ui)
+            // Bottom bar or rail by window size class (ADR-0037).
+            implementation(libs.compose.material3.adaptive)
+            implementation(libs.compose.material3.adaptive.navigation.suite)
             implementation(libs.androidx.lifecycle.viewmodel.navigation3)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
