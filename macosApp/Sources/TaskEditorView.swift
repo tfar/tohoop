@@ -1,0 +1,402 @@
+import AppKit
+import SwiftUI
+import TohoopKit
+import UniformTypeIdentifiers
+
+/// The task editor, as `TaskEditorDialog` in Compose: fields, move, attachments, sub-tasks,
+/// repeat, history, activity and tags. Save writes one change; Delete deletes with undo.
+struct TaskEditorView: View {
+    let editor: TaskEditor
+    let vm: ListDetailViewModel
+
+    private var events: ListDetailViewModel.EditorEvents { vm.editor }
+
+    private func save() {
+        if !editor.draft.title.trimmingCharacters(in: .whitespaces).isEmpty { events.onSave() }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                Section {
+                    // Return saves, as the Save button does: the field sends its text first.
+                    BoundField(label: L10n.Tasks.editorTaskTitle, text: editor.draft.title,
+                               onChange: { events.onDraftChange(draft: editor.draft.withTitle(title: $0)) },
+                               onSubmit: save)
+                    BoundField(label: L10n.Tasks.editorQuantity, text: editor.draft.quantity ?? "",
+                               onChange: { events.onDraftChange(draft: editor.draft.withQuantity(quantity: $0)) },
+                               onSubmit: save)
+                    BoundField(label: L10n.Tasks.editorNotes, text: editor.draft.notes, multiline: true) {
+                        events.onDraftChange(draft: editor.draft.withNotes(notes: $0))
+                    }
+                    Button { vm.move.onOpen(id: editor.id) } label: {
+                        Label(L10n.Tasks.actionMoveTo, systemImage: "folder")
+                    }
+                }
+                AttachmentSection(editor: editor, events: vm.attachments)
+                if let parent = editor.parentTitle {
+                    Section {
+                        Text(L10n.Tasks.subTaskOf(parent)).font(.headline)
+                        Text(L10n.Tasks.subTaskNoRepeat).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if let lines = editor.subTasks { SubTaskSection(editor: editor, lines: lines, events: vm.tree) }
+                // Sub-tasks do not repeat; their parent resets them (ADR-0022).
+                if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, events: events) }
+                HistorySection(history: editor.history, events: events)
+                ActivitySection(details: editor.details, changes: editor.changes)
+                TagSection(editor: editor, events: events)
+            }
+            .formStyle(.grouped)
+            Divider()
+            HStack {
+                // Red, apart from Cancel and Save, as in the Compose editor.
+                Button(role: .destructive, action: events.onDelete) { Text(L10n.Ui.actionDelete).foregroundStyle(.red) }
+                Spacer()
+                Button(L10n.Ui.actionCancel, action: events.onDismiss).keyboardShortcut(.cancelAction)
+                Button(L10n.Ui.actionSave, action: events.onSave)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(editor.draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .padding()
+        }
+        .frame(minWidth: 460, idealWidth: 520, minHeight: 520, idealHeight: 640)
+        .navigationTitle(L10n.Tasks.editorTitle)
+        // Files dropped on the editor become attachments, as on the desktop JVM app.
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            for provider in providers {
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                    guard let url else { return }
+                    DispatchQueue.main.async { vm.attachments.onAdd(file: Attachments.picked(url)) }
+                }
+            }
+            return true
+        }
+    }
+}
+
+// MARK: - Attachments
+
+enum Attachments {
+    /// A picked or dropped file for the shared code, which reads it only when needed.
+    static func picked(_ url: URL) -> PickedFile {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey])
+        let mime = values?.contentType?.preferredMIMEType ?? "application/octet-stream"
+        return FilesKt.pickedFile(path: url.path, name: url.lastPathComponent, mimeType: mime,
+                                  size: Int64(values?.fileSize ?? 0))
+    }
+
+    /// "412 KB" or "3 MB": whole numbers, as in Compose.
+    static func size(_ bytes: Int64) -> String {
+        let mb: Int64 = 1024 * 1024
+        return bytes >= mb ? L10n.Tasks.sizeMb(Int((bytes + mb / 2) / mb)) : L10n.Tasks.sizeKb(Int((bytes + 1023) / 1024))
+    }
+}
+
+private struct AttachmentSection: View {
+    let editor: TaskEditor
+    let events: ListDetailViewModel.AttachmentEvents
+
+    var body: some View {
+        Section(L10n.Tasks.attachmentsTitle) {
+            ForEach(editor.attachments, id: \.self) { item in
+                let attachment = item.attachment
+                HStack(spacing: 12) {
+                    Button { events.onOpen(attachment: attachment) } label: {
+                        HStack(spacing: 12) {
+                            preview(item)
+                            VStack(alignment: .leading) {
+                                Text(attachment.name)
+                                Text(Attachments.size(attachment.size)).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.Tasks.attachOpen(attachment.name))
+                    Button { events.onRemove(attachment: attachment) } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(L10n.Tasks.attachRemove(attachment.name))
+                        .help(L10n.Tasks.attachRemove(attachment.name))
+                }
+            }
+            if let notice = editor.attachmentNotice {
+                Text(notice.text).font(.caption).foregroundStyle(notice == .adding ? Color.secondary : Color.red)
+            }
+            HStack {
+                Button { pick(images: true) } label: { Label(L10n.Tasks.attachPicture, systemImage: "photo") }
+                Button { pick(images: false) } label: { Label(L10n.Tasks.attachFile, systemImage: "paperclip") }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func preview(_ item: AttachmentUi) -> some View {
+        if let thumbnail = item.thumbnail, let image = NSImage(data: thumbnail.data()) {
+            Image(nsImage: image).resizable().scaledToFill().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 6))
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: item.attachment.isImage ? "photo" : "doc").font(.title2).frame(width: 40, height: 40)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func pick(images: Bool) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        if images { panel.allowedContentTypes = [.image] }
+        guard panel.runModal() == .OK else { return }
+        panel.urls.forEach { events.onAdd(file: Attachments.picked($0)) }
+    }
+}
+
+extension AttachmentNotice {
+    var text: String {
+        switch self {
+        case .adding: L10n.Tasks.attachAdding
+        case .tooLarge: L10n.Tasks.attachTooLarge
+        case .unreadable: L10n.Tasks.attachUnreadable
+        case .notYetAvailable: L10n.Tasks.attachNotYet
+        case .offline: L10n.Tasks.attachOffline
+        default: L10n.Tasks.attachNoApp
+        }
+    }
+}
+
+// MARK: - Sub-tasks, repeat, history
+
+private struct SubTaskSection: View {
+    let editor: TaskEditor
+    let lines: [SubTaskLine]
+    let events: ListDetailViewModel.TreeEvents
+
+    var body: some View {
+        Section(L10n.Tasks.editorSubTasks) {
+            // The field comes first: it stays in place while new sub-tasks appear below it.
+            HStack {
+                BoundField(label: L10n.Tasks.newSubTask, text: editor.newSubTaskTitle,
+                           onChange: events.onNewSubTaskTitleChange(title:), onSubmit: events.onAddSubTask)
+                Button(action: events.onAddSubTask) { Image(systemName: "plus") }
+                    .buttonStyle(.borderless)
+                    .disabled(editor.newSubTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityLabel(L10n.Tasks.actionAddSubTask)
+                    .help(L10n.Tasks.actionAddSubTask)
+            }
+            ForEach(lines, id: \.self) { line in
+                Toggle(isOn: Binding(get: { line.done }, set: { _ in events.onToggleSubTaskDone(line: line) })) {
+                    Text(line.title).strikethrough(line.done)
+                }
+                .toggleStyle(.checkbox)
+                .accessibilityLabel(line.done ? L10n.Tasks.taskMarkOpen(line.title) : L10n.Tasks.taskMarkDone(line.title))
+            }
+        }
+    }
+}
+
+private struct RecurrenceSection: View {
+    let draft: RecurrenceDraft
+    let events: ListDetailViewModel.EditorEvents
+
+    var body: some View {
+        Section(L10n.Tasks.editorRepeat) {
+            Picker(L10n.Tasks.editorRepeat, selection: Binding(get: { draft.kind },
+                                                               set: { events.onRecurrenceChange(draft: draft.withKind(kind: $0)) })) {
+                Text(L10n.Tasks.repeatNone).tag(RepeatKind.none)
+                Text(L10n.Tasks.repeatAfterDone).tag(RepeatKind.afterDone)
+                Text(L10n.Tasks.repeatEveryN).tag(RepeatKind.everyNDays)
+                Text(L10n.Tasks.repeatWeekdays).tag(RepeatKind.weekdays)
+            }
+            .labelsHidden()
+            .pickerStyle(.radioGroup)
+            switch draft.kind {
+            case .afterDone, .everyNDays:
+                BoundField(label: L10n.Tasks.repeatDays, text: draft.days) {
+                    events.onRecurrenceChange(draft: draft.withDays(days: $0))
+                }
+                if !draft.daysValid() { Text(L10n.Tasks.repeatDaysError).font(.caption).foregroundStyle(.red) }
+            case .weekdays:
+                HStack {
+                    ForEach(EditorHelpersKt.weekdays(), id: \.self) { day in
+                        Toggle(day.label, isOn: Binding(get: { draft.weekdays.contains(day) },
+                                                        set: { _ in events.onRecurrenceChange(draft: draft.toggling(day: day)) }))
+                            .toggleStyle(.button)
+                    }
+                }
+            default:
+                EmptyView()
+            }
+        }
+    }
+}
+
+extension Kotlinx_datetimeDayOfWeek {
+    var label: String {
+        switch self {
+        case .monday: L10n.Tasks.weekdayMonday
+        case .tuesday: L10n.Tasks.weekdayTuesday
+        case .wednesday: L10n.Tasks.weekdayWednesday
+        case .thursday: L10n.Tasks.weekdayThursday
+        case .friday: L10n.Tasks.weekdayFriday
+        case .saturday: L10n.Tasks.weekdaySaturday
+        default: L10n.Tasks.weekdaySunday
+        }
+    }
+}
+
+private struct HistorySection: View {
+    let history: [HistoryEntry]
+    let events: ListDetailViewModel.EditorEvents
+
+    var body: some View {
+        if !history.isEmpty {
+            Section(L10n.Tasks.historyTitle) {
+                ForEach(history, id: \.self) { entry in
+                    HStack {
+                        PersonInline(person: entry.by)
+                        Text(entry.daysAgo <= 0 ? L10n.Tasks.historyToday
+                             : countText(Int(entry.daysAgo), one: L10n.Tasks.historyDaysAgoOne, other: L10n.Tasks.historyDaysAgoOther))
+                        Spacer()
+                        if entry.canUndo { Button(L10n.Tasks.actionUndo) { events.onUndo(entry: entry) } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Created, changed and done, then the change history, newest first (ADR-0020).
+private struct ActivitySection: View {
+    let details: TaskDetails?
+    let changes: [ChangeUi]
+
+    var body: some View {
+        if let details {
+            Section {
+                StampLine(stamp: details.created, label: L10n.Tasks.detailCreated)
+                StampLine(stamp: details.changed, label: L10n.Tasks.detailChanged)
+                if let done = details.done { StampLine(stamp: done, label: L10n.Tasks.detailDone) }
+            }
+        }
+        if !changes.isEmpty {
+            Section(L10n.Tasks.changesTitle) {
+                ForEach(changes, id: \.self) { change in
+                    StampLine(stamp: change.stamp, label: change.kinds.map { $0.text(title: change.title) }.joined(separator: " · "))
+                }
+            }
+        }
+    }
+}
+
+extension TaskChangeKind {
+    func text(title: String?) -> String {
+        switch self {
+        case .created: L10n.Tasks.changeCreated
+        case .title: title.map(L10n.Tasks.changeTitle) ?? L10n.Tasks.changeOther
+        case .notes: L10n.Tasks.changeNotes
+        case .quantity: L10n.Tasks.changeQuantity
+        case .done: L10n.Tasks.changeDone
+        case .reopened: L10n.Tasks.changeReopened
+        case .`repeat`: L10n.Tasks.changeRepeat
+        case .moved: L10n.Tasks.changeMoved
+        case .order: L10n.Tasks.changeOrder
+        case .tagAdded: L10n.Tasks.changeTagAdded
+        case .tagRemoved: L10n.Tasks.changeTagRemoved
+        case .deleted: L10n.Tasks.changeDeleted
+        default: L10n.Tasks.changeOther
+        }
+    }
+}
+
+/// Label, avatar and time, read as one item by VoiceOver. "14:20" today, else date and time.
+struct StampLine: View {
+    let stamp: StampUi
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(label)
+            if let person = stamp.person { PersonInline(person: person) }
+            Text(stamp.whenText).foregroundStyle(.secondary)
+        }
+        .font(.callout)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension StampUi {
+    var whenText: String {
+        let date = Date(timeIntervalSince1970: TimeInterval(epochSeconds()))
+        let time = date.formatted(date: .omitted, time: .shortened)
+        return isToday ? time : L10n.Tasks.dateTime(date.formatted(date: .abbreviated, time: .omitted), time)
+    }
+}
+
+/// A person's avatar and nickname in a line of text.
+struct PersonInline: View {
+    let person: PersonLabel
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(person.emoji ?? "👤")
+            Text(person.text)
+        }
+    }
+}
+
+// MARK: - Tags
+
+private struct TagSection: View {
+    let editor: TaskEditor
+    let events: ListDetailViewModel.EditorEvents
+
+    var body: some View {
+        Section(L10n.Tasks.editorTags) {
+            if !editor.tags.isEmpty {
+                FlowTags(editor.tags) { choice in
+                    Toggle(isOn: Binding(get: { choice.selected }, set: { _ in events.onToggleTag(choice: choice) })) {
+                        Label(choice.tag.name, systemImage: choice.tag.kind.symbol)
+                    }
+                    .toggleStyle(.button)
+                }
+            }
+            HStack {
+                BoundField(label: L10n.Tasks.newTag, text: editor.newTagName,
+                           onChange: events.onNewTagNameChange(name:), onSubmit: events.onCreateTag)
+                Picker(L10n.Tasks.newTag, selection: Binding(get: { editor.newTagKind }, set: events.onNewTagKindChange(kind:))) {
+                    Label(L10n.Tasks.tagKindShop, systemImage: TagKind.shop.symbol).tag(TagKind.shop)
+                    Label(L10n.Tasks.tagKindGeneral, systemImage: TagKind.general.symbol).tag(TagKind.general)
+                }
+                .labelsHidden()
+                .fixedSize()
+                Button(action: events.onCreateTag) { Image(systemName: "plus") }
+                    .buttonStyle(.borderless)
+                    .disabled(editor.newTagName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityLabel(L10n.Tasks.actionAddTag)
+                    .help(L10n.Tasks.actionAddTag)
+            }
+        }
+    }
+}
+
+extension TagKind {
+    /// The icon of `TagIcon` in Compose: a cart for shops, a tag otherwise.
+    var symbol: String { self == .shop ? "cart" : "tag" }
+}
+
+/// Tag toggles that wrap to the next line, as Compose's FlowRow.
+private struct FlowTags<Content: View>: View {
+    let choices: [TagChoice]
+    let content: (TagChoice) -> Content
+
+    init(_ choices: [TagChoice], @ViewBuilder content: @escaping (TagChoice) -> Content) {
+        self.choices = choices
+        self.content = content
+    }
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading) {
+            ForEach(choices, id: \.self) { content($0) }
+        }
+    }
+}

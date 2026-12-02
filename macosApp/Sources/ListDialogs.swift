@@ -84,34 +84,15 @@ private struct ListEditor: View {
     }
 }
 
+/// "Move to…" for a list, with the same search and recent places as for a task.
 private struct MoveSheet: View {
     let dialog: ListsDialogMove
     let events: ListsViewModel.Events
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.Lists.moveTitle(dialog.name)).font(.headline)
-            List(dialog.targets, id: \.self) { target in
-                // The first target is the top level: no id and no name.
-                let name = target.id == nil ? L10n.Lists.moveTopLevel : target.name
-                Button { events.onMoveTo(parent: target.id) } label: {
-                    HStack {
-                        Spacer().frame(width: CGFloat(target.depth) * 16)
-                        Text(name)
-                    }
-                }
-                .buttonStyle(.plain)
-                .disabled(target.current)
-                .accessibilityLabel(target.current ? L10n.Ui.moveCurrent(name) : name)
-            }
-            .frame(minHeight: 240)
-            HStack {
-                Spacer()
-                Button(L10n.Ui.actionCancel, action: events.onDismissDialog).keyboardShortcut(.cancelAction)
-            }
-        }
-        .padding()
-        .frame(minWidth: 360)
+        MoveTargetsView(title: L10n.Lists.moveTitle(dialog.name), targets: dialog.targets,
+                        recent: EditorHelpersKt.recentTargets(targets: dialog.targets, recent: dialog.recent),
+                        onPick: { events.onMoveTo(parent: $0.id) }, onCancel: events.onDismissDialog)
     }
 }
 
