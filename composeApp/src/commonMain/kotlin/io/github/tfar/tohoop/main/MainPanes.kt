@@ -14,9 +14,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +38,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.window.core.layout.WindowWidthSizeClass
 import io.github.tfar.tohoop.AppRequest
 import io.github.tfar.tohoop.AppRequests
 import io.github.tfar.tohoop.core.data.SessionState
@@ -52,17 +60,22 @@ import io.github.tfar.tohoop.resources.folders_action
 import io.github.tfar.tohoop.resources.folders_all
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Width from which lists and the open list show side by side (Material window size class "expanded"). */
-private val TWO_PANE_WIDTH = 840.dp
+/** Material's list pane width. The detail pane gets the rest, at least the same width. */
+private val LIST_PANE_WIDTH = 360.dp
 
-private const val LIST_PANE_WEIGHT = 0.4f
+/** Content width from which lists and the open screen show side by side. */
+private val TWO_PANE_WIDTH = LIST_PANE_WIDTH * 2
 
-/** One pane on compact screens, two panes from [TWO_PANE_WIDTH]. */
+/**
+ * The destinations in a bar or a rail (ADR-0037), and their screens. In Lists, a content area
+ * of [TWO_PANE_WIDTH] or more shows the lists and the open screen side by side.
+ */
 @Composable
 internal fun Panes(
     session: SessionState.Connected,
@@ -70,16 +83,52 @@ internal fun Panes(
     open: (ListId) -> Unit,
     back: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth >= TWO_PANE_WIDTH) {
-            TwoPanes(session, backStack, open, back)
+    val adaptive = currentWindowAdaptiveInfo()
+    val compact = adaptive.windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.COMPACT
+    val current = backStack.destination()
+    val merged = rememberAllFolders() != null
+    var asking by remember { mutableStateOf<Destination?>(null) }
+    val choose: (Destination) -> Unit = { destination ->
+        // In the merged overview, People and Statistics first ask for the folder (ADR-0032).
+        val needsFolder = destination == Destination.PEOPLE || destination == Destination.STATS
+        if (merged && needsFolder && destination != current) asking = destination else backStack.select(destination)
+    }
+    // A compact window hides the bar below a destination: an open list, Settings, About.
+    val type =
+        if (compact && !backStack.atDestinationRoot()) {
+            NavigationSuiteType.None
         } else {
-            OnePane(session, backStack, open, back)
+            NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptive)
+        }
+    NavigationSuiteScaffold(
+        navigationItems = {
+            Destination.entries.forEach { destination ->
+                NavigationSuiteItem(
+                    selected = destination == current,
+                    onClick = { choose(destination) },
+                    icon = { Icon(painterResource(destination.icon), contentDescription = null) },
+                    label = { Text(stringResource(destination.label)) },
+                    navigationSuiteType = type,
+                )
+            }
+        },
+        navigationSuiteType = type,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth >= TWO_PANE_WIDTH && current == Destination.LISTS) {
+                TwoPanes(session, backStack, open, back)
+            } else {
+                Pane(backStack, back) { route ->
+                    // A destination's first screen has no back button: the bar or rail leads away.
+                    Screen(session, route, backStack, open, onBack = back.takeUnless { route == current.route })
+                }
+            }
         }
     }
+    asking?.let { destination -> FolderAsk(session, destination, onDone = { asking = null }, backStack::select) }
 }
 
-/** The lists on the left, the chosen screen on the right. */
+/** The lists on the left; the open list, Settings or About on the right. */
 @Composable
 private fun TwoPanes(
     session: SessionState.Connected,
@@ -88,95 +137,77 @@ private fun TwoPanes(
     back: () -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(LIST_PANE_WEIGHT).fillMaxHeight()) {
-            ListsPane(session, onOpenList = { id ->
-                replaceDetail(backStack, id)
-            }) { route -> showOnly(backStack, route) }
+        Box(Modifier.width(LIST_PANE_WIDTH).fillMaxHeight()) {
+            ListsPane(
+                session,
+                onOpenList = { id -> replaceDetail(backStack, id) },
+                onOpenSettings = { showOnly(backStack, Route.Settings) },
+            )
         }
         VerticalDivider()
-        Box(Modifier.weight(1f - LIST_PANE_WEIGHT).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxHeight()) {
             Pane(backStack, back) { route ->
-                when (route) {
-                    Route.Lists -> {
-                        ChooseListHint()
-                    }
-
-                    Route.People -> {
-                        PeopleScreen(koinViewModel { parametersOf(session) }, onBack = null)
-                    }
-
-                    Route.Stats -> {
-                        StatsScreen(koinViewModel { parametersOf(session) }, onBack = null)
-                    }
-
-                    Route.AllTasks -> {
-                        AllTasksPane(session, open, onBack = null)
-                    }
-
-                    Route.Settings -> {
-                        SettingsScreen(koinViewModel(), onBack = null, onOpenAbout = { backStack.add(Route.About) })
-                    }
-
-                    Route.About -> {
-                        AboutScreen(koinViewModel(), onBack = back)
-                    }
-
-                    is Route.ListDetail -> {
-                        ListDetailScreen(
-                            detailViewModel(session, route.id),
-                            onBack = null,
-                            onOpenList = open,
-                            focusAdd = route.focusAdd,
-                        )
-                    }
-                }
+                // Only About, below Settings, goes back inside the pane.
+                Screen(
+                    session,
+                    route,
+                    backStack,
+                    open,
+                    onBack = back.takeIf { route == Route.About },
+                    detailPane = true,
+                )
             }
         }
     }
 }
 
-/** One screen at a time, for compact widths. */
+/** The screen of [route]. [onBack] is null for a screen without a back button. */
 @Composable
-private fun OnePane(
+private fun Screen(
     session: SessionState.Connected,
+    route: Route,
     backStack: SnapshotStateList<Route>,
     open: (ListId) -> Unit,
-    back: () -> Unit,
+    onBack: (() -> Unit)?,
+    detailPane: Boolean = false,
 ) {
-    Pane(backStack, back) { route ->
-        when (route) {
-            Route.People -> {
-                PeopleScreen(koinViewModel { parametersOf(session) }, onBack = back)
+    when (route) {
+        Route.Lists -> {
+            // In two panes the lists are on the left, and the right pane asks for a list.
+            if (detailPane) {
+                ChooseListHint()
+            } else {
+                ListsPane(session, onOpenList = open, onOpenSettings = { backStack.add(Route.Settings) })
             }
+        }
 
-            Route.Stats -> {
-                StatsScreen(koinViewModel { parametersOf(session) }, onBack = back)
-            }
+        Route.People -> {
+            PeopleScreen(koinViewModel { parametersOf(session) }, onBack = onBack)
+        }
 
-            Route.AllTasks -> {
-                AllTasksPane(session, open, onBack = back)
-            }
+        Route.Stats -> {
+            StatsScreen(koinViewModel { parametersOf(session) }, onBack = onBack)
+        }
 
-            Route.Settings -> {
-                SettingsScreen(koinViewModel(), onBack = back, onOpenAbout = { backStack.add(Route.About) })
-            }
+        Route.AllTasks -> {
+            AllTasksPane(session, open, onBack = onBack)
+        }
 
-            Route.About -> {
-                AboutScreen(koinViewModel(), onBack = back)
-            }
+        Route.Settings -> {
+            SettingsScreen(koinViewModel(), onBack = onBack, onOpenAbout = { backStack.add(Route.About) })
+        }
 
-            Route.Lists -> {
-                ListsPane(session, onOpenList = open) { route -> backStack.add(route) }
-            }
+        Route.About -> {
+            AboutScreen(koinViewModel(), onBack = onBack)
+        }
 
-            is Route.ListDetail -> {
-                ListDetailScreen(
-                    detailViewModel(session, route.id),
-                    onBack = back,
-                    onOpenList = open,
-                    focusAdd = route.focusAdd,
-                )
-            }
+        is Route.ListDetail -> {
+            ListDetailScreen(
+                detailViewModel(session, route.id),
+                onBack = onBack,
+                onOpenList = open,
+                focusAdd = route.focusAdd,
+            )
         }
     }
 }
@@ -231,7 +262,7 @@ private const val AXIS_FRACTION = 10
 private fun ListsPane(
     session: SessionState.Connected,
     onOpenList: (ListId) -> Unit,
-    onOpenRoute: (Route) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var folderMenu by remember { mutableStateOf(false) }
     val all = rememberAllFolders()
@@ -252,7 +283,7 @@ private fun ListsPane(
         onOpenListIn = { folder, id ->
             if (folder == session.account.localId) onOpenList(id) else requests.openList(folder, id, focusAdd = false)
         },
-        headerActions = { MergedAwareActions(session, merged = all != null, onOpenRoute) },
+        headerActions = { AppActions(session.coordinator, onOpenSettings) },
         title = if (all != null) stringResource(Res.string.folders_all) else session.account.displayName,
         onTitleClick = { folderMenu = true },
         titleClickLabel = stringResource(Res.string.folders_action),

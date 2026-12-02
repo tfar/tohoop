@@ -9,6 +9,7 @@
     <string name="summary_channel_name">Dääglich Översicht</string>
     <string name="summary_channel_description">Een Benarichtigung per Dag mit de fälligen Huushooltopgaven.</string>
     <string name="people_action">Personen un Reedschoppen</string>
+    <string name="nav_people">Personen</string>
     <string name="scan_title">Code scannen</string>
     <string name="scan_permission">Tohoop bruukt de Kamera blots för den Code. Du kannst den Code ok intippen.</string>
     <string name="action_allow_camera">Kamera verlööven</string>

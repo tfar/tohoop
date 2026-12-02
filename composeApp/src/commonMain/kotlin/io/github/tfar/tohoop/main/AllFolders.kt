@@ -11,11 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -91,31 +88,29 @@ internal fun FolderPickDialog(
     )
 }
 
-/** Header actions. In the merged overview, People and Statistics first ask for the folder (ADR-0032). */
+/**
+ * Asks "Which shared folder?" before People or Statistics in the merged overview (ADR-0032).
+ * Another folder is shown first; its screen then opens the destination.
+ */
 @Composable
-internal fun MergedAwareActions(
+internal fun FolderAsk(
     session: SessionState.Connected,
-    merged: Boolean,
-    onOpenRoute: (Route) -> Unit,
+    asking: Destination,
+    onDone: () -> Unit,
+    onOpen: (Destination) -> Unit,
 ) {
     val sessions = koinInject<SessionManager>()
     val requests = koinInject<AppRequests>()
     val folders by sessions.folderList.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var asking by remember { mutableStateOf<Route?>(null) }
-    AppActions(session.coordinator) { route ->
-        if (merged && (route == Route.People || route == Route.Stats)) asking = route else onOpenRoute(route)
-    }
-    asking?.let { route ->
-        FolderPickDialog(folders, onDismiss = { asking = null }) { folder ->
-            asking = null
-            if (folder.localId == session.account.localId) {
-                onOpenRoute(route)
-            } else {
-                scope.launch {
-                    sessions.folders.switchTo(folder.localId)
-                    requests.send(if (route == Route.People) AppRequest.PEOPLE else AppRequest.STATISTICS)
-                }
+    FolderPickDialog(folders, onDismiss = onDone) { folder ->
+        onDone()
+        if (folder.localId == session.account.localId) {
+            onOpen(asking)
+        } else {
+            scope.launch {
+                sessions.folders.switchTo(folder.localId)
+                requests.send(if (asking == Destination.PEOPLE) AppRequest.PEOPLE else AppRequest.STATISTICS)
             }
         }
     }
