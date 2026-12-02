@@ -28,6 +28,9 @@ targets:
       - path: ../shared-apple/build/generated/strings/Localizable.xcstrings
         optional: true
         buildPhase: resources
+      # The app icon of the JVM app (desktopApp/icons, drawn by scripts/desktop-icons.py).
+      - path: ../desktopApp/icons/tohoop.icns
+        buildPhase: resources
     preBuildScripts:
       - name: Build TohoopKit and strings
         basedOnDependencyAnalysis: false
@@ -49,6 +52,7 @@ targets:
       path: Info.plist
       properties:
         CFBundleLocalizations: [en, de, nds]
+        CFBundleIconFile: tohoop
         # ADR-0012: HTTPS only. App Transport Security stays at its default. Home servers with
         # their own CA work when the user trusts that CA in Keychain Access.
   TohoopTests:

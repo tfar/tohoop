@@ -53,3 +53,30 @@ jobs:
           name: reports
           path: "**/build/reports/"
           retention-days: 7
+
+  # The native macOS app (ADR-0033): the shared code on Kotlin/Native and the SwiftUI app. The
+  # Linux job skips the macOS target.
+  macos:
+    name: macos
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Run the shared tests natively on macOS
+        run: ./gradlew macosArm64Test --continue
+
+      - name: Build and test the native macOS app
+        run: |
+          xcodegen generate --spec macosApp/project.yml
+          xcodebuild -project macosApp/Tohoop.xcodeproj -scheme Tohoop test

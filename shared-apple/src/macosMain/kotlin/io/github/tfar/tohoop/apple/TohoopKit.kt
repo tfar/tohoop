@@ -210,8 +210,8 @@ private fun appleModules(
             single { platform.summaryNotifier }
             // The app refreshes the summary while it runs, as on desktop (ADR-0013, option E1).
             single { SummaryScheduler { } }
-            // No self-update yet: the native release asset comes with ADR-0014 support.
-            single { UpdateTarget(AppVersion.parse(platform.appVersion) ?: AppVersion(0, 0, 0), assetSuffix = null) }
+            // The native app is the macOS DMG of each release (ADR-0014, ADR-0033).
+            single { UpdateTarget(AppVersion.parse(platform.appVersion) ?: AppVersion(0, 0, 0), assetSuffix = ".dmg") }
             // The libraries of this framework, from the build (ADR-0026).
             single { LicenseCatalog { GENERATED_LICENSES } }
             single { AttachmentPlatform(get(), platform.imageShrinker, Dispatchers.IO) }

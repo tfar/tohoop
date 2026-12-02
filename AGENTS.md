@@ -82,6 +82,7 @@ Always use the Gradle wrapper (`./gradlew`), never a global `gradle`.
 | Generate the Xcode project of the native macOS app | `xcodegen generate --spec macosApp/project.yml` |
 | Build the native macOS app | `xcodebuild -project macosApp/Tohoop.xcodeproj -scheme Tohoop build` |
 | Run the Swift tests of the native macOS app | `xcodebuild -project macosApp/Tohoop.xcodeproj -scheme Tohoop test` |
+| Package the native macOS app as a DMG (Release) | `scripts/package-macos-app.sh 1.2.3 out/Tohoop-1.2.3.dmg` |
 | Run Android unit tests | `./gradlew testDebugUnitTest` |
 | Run instrumented tests (needs a device) | `./gradlew connectedDebugAndroidTest` |
 | Run the sync against a real Nextcloud (needs Docker) | `scripts/nextcloud-integration-test.sh` |
