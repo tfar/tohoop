@@ -44,6 +44,8 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Hide done tasks (`hideDone`) | hide done tasks | erledigte Aufgaben ausblenden | daane Opgaven utblennen | List setting, ADR-0021 |
 | Change history | changes | Änderungen | Ännern | Task editor, ADR-0020 |
 | Remove from this device | remove from this device | von diesem Gerät entfernen | vun dit Reedschop wegnehmen | A folder; the server keeps it |
+| Remove | remove | entfernen | wegnehmen | The item leaves a list or this device; nothing is deleted. People screen, attachments |
+| Delete | delete | löschen | wegdoon | The item is gone for everyone (with undo) |
 | `SyncFrequency` | sync automatically | automatisch synchronisieren | automaatsch synchroniseren | Often, Normal, Rarely, Only when I ask |
 | On battery, only on demand | on battery, sync only when I ask | im Akkubetrieb nur auf Wunsch synchronisieren | op Akku blots synchroniseren, wenn ik dat will | Device setting |
 | `SendDelay` | send changes after | Änderungen senden nach | Ännern sennen na | Device setting |
@@ -58,7 +60,7 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Top level | top level | oberste Ebene | bövelste Ebene | Move target |
 | Due | due | fällig | fällig | "Due in 2 days" |
 | History (completions) | history | Verlauf | Verloop | Task editor |
-| Undo | undo | rückgängig | trüchnehmen | |
+| Undo | undo | rückgängig | trüchnehmen | Button label; the action is "rückgängig machen" (row above) |
 | Repeat | repeat | wiederholen | wedderhalen | Task editor; same as "Repeat (recurrence)" |
 | Daily summary | daily summary | tägliche Übersicht | dääglich Översicht | ADR-0013 |
 | Notification | notification | Benachrichtigung | Benarichtigung | |
