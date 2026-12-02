@@ -37,6 +37,7 @@ struct MainView: View {
             Text(L10n.App.chooseList).foregroundStyle(.secondary)
         }
         .navigationTitle(title)
+        .overlay(alignment: .bottom) { UndoBanner(undo: model.kit.undo).padding(.bottom, 16) }
     }
 
     /// The shared folders (ADR-0017): switch, show all at once (ADR-0032), or add one.
