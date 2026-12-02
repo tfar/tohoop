@@ -40,3 +40,4 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0034](0034-shared-folder-facts.md) | Shared folder facts in Statistics | Accepted |
 | [0035](0035-all-open-tasks-view.md) | All open tasks in one view | Accepted |
 | [0036](0036-undo-and-redo.md) | Undo and redo | Accepted |
+| [0037](0037-adaptive-navigation.md) | Adaptive navigation with a bar or a rail | Accepted |
