@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.apple
 import io.github.tfar.tohoop.core.data.AppVersion
 import io.github.tfar.tohoop.core.data.AttachmentPlatform
 import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
+import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.FolderUploadScheduler
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
@@ -15,6 +16,7 @@ import io.github.tfar.tohoop.feature.lists.FolderSource
 import io.github.tfar.tohoop.feature.lists.ListsUiState
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.lists.listsModule
+import io.github.tfar.tohoop.feature.lists.overviewSources
 import io.github.tfar.tohoop.feature.onboarding.OnboardingUiState
 import io.github.tfar.tohoop.feature.onboarding.OnboardingViewModel
 import io.github.tfar.tohoop.feature.onboarding.onboardingModule
@@ -40,6 +42,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.core.module.Module
@@ -66,12 +72,50 @@ public class TohoopKit(
     /** The session state for the root view: loading, onboarding or connected. */
     public val sessionState: FlowWatcher<SessionState> = FlowWatcher(sessions.state, main)
 
+    public val settings: DeviceSettings = koin.get()
+
+    /** The shared folders, for the folder menu (ADR-0017). */
+    public val folders: FlowWatcher<FolderList> =
+        FlowWatcher(
+            sessions.folderList.map(::FolderList).stateIn(background, SharingStarted.Eagerly, FolderList(emptyList())),
+            main,
+        )
+
+    /** One folder or the merged overview (ADR-0032), with the same rule as the Compose app. */
+    public val overview: FlowWatcher<Overview> =
+        FlowWatcher(
+            combine(
+                overviewSources(sessions.folderList, settings.allFolders, sessions::allSessions),
+                settings.allFolders,
+                ::Overview,
+            ).stateIn(background, SharingStarted.Eagerly, Overview(null, false)),
+            main,
+        )
+
     /** One [Screen] per call; Swift closes it when the view goes away. */
     public val screens: Screens = Screens(koin, main)
 
     /** Loads the stored folders. Call once at start. */
     public fun start() {
         background.launch { sessions.open() }
+    }
+
+    /** Shows the active folder alone and switches to [localId] (ADR-0017). */
+    public fun switchFolder(localId: String) {
+        background.launch {
+            settings.setAllFolders(false)
+            sessions.folders.switchTo(localId)
+        }
+    }
+
+    /** Turns the merged overview of all folders on or off (ADR-0032). */
+    public fun showAllFolders(enabled: Boolean) {
+        background.launch { settings.setAllFolders(enabled) }
+    }
+
+    /** Starts or cancels adding one more shared folder (ADR-0017). */
+    public fun addingFolder(adding: Boolean) {
+        background.launch { if (adding) sessions.folders.startAdding() else sessions.folders.cancelAdding() }
     }
 
     /** Syncs all folders now, for the Sync now command. */

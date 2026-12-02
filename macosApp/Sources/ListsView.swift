@@ -1,0 +1,113 @@
+import SwiftUI
+import TohoopKit
+
+/// The list overview (ADR-0032), as `ListsScreen` in Compose: favorites, then the list tree.
+struct ListsView: View {
+    @State private var model: ScreenModel<ListsViewModel, ListsUiState>
+
+    init(kit: TohoopKit, sources: [FolderSource]) {
+        _model = State(initialValue: ScreenModel(kit.screens.lists(folders: sources)))
+    }
+
+    private var events: ListsViewModel.Events { model.viewModel.events }
+
+    var body: some View {
+        let state = model.state.value
+        List {
+            if state.tree.isEmpty {
+                Text(L10n.Lists.listsEmpty).foregroundStyle(.secondary)
+            }
+            if !state.favorites.isEmpty {
+                Section(L10n.Lists.listsFavorites) {
+                    ForEach(state.favorites, id: \.self) { row in
+                        ListRowView(row: row, events: events, treeControls: false)
+                    }
+                }
+            }
+            Section(state.favorites.isEmpty ? "" : L10n.Lists.listsAll) {
+                ForEach(state.tree, id: \.self) { row in
+                    ListRowView(row: row, events: events, treeControls: true)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .refreshable { events.onSync() }
+        .toolbar {
+            ToolbarItemGroup {
+                Button(action: events.onSync) {
+                    Label(L10n.Ui.actionSyncNow, systemImage: "arrow.triangle.2.circlepath")
+                        .symbolEffect(.rotate, isActive: state.sync == .running)
+                }
+                .help(L10n.Ui.actionSyncNow)
+                Button { events.onCreate(parent: nil, folder: nil) } label: {
+                    Label(L10n.Lists.actionNewList, systemImage: "plus")
+                }
+                .help(L10n.Lists.actionNewList)
+            }
+        }
+        .navigationSubtitle(state.sync.label)
+        .sheet(isPresented: Binding(get: { state.dialog != nil }, set: { if !$0 { events.onDismissDialog() } })) {
+            if let dialog = state.dialog {
+                ListDialogView(dialog: dialog, folders: state.folders, events: events)
+            }
+        }
+    }
+}
+
+/// One list in the overview. The context menu holds what the Compose row's menu holds.
+private struct ListRowView: View {
+    let row: ListRow
+    let events: ListsViewModel.Events
+    let treeControls: Bool
+
+    private var count: String {
+        countText(Int(row.openTasks), one: L10n.Lists.openTasksOne, other: L10n.Lists.openTasksOther)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if treeControls {
+                // Sub-lists are indented under their parent.
+                Spacer().frame(width: CGFloat(row.depth) * 16)
+                if row.hasChildren {
+                    Button { events.onToggleExpanded(id: row.id) } label: {
+                        Image(systemName: row.expanded ? "chevron.down" : "chevron.right")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(row.expanded ? L10n.Lists.actionCollapse(row.name) : L10n.Lists.actionExpand(row.name))
+                } else {
+                    Spacer().frame(width: 12)
+                }
+            }
+            if let mark = row.mark {
+                // The folder mark of the merged overview (ADR-0032).
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Palette.color(mark.look.colorName()) ?? .secondary)
+                    .frame(width: 4, height: 24)
+                    .accessibilityHidden(true)
+            }
+            ListMark(name: row.name, emoji: row.emoji, colorName: row.colorName())
+            VStack(alignment: .leading) {
+                Text(row.name)
+                if row.openTasks > 0 {
+                    Text(count).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Button { events.onToggleFavorite(row: row) } label: {
+                Image(systemName: row.favorite ? "star.fill" : "star")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(row.favorite ? L10n.Lists.actionRemoveFavorite(row.name) : L10n.Lists.actionAddFavorite(row.name))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(row.mark.map { L10n.Lists.listInFolder(row.name, $0.name) } ?? row.name)
+        .contextMenu {
+            Button(L10n.Lists.actionNewSubList) { events.onCreate(parent: row.id, folder: row.folder) }
+            Button(L10n.Lists.actionEditList) { events.onEdit(id: row.id, folder: row.folder) }
+            Button(L10n.Lists.actionMoveList) { events.onMove(id: row.id, folder: row.folder) }
+            Divider()
+            Button(L10n.Lists.actionDeleteList, role: .destructive) { events.onDelete(id: row.id, folder: row.folder) }
+        }
+    }
+}

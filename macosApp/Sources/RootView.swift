@@ -7,19 +7,11 @@ struct RootView: View {
 
     var body: some View {
         switch model.session.value {
-        case is SessionStateConnected:
-            NavigationSplitView {
-                List {}
-            } detail: {
-                Text(L10n.App.chooseList)
-                    .foregroundStyle(.secondary)
-            }
+        case let connected as SessionStateConnected:
+            MainView(model: model, session: connected)
         case is SessionStateAddingFolder:
             // One more shared folder (ADR-0017): a fresh onboarding; the user can go back.
-            OnboardingView(kit: model.kit, onCancel: {
-                // TohoopKit exports a Kotlin class named Task, so name the Swift one in full.
-                _Concurrency.Task { try? await model.kit.sessions.folders.cancelAdding() }
-            })
+            OnboardingView(kit: model.kit, onCancel: { model.kit.addingFolder(adding: false) })
             .id(UUID())
         case is SessionStateLoading:
             ProgressView()
