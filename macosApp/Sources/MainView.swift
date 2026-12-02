@@ -7,6 +7,7 @@ struct MainView: View {
     let session: SessionStateConnected
     @State private var overview: Observed<Overview>
     @State private var folders: Observed<FolderList>
+    @State private var selection: ListSelection?
 
     init(model: AppModel, session: SessionStateConnected) {
         self.model = model
@@ -28,16 +29,28 @@ struct MainView: View {
 
     var body: some View {
         NavigationSplitView {
-            ListsView(kit: model.kit, sources: sources)
+            ListsView(kit: model.kit, sources: sources, selection: $selection)
                 // A new folder set needs a new ViewModel, as in the Compose app.
                 .id(sources.map { $0.folder }.joined(separator: "|"))
                 .navigationSplitViewColumnWidth(min: 240, ideal: 300)
                 .toolbar { ToolbarItem(placement: .navigation) { folderMenu } }
         } detail: {
-            Text(L10n.App.chooseList).foregroundStyle(.secondary)
+            if let selection, let source = sources.first(where: { $0.folder == selection.folder }) {
+                ListDetailView(kit: model.kit, session: source.session, listId: selection.id) { id in
+                    self.selection = ListSelection(folder: selection.folder, id: id)
+                }
+                .id(selection)
+            } else {
+                Text(L10n.App.chooseList).foregroundStyle(.secondary)
+            }
+        }
+        // A list of another folder opens in its own folder, as in the Compose app (ADR-0032).
+        .onChange(of: selection) { _, open in
+            if let open, open.folder != session.account.localId { model.kit.activateFolder(localId: open.folder) }
         }
         .navigationTitle(title)
-        .overlay(alignment: .bottom) { UndoBanner(undo: model.kit.undo).padding(.bottom, 16) }
+        // Above the add field of the list detail.
+        .overlay(alignment: .bottom) { UndoBanner(undo: model.kit.undo).padding(.bottom, 72) }
     }
 
     /// The shared folders (ADR-0017): switch, show all at once (ADR-0032), or add one.
