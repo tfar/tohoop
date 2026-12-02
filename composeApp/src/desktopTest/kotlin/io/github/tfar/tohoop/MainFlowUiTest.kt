@@ -30,6 +30,7 @@ import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -97,6 +98,20 @@ class MainFlowUiTest {
             waitForIdle()
             onNodeWithText("Done").assertIsDisplayed()
             onNodeWithContentDescription("Mark Brot as not done").assertIsDisplayed()
+        }
+
+    @Test
+    fun cancelClosesTheTaskEditorWithoutDeleting() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            runBlocking { data.fill() }
+            setContent { TohoopTheme { ListDetailScreen(detail(data, data.household), onBack = {}, onOpenList = {}) } }
+            onNodeWithText("Spüle putzen").performClick()
+            onNodeWithText("Edit task").assertIsDisplayed()
+            onNodeWithText("Cancel").performClick()
+            waitForIdle()
+            assertEquals(0, onAllNodes(hasText("Edit task")).fetchSemanticsNodes().size, "the editor is closed")
+            onNodeWithText("Spüle putzen").assertIsDisplayed()
         }
 
     @Test
