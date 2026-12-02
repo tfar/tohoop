@@ -76,6 +76,10 @@ struct MainView: View {
                 }
                 .id(open)
             }
+        case .allTasks:
+            // All shown folders: the merged overview or the active one (ADR-0035).
+            AllTasksView(kit: model.kit, sources: sources) { selection = .list($0) }
+                .id(sources.map { $0.folder }.joined(separator: "|"))
         case .stats:
             StatsView(kit: model.kit, session: session).id(session.account.localId)
         case .people:

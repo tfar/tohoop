@@ -12,6 +12,8 @@ import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateTarget
 import io.github.tfar.tohoop.core.data.dataModule
 import io.github.tfar.tohoop.core.data.macosDataModule
+import io.github.tfar.tohoop.feature.lists.AllTasksUiState
+import io.github.tfar.tohoop.feature.lists.AllTasksViewModel
 import io.github.tfar.tohoop.feature.lists.FolderSource
 import io.github.tfar.tohoop.feature.lists.ListsUiState
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
@@ -144,6 +146,10 @@ public class Screens internal constructor(
         Screen.of(main, { koin.get() }) { it.state }
 
     public fun lists(folders: List<FolderSource>): Screen<ListsViewModel, ListsUiState> =
+        Screen.of(main, { koin.get { parametersOf(folders) } }) { it.state }
+
+    /** All open tasks of the shown folders (ADR-0035). */
+    public fun allTasks(folders: List<FolderSource>): Screen<AllTasksViewModel, AllTasksUiState> =
         Screen.of(main, { koin.get { parametersOf(folders) } }) { it.state }
 
     public fun listDetail(
