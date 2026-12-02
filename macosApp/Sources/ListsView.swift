@@ -4,9 +4,9 @@ import TohoopKit
 /// The list overview (ADR-0032), as `ListsScreen` in Compose: favorites, then the list tree.
 struct ListsView: View {
     @State private var model: ScreenModel<ListsViewModel, ListsUiState>
-    @Binding var selection: ListSelection?
+    @Binding var selection: SidebarItem?
 
-    init(kit: TohoopKit, sources: [FolderSource], selection: Binding<ListSelection?>) {
+    init(kit: TohoopKit, sources: [FolderSource], selection: Binding<SidebarItem?>) {
         _model = State(initialValue: ScreenModel(kit.screens.lists(folders: sources)))
         _selection = selection
     }
@@ -16,6 +16,12 @@ struct ListsView: View {
     var body: some View {
         let state = model.state.value
         List(selection: $selection) {
+            // The app's other places, as the bar or rail in Compose (ADR-0037).
+            Section {
+                ForEach(SidebarItem.destinations, id: \.self) { item in
+                    Label(item.title, systemImage: item.symbol).tag(item)
+                }
+            }
             if state.tree.isEmpty {
                 Text(L10n.Lists.listsEmpty).foregroundStyle(.secondary)
             }
@@ -23,14 +29,14 @@ struct ListsView: View {
                 Section(L10n.Lists.listsFavorites) {
                     ForEach(state.favorites, id: \.self) { row in
                         ListRowView(row: row, events: events, treeControls: false)
-                            .tag(ListSelection(row))
+                            .tag(SidebarItem.list(ListSelection(row)))
                     }
                 }
             }
             Section(state.favorites.isEmpty ? "" : L10n.Lists.listsAll) {
                 ForEach(state.tree, id: \.self) { row in
                     ListRowView(row: row, events: events, treeControls: true)
-                        .tag(ListSelection(row))
+                        .tag(SidebarItem.list(ListSelection(row)))
                 }
             }
         }
@@ -56,6 +62,32 @@ struct ListsView: View {
             }
         }
     }
+}
+
+/// What the sidebar shows on the right: one of the app's places, or a list.
+enum SidebarItem: Hashable {
+    case people
+    case list(ListSelection)
+
+    /// The places above the lists, in the order of the Compose bar.
+    static let destinations: [SidebarItem] = [.people]
+
+    var title: String {
+        switch self {
+        case .people: L10n.App.navPeople
+        case .list: ""
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .people: "person.2"
+        case .list: "list.bullet"
+        }
+    }
+
+    /// People and Statistics belong to one folder: the merged overview asks which (ADR-0032).
+    var needsFolder: Bool { self == .people }
 }
 
 /// The open list: its folder and id. A list can show twice, as favorite and in the tree.

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TohoopKit
 
@@ -20,6 +21,11 @@ enum Palette {
         case "grey": .gray
         default: nil
         }
+    }
+
+    /// The AppKit color for a token name, for drawing outside SwiftUI (the QR code).
+    static func nsColor(_ name: String?) -> NSColor? {
+        color(name).map { NSColor($0) }
     }
 
     /// The localized name of a color, for VoiceOver and the picker.
