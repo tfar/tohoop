@@ -6,6 +6,7 @@
     <string name="action_edit_profile">Edit my profile</string>
     <string name="action_add_device">Link a device</string>
     <string name="action_remove_device">Remove %1$s</string>
+    <string name="action_remove">Remove</string>
     <string name="profile_title">My profile</string>
     <string name="profile_nickname">Nickname (optional)</string>
     <string name="profile_emoji">Avatar</string>
