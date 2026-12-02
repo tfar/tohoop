@@ -91,22 +91,6 @@ func onboardingMessage(_ error: OnboardingError) -> String? {
     }
 }
 
-/// A text field that sends each change to the ViewModel, which owns the text.
-private struct BoundField: View {
-    let label: String
-    let text: String
-    let enabled: Bool
-    let onChange: (String) -> Void
-    var onSubmit: () -> Void = {}
-
-    var body: some View {
-        TextField(label, text: Binding(get: { text }, set: onChange))
-            .textFieldStyle(.roundedBorder)
-            .disabled(!enabled)
-            .onSubmit(onSubmit)
-    }
-}
-
 // MARK: - Steps
 
 private struct ServerStep: View {
