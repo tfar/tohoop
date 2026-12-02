@@ -166,8 +166,6 @@ struct AboutView: View {
             Text(L10n.Settings.version(state.version)).font(.headline)
             Text(L10n.Settings.aboutSystem(state.system))
             Text(L10n.Settings.aboutSyncFormat(Int(state.syncFormat)))
-            // The native framework's library list needs a build change (ADR-0026); until then
-            // the section shows only when there are libraries.
             if state.libraryCount > 0 {
                 Text(L10n.Settings.aboutLicenses).font(.title3).padding(.top, 16).accessibilityAddTraits(.isHeader)
                 Text(countText(Int(state.libraryCount), one: L10n.Settings.aboutLibrariesOne, other: L10n.Settings.aboutLibrariesOther))
@@ -191,5 +189,6 @@ struct AboutView: View {
         }
         .padding()
         .frame(width: 460, alignment: .leading)
+        .frame(minHeight: state.libraryCount > 0 ? 560 : 0)
     }
 }

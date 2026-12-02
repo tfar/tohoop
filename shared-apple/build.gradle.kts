@@ -1,6 +1,13 @@
 // TohoopKit: the Kotlin/Native framework that the SwiftUI app on macOS uses (ADR-0033).
 plugins {
     alias(libs.plugins.tohoop.apple.framework)
+    alias(libs.plugins.tohoop.licenses)
+}
+
+// ADR-0026: the native About window lists what the framework ships, as the other apps do.
+tohoopLicenses {
+    configuration.set("macosArm64CompileKlibraries")
+    packageName.set("io.github.tfar.tohoop.apple")
 }
 
 kotlin {
@@ -24,6 +31,9 @@ kotlin {
         }
     }
     sourceSets {
+        macosMain {
+            kotlin.srcDir(tasks.named<GenerateLicensesTask>("generateLicenses").flatMap { it.outputDir })
+        }
         macosMain.dependencies {
             api(projects.core.model)
             api(projects.core.data)

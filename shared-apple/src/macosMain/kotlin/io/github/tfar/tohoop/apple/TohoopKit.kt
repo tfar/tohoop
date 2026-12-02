@@ -12,6 +12,7 @@ import io.github.tfar.tohoop.core.data.SyncTrigger
 import io.github.tfar.tohoop.core.data.UpdateTarget
 import io.github.tfar.tohoop.core.data.dataModule
 import io.github.tfar.tohoop.core.data.macosDataModule
+import io.github.tfar.tohoop.core.model.LicenseCatalog
 import io.github.tfar.tohoop.feature.lists.AllTasksUiState
 import io.github.tfar.tohoop.feature.lists.AllTasksViewModel
 import io.github.tfar.tohoop.feature.lists.FolderSource
@@ -211,7 +212,8 @@ private fun appleModules(
             single { SummaryScheduler { } }
             // No self-update yet: the native release asset comes with ADR-0014 support.
             single { UpdateTarget(AppVersion.parse(platform.appVersion) ?: AppVersion(0, 0, 0), assetSuffix = null) }
-            single { platform.licenses }
+            // The libraries of this framework, from the build (ADR-0026).
+            single { LicenseCatalog { GENERATED_LICENSES } }
             single { AttachmentPlatform(get(), platform.imageShrinker, Dispatchers.IO) }
             single { platform.updateInstaller }
             // Local changes go up after the send delay while the app runs, as on desktop.

@@ -23,8 +23,6 @@ final class MacPlatform: NSObject, ApplePlatform {
     var summaryNotifier: SummaryNotifier { DockSummaryNotifier() }
     var imageShrinker: ImageShrinker { ImageIOShrinker() }
     var updateInstaller: UpdateInstaller { OpenFileUpdateInstaller() }
-    // The license list of the native build comes with the About screen (ADR-0026).
-    var licenses: LicenseCatalog { NativeLicenses() }
 }
 
 /// Ed25519 and SHA-256 with CryptoKit, for the update check (ADR-0014).
@@ -115,10 +113,6 @@ final class OpenFileUpdateInstaller: NSObject, UpdateInstaller {
         DispatchQueue.main.async { NSWorkspace.shared.open(file) }
         completionHandler(nil)
     }
-}
-
-final class NativeLicenses: NSObject, LicenseCatalog {
-    func libraries() -> [ThirdPartyLibrary] { [] }
 }
 
 extension KotlinByteArray {
