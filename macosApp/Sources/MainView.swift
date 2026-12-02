@@ -7,7 +7,9 @@ struct MainView: View {
     let session: SessionStateConnected
     @State private var overview: Observed<Overview>
     @State private var folders: Observed<FolderList>
-    @State private var selection: ListSelection?
+    @State private var selection: SidebarItem?
+    /// In the merged overview, the place that waits for the choice of a folder (ADR-0032).
+    @State private var askingFolder: SidebarItem?
 
     init(model: AppModel, session: SessionStateConnected) {
         self.model = model
@@ -35,22 +37,50 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 240, ideal: 300)
                 .toolbar { ToolbarItem(placement: .navigation) { folderMenu } }
         } detail: {
-            if let selection, let source = sources.first(where: { $0.folder == selection.folder }) {
-                ListDetailView(kit: model.kit, session: source.session, listId: selection.id) { id in
-                    self.selection = ListSelection(folder: selection.folder, id: id)
-                }
-                .id(selection)
-            } else {
-                Text(L10n.App.chooseList).foregroundStyle(.secondary)
-            }
+            detail
         }
         // A list of another folder opens in its own folder, as in the Compose app (ADR-0032).
-        .onChange(of: selection) { _, open in
-            if let open, open.folder != session.account.localId { model.kit.activateFolder(localId: open.folder) }
+        .onChange(of: selection) { old, new in
+            switch new {
+            case let .list(open) where open.folder != session.account.localId:
+                model.kit.activateFolder(localId: open.folder)
+            case let .some(item) where item.needsFolder && overview.value.merged != nil:
+                askingFolder = item
+                selection = old
+            default:
+                break
+            }
+        }
+        .confirmationDialog(L10n.App.folderPickTitle, isPresented: Binding(get: { askingFolder != nil }, set: { if !$0 { askingFolder = nil } })) {
+            ForEach(folders.value.folders, id: \.localId) { folder in
+                Button(folder.name) {
+                    let item = askingFolder
+                    askingFolder = nil
+                    model.kit.activateFolder(localId: folder.localId)
+                    selection = item
+                }
+            }
         }
         .navigationTitle(title)
         // Above the add field of the list detail.
         .overlay(alignment: .bottom) { UndoBanner(undo: model.kit.undo).padding(.bottom, 72) }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch selection {
+        case let .list(open):
+            if let source = sources.first(where: { $0.folder == open.folder }) {
+                ListDetailView(kit: model.kit, session: source.session, listId: open.id) { id in
+                    selection = .list(ListSelection(folder: open.folder, id: id))
+                }
+                .id(open)
+            }
+        case .people:
+            PeopleView(kit: model.kit, session: session).id(session.account.localId)
+        case nil:
+            Text(L10n.App.chooseList).foregroundStyle(.secondary)
+        }
     }
 
     /// The shared folders (ADR-0017): switch, show all at once (ADR-0032), or add one.
