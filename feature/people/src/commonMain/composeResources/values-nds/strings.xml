@@ -6,8 +6,8 @@
     <string name="this_device">Dit Reedschop</string>
     <string name="action_edit_profile">Mien Profil bearbeiden</string>
     <string name="action_add_device">Reedschop verknütten</string>
-    <string name="action_remove_device">%1$s wegdoon</string>
-    <string name="action_remove">Wegdoon</string>
+    <string name="action_remove_device">%1$s wegnehmen</string>
+    <string name="action_remove">Wegnehmen</string>
     <string name="profile_title">Mien Profil</string>
     <string name="profile_nickname">Ökelnaam (wenn du wullt)</string>
     <string name="profile_emoji">Avatar</string>
@@ -17,7 +17,7 @@
     <string name="offer_valid_until">Güllig bet %1$s</string>
     <string name="offer_expired">Disse Code is aflopen. Maak em to un maak en nee'n.</string>
     <string name="offer_qr_description">QR-Code för dat Verknütten vun en Reedschop för %1$s</string>
-    <string name="remove_title">%1$s wegdoon?</string>
+    <string name="remove_title">%1$s wegnehmen?</string>
     <string name="remove_text">Dat Reedschop verswinnt ut disse List. Dat behöllt den Togriep op den gemeensamen Ordner, bet du sien App-Passwoort in Nextcloud torüchtreckst.</string>
     <string name="action_close">Tomaken</string>
     <string name="profile_nickname_hint">Is to sehn, wenn een op dien Avatar wiest oder em drückt höllt.</string>
