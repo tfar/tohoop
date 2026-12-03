@@ -17,11 +17,19 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 derived="$root/build/macos-release"
 
+# Create the string catalog first, so that Xcode plans its .lproj outputs (project.yml).
+./gradlew :shared-apple:generateStringCatalog
 xcodegen generate --spec macosApp/project.yml
 xcodebuild -project macosApp/Tohoop.xcodeproj -scheme Tohoop -configuration Release \
   -derivedDataPath "$derived" \
   MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build_number" \
   build
+
+app="$derived/Build/Products/Release/Tohoop.app"
+for language in en de nds; do
+  [ -f "$app/Contents/Resources/$language.lproj/Localizable.strings" ] ||
+    { echo "The app has no $language strings" >&2; exit 1; }
+done
 
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
