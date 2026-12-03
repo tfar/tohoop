@@ -44,11 +44,9 @@
     <string name="last_done_ago_other">Toletzt vör %1$d Daag daan</string>
     <string name="editor_repeat">Wedderhalen</string>
     <string name="repeat_none">Keen Wedderhalen</string>
-    <string name="repeat_after_done">Daag na dat letzte Doon</string>
-    <string name="repeat_every_n">All poor Daag, fast</string>
+    <string name="repeat_after_done">Na dat letzte Doon</string>
+    <string name="repeat_every_n">An faste Daag</string>
     <string name="repeat_weekdays">An Weekdaag</string>
-    <string name="repeat_days">All woveel Daag</string>
-    <string name="repeat_days_error">Giff 1 bet 3650 Daag in.</string>
     <string name="weekday_monday">Maandag</string>
     <string name="weekday_tuesday">Dingsdag</string>
     <string name="weekday_wednesday">Middeweken</string>
@@ -138,4 +136,14 @@
     <string name="quick_add_no_lists">Noch keen Listen. Maak Tohoop op, verbinn en deelt Ordner un maak en List.</string>
     <string name="sort_reversed">Ümdreihte Reeg</string>
     <string name="quick_due">Fällig: %1$s</string>
+    <string name="repeat_every">All</string>
+    <string name="repeat_unit_days">Daag</string>
+    <string name="repeat_unit_weeks">Weken</string>
+    <string name="repeat_unit_months">Maanden</string>
+    <string name="repeat_count_error">Giff 1 bet %1$d in.</string>
+    <string name="repeat_weeks">All woveel Weken</string>
+    <string name="repeat_weeks_error">Giff 1 bet 52 Weken in.</string>
+    <string name="repeat_start">Fangt an'n %1$s an</string>
+    <string name="repeat_start_change">Anfang ännern</string>
+    <string name="repeat_unit">Eenheit</string>
 </resources>

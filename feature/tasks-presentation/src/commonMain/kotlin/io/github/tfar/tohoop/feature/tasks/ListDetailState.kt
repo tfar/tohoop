@@ -129,10 +129,45 @@ public enum class RepeatKind {
 
 public data class RecurrenceDraft(
     val kind: RepeatKind = RepeatKind.NONE,
-    /** Interval in days as typed. Validated on save. */
-    val days: String = "7",
+    /** The interval as typed, in [unit]. Validated on save. */
+    val count: String = "7",
     val weekdays: Set<DayOfWeek> = emptySet(),
-)
+    /** Days, weeks or calendar months (ADR-0042). */
+    val unit: IntervalUnit = IntervalUnit.DAYS,
+    /** The week rhythm of "On weekdays" as typed: every N-th week (ADR-0042). */
+    val weeks: String = "1",
+    /** The start date of a fixed schedule or a week rhythm; null: today, or the stored one. */
+    val anchor: LocalDate? = null,
+) {
+    /** True if [count] is a valid interval in [unit]. */
+    public val countValid: Boolean get() = count.trim().toIntOrNull()?.let { it in 1..unit.max } == true
+
+    /** True if [weeks] is 1 to 52. */
+    public val weeksValid: Boolean get() = weeks.trim().toIntOrNull()?.let { it in 1..MAX_WEEKS } == true
+
+    /** A fixed schedule or a week rhythm has a start date to show (ADR-0042 rule 4). */
+    public val hasStart: Boolean
+        get() =
+            kind == RepeatKind.EVERY_N_DAYS ||
+                (kind == RepeatKind.WEEKDAYS && (weeks.trim().toIntOrNull() ?: 1) > 1)
+
+    internal companion object {
+        const val MAX_WEEKS = 52
+    }
+}
+
+/** The unit of a repeat interval (ADR-0042). [max] is about ten years. */
+public enum class IntervalUnit(
+    public val max: Int,
+) {
+    DAYS(MAX_DAYS),
+    WEEKS(MAX_DAYS / DAYS_PER_WEEK),
+    MONTHS(MAX_MONTHS),
+}
+
+private const val MAX_DAYS = 3650
+private const val DAYS_PER_WEEK = 7
+private const val MAX_MONTHS = 120
 
 /** One entry of a task's completion history. */
 public data class HistoryEntry(

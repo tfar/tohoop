@@ -3,8 +3,6 @@ package io.github.tfar.tohoop.apple
 import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.MoveTarget
-import io.github.tfar.tohoop.feature.tasks.RecurrenceDraft
-import io.github.tfar.tohoop.feature.tasks.RepeatKind
 import io.github.tfar.tohoop.feature.tasks.StampUi
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
@@ -21,18 +19,6 @@ public fun TaskDraft.withQuantity(quantity: String): TaskDraft = copy(quantity =
 
 public fun TaskDraft.withNotes(notes: String): TaskDraft = copy(notes = notes)
 
-public fun RecurrenceDraft.withKind(kind: RepeatKind): RecurrenceDraft = copy(kind = kind)
-
-/** Keeps digits only, at most four, as the Compose field does. */
-public fun RecurrenceDraft.withDays(days: String): RecurrenceDraft =
-    copy(days = days.filter(Char::isDigit).take(MAX_DIGITS))
-
-public fun RecurrenceDraft.toggling(day: DayOfWeek): RecurrenceDraft =
-    copy(weekdays = if (day in weekdays) weekdays - day else weekdays + day)
-
-/** True if the typed interval is 1 to 3650 days. */
-public fun RecurrenceDraft.daysValid(): Boolean = days.trim().toIntOrNull()?.let { it in 1..MAX_DAYS } == true
-
 /** Monday to Sunday, the order of the Compose editor. */
 public fun weekdays(): List<DayOfWeek> = DayOfWeek.entries
 
@@ -47,6 +33,3 @@ public fun recentTargets(
     targets: List<MoveTarget>,
     recent: List<ListId>,
 ): List<MoveTarget> = recent.mapNotNull { id -> targets.firstOrNull { it.id == id && !it.current } }
-
-private const val MAX_DAYS = 3650
-private const val MAX_DIGITS = 4

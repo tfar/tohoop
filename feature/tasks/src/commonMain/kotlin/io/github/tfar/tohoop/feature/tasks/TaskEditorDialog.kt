@@ -61,7 +61,7 @@ internal fun TaskEditorDialog(
                 editor.parentTitle?.let { ParentNote(it) }
                 editor.subTasks?.let { SubTaskSection(editor, it, viewModel.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
-                if (editor.parentTitle == null) RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
+                if (editor.parentTitle == null) RecurrenceSection(editor.recurrence, today, events::onRecurrenceChange)
                 today?.takeIf { editor.canPostpone }?.let { PostponeButtons(editor.id, it, viewModel.postpone) }
                 today?.takeIf { editor.canSetDue }?.let { DueDateSection(editor, it, viewModel.postpone) }
                 editor.stats?.let { TaskStatsSection(it) }

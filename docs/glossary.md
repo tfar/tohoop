@@ -67,6 +67,11 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Postpone | postpone | verschieben | verschuven | ADR-0040 |
 | Plan the day | plan the day | Tag planen | Dag planen | Card view in All tasks, ADR-0040 |
 | Later (Plan the day) | later | später | later | Leaves the task as it is and shows the next card, ADR-0040 |
+| After last done (`floating`) | after last done | nach dem letzten Erledigen | na dat letzte Doon | Repeat kind, ADR-0011 |
+| On fixed dates (`everyNDays`) | on fixed dates | an festen Terminen | an faste Daag | Repeat kind, ADR-0011 |
+| Calendar month | month | Monat | Maand | Repeat unit, keeps the day of the month, ADR-0042 |
+| Week rhythm | every N weeks | alle N Wochen | all N Weken | Weekday repeats in every N-th week, ADR-0042 |
+| Start (of a repeat) | starts | beginnt | fangt an | Anchor date of a fixed schedule, ADR-0042 |
 | Reverse order | reverse order | umgekehrte Reihenfolge | ümdreihte Reeg | Sort menu, ADR-0039 |
 | History (completions) | history | Verlauf | Verloop | Task editor |
 | Undo | undo | rückgängig | trüchnehmen | Button label; the action is "rückgängig machen" (row above) |

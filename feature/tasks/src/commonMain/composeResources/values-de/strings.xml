@@ -44,11 +44,9 @@
     <string name="last_done_ago_other">Zuletzt vor %1$d Tagen erledigt</string>
     <string name="editor_repeat">Wiederholen</string>
     <string name="repeat_none">Keine Wiederholung</string>
-    <string name="repeat_after_done">Tage nach dem letzten Erledigen</string>
-    <string name="repeat_every_n">Alle paar Tage, fest</string>
+    <string name="repeat_after_done">Nach dem letzten Erledigen</string>
+    <string name="repeat_every_n">An festen Terminen</string>
     <string name="repeat_weekdays">An Wochentagen</string>
-    <string name="repeat_days">Alle wie viele Tage</string>
-    <string name="repeat_days_error">Gib 1 bis 3650 Tage ein.</string>
     <string name="weekday_monday">Montag</string>
     <string name="weekday_tuesday">Dienstag</string>
     <string name="weekday_wednesday">Mittwoch</string>
@@ -138,4 +136,14 @@
     <string name="quick_add_no_lists">Noch keine Listen. Öffne Tohoop, verbinde einen geteilten Ordner und lege eine Liste an.</string>
     <string name="sort_reversed">Umgekehrte Reihenfolge</string>
     <string name="quick_due">Fällig: %1$s</string>
+    <string name="repeat_every">Alle</string>
+    <string name="repeat_unit_days">Tage</string>
+    <string name="repeat_unit_weeks">Wochen</string>
+    <string name="repeat_unit_months">Monate</string>
+    <string name="repeat_count_error">Gib 1 bis %1$d ein.</string>
+    <string name="repeat_weeks">Alle wie viele Wochen</string>
+    <string name="repeat_weeks_error">Gib 1 bis 52 Wochen ein.</string>
+    <string name="repeat_start">Beginnt am %1$s</string>
+    <string name="repeat_start_change">Beginn ändern</string>
+    <string name="repeat_unit">Einheit</string>
 </resources>
