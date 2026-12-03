@@ -10,7 +10,7 @@ import org.koin.dsl.module
 public fun tasksModule(): Module =
     module {
         // Quick add (ADR-0030): the parameter is the shared or empty text.
-        viewModel { params -> QuickAddViewModel(get(), params.get<String>()) }
+        viewModel { params -> QuickAddViewModel(get(), params.get<String>(), get()) }
         viewModel { params ->
             ListDetailViewModel(params.get<SessionState.Connected>(), ListId(params.get<String>()), get(), get())
         }
