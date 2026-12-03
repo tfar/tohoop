@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.sync
 import io.github.tfar.tohoop.core.model.CompletionId
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.UserId
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Instant
 
@@ -127,6 +128,17 @@ public object Fields {
 
     /** Set field of a task: attachments as small JSON objects (ADR-0029, added in format 1.x). */
     public const val ATTACHMENTS: String = "attachments"
+
+    /**
+     * Task: "postpone.<date>" = "skip" or an ISO date, for the occurrence ADR-0011 dates
+     * <date> (ADR-0040, added in format 1.x). Older apps ignore it.
+     */
+    public fun postpone(occurrence: LocalDate): String = POSTPONE_PREFIX + occurrence
+
+    public const val POSTPONE_PREFIX: String = "postpone."
+
+    /** The value of a skipped occurrence in a "postpone.<date>" field. */
+    public const val SKIP: String = "skip"
 
     /** Set field of a user: favorite list ids. */
     public const val FAVORITES: String = "favorites"

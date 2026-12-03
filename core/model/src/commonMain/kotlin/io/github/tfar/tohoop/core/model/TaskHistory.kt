@@ -49,21 +49,27 @@ public object TaskHistory {
     /**
      * The occurrences of [task] in time order, each with its due date: the first due date of the
      * schedule for the first one, else the due date after the previous occurrence (ADR-0011).
-     * [dueOn] lets a caller replace a due date, for postponed occurrences (ADR-0040).
+     * Skipped occurrences are passed over and postponed ones are due on their new date
+     * (ADR-0040), so a skip neither counts nor breaks a streak.
      */
     public fun occurrences(
         task: Task,
         completions: Collection<Completion>,
         zone: TimeZone,
-        dueOn: (LocalDate) -> LocalDate = { it },
     ): List<DueOccurrence> {
         val recurrence = task.recurrence ?: return emptyList()
         val own = completions.filter { it.taskId == task.id }
         var lastDone: Instant? = null
         return CompletionStats.occurrences(own).map { occurrence ->
-            val due = Scheduler.dueAfter(recurrence, lastDone, task.createdAt, zone).toLocalDateTime(zone).date
+            val planned = Scheduler.dueAfter(recurrence, lastDone, task.createdAt, zone)
+            val due =
+                Scheduler
+                    .resolve(recurrence, task.postponed, planned, zone)
+                    .second
+                    .toLocalDateTime(zone)
+                    .date
             lastDone = own.filter { it.id in occurrence.completions }.maxOf { it.at }
-            DueOccurrence(occurrence, dueOn(due))
+            DueOccurrence(occurrence, due)
         }
     }
 

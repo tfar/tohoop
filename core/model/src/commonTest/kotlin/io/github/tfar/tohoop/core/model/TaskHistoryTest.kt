@@ -105,10 +105,18 @@ class TaskHistoryTest {
     @Test
     fun aPostponedDueDateCountsForOnTime() {
         val completions = listOf(done("2026-11-02T10:00"), done("2026-11-11T10:00"))
-        val postponed =
-            TaskHistory.occurrences(weekly(), completions, zone) { due ->
-                if (due == LocalDate(2026, 11, 9)) LocalDate(2026, 11, 12) else due
-            }
+        val task = weekly().copy(postponed = mapOf(LocalDate(2026, 11, 9) to Postponement.To(LocalDate(2026, 11, 12))))
+        val postponed = TaskHistory.occurrences(task, completions, zone)
         assertEquals(listOf(true, true), postponed.map { it.onTime(zone) })
+    }
+
+    @Test
+    fun aSkipNeitherCountsNorBreaksTheStreak() {
+        // Due 11-09 skipped, so the next one is due 11-16; done 11-15 is on time.
+        val completions = listOf(done("2026-11-02T10:00"), done("2026-11-15T10:00"))
+        val task = weekly().copy(postponed = mapOf(LocalDate(2026, 11, 9) to Postponement.Skip))
+        val history = TaskHistory.occurrences(task, completions, zone)
+        assertEquals(listOf(LocalDate(2026, 11, 2), LocalDate(2026, 11, 16)), history.map { it.due })
+        assertEquals(Streak(current = 2, best = 2), TaskHistory.streak(history, zone))
     }
 }

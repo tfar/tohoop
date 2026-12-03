@@ -2,10 +2,12 @@ package io.github.tfar.tohoop.core.model
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -23,6 +25,11 @@ public data class TaskSchedule(
     val lastDone: Instant?,
     val due: Instant?,
     val overdueRatio: Double?,
+    /**
+     * The date ADR-0011 gives the open occurrence, before a postponement (ADR-0040). Skip and
+     * Postpone write their field for this date. Null for a task without recurrence.
+     */
+    val occurrence: LocalDate? = null,
 )
 
 public object Scheduler {
@@ -39,9 +46,15 @@ public object Scheduler {
     ): TaskSchedule {
         val lastDone = completions.asSequence().filter { it.taskId == task.id }.maxOfOrNull { it.at }
         val recurrence = task.recurrence ?: return TaskSchedule(lastDone, due = null, overdueRatio = null)
-        val due = dueAfter(recurrence, lastDone, task.createdAt, timeZone)
+        val (occurrence, due) =
+            resolve(
+                recurrence,
+                task.postponed,
+                dueAfter(recurrence, lastDone, task.createdAt, timeZone),
+                timeZone,
+            )
         val ratio = (now - due) / interval(recurrence)
-        return TaskSchedule(lastDone, due, ratio)
+        return TaskSchedule(lastDone, due, ratio, occurrence)
     }
 
     /**
@@ -76,6 +89,35 @@ public object Scheduler {
         } else {
             nextDue(recurrence, lastDone, timeZone)
         }
+
+    /**
+     * Applies skips and postponements to the due time [due] (ADR-0040 rule 2). Returns the
+     * occurrence's own date, which names its field, and the time it is due. A skip moves on to
+     * the next occurrence as if the task was done on the skipped date; that one can be skipped
+     * or postponed too.
+     */
+    public fun resolve(
+        recurrence: Recurrence,
+        postponed: Map<LocalDate, Postponement>,
+        due: Instant,
+        timeZone: TimeZone,
+    ): Pair<LocalDate, Instant> {
+        var current = due
+        var skips = 0
+        while (postponed[current.toLocalDateTime(timeZone).date] == Postponement.Skip && skips < MAX_SKIPS) {
+            current = nextDue(recurrence, current, timeZone)
+            skips++
+        }
+        val local = current.toLocalDateTime(timeZone)
+        val moved =
+            (postponed[local.date] as? Postponement.To)?.let {
+                LocalDateTime(
+                    it.date,
+                    local.time,
+                ).toInstant(timeZone)
+            }
+        return local.date to (moved ?: current)
+    }
 
     /** The typical time between two due dates. The overdue ratio divides by it. */
     public fun interval(recurrence: Recurrence): Duration =
@@ -171,6 +213,9 @@ public object Scheduler {
         }
 
     private const val DAYS_PER_WEEK = 7
+
+    /** Ends a loop of skips; far more than any real chore has. */
+    private const val MAX_SKIPS = 1000
 }
 
 private fun LocalDate.daysUntil(other: LocalDate): Int = (other.toEpochDays() - toEpochDays()).toInt()

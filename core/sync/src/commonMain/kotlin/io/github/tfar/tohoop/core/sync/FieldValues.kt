@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.core.sync
 
 import io.github.tfar.tohoop.core.model.ListKind
+import io.github.tfar.tohoop.core.model.Postponement
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagKind
@@ -24,6 +25,14 @@ public object FieldValues {
     public fun string(value: String?): JsonElement = JsonPrimitive(value)
 
     public fun bool(value: Boolean): JsonElement = JsonPrimitive(value)
+
+    /** A "postpone.<date>" value (ADR-0040); null clears it, for undo. */
+    public fun postponement(value: Postponement?): JsonElement =
+        when (value) {
+            null -> JsonNull
+            Postponement.Skip -> JsonPrimitive(Fields.SKIP)
+            is Postponement.To -> JsonPrimitive(value.date.toString())
+        }
 
     public fun listKind(kind: ListKind): JsonElement = JsonPrimitive(WireNames.LIST_KINDS.getValue(kind))
 
@@ -80,6 +89,13 @@ internal object FieldReader {
             "true" -> true
             "false" -> false
             else -> null
+        }
+
+    fun readPostponement(value: JsonElement?): Postponement? =
+        when (val text = readString(value)) {
+            null -> null
+            Fields.SKIP -> Postponement.Skip
+            else -> runCatching { LocalDate.parse(text) }.getOrNull()?.let(Postponement::To)
         }
 
     fun readListKind(value: JsonElement?): ListKind? = readEnum(value, WireNames.LIST_KINDS)

@@ -10,6 +10,7 @@ import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.PastTitle
+import io.github.tfar.tohoop.core.model.Postponement
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.Tag
@@ -22,6 +23,7 @@ import io.github.tfar.tohoop.core.model.TaskList
 import io.github.tfar.tohoop.core.model.TaskTimes
 import io.github.tfar.tohoop.core.model.User
 import io.github.tfar.tohoop.core.model.UserId
+import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /** The visible repository content: all entities that are not deleted. */
@@ -147,8 +149,19 @@ private fun EntityRecord.toTask(id: TaskId): Task? {
                 .mapNotNull(AttachmentCodec::decode)
                 .distinctBy { it.id }
                 .sortedBy { it.id.value },
+        postponed = postponements(),
     )
 }
+
+/** The "postpone.<date>" fields of a task (ADR-0040); malformed ones are left out. */
+private fun EntityRecord.postponements(): Map<LocalDate, Postponement> =
+    fields
+        .filterKeys { it.startsWith(Fields.POSTPONE_PREFIX) }
+        .mapNotNull { (name, register) ->
+            val day = runCatching { LocalDate.parse(name.removePrefix(Fields.POSTPONE_PREFIX)) }.getOrNull()
+            val value = FieldReader.readPostponement(register.value)
+            if (day != null && value != null) day to value else null
+        }.toMap()
 
 private fun resolveTree(records: Map<String, EntityRecord>): Map<ListId, TaskList> {
     // parent[id] = (parent id, clock of the parentId write). Missing or deleted parents mean top level.

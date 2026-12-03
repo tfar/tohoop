@@ -71,7 +71,23 @@ public data class Task(
     val parentId: TaskId? = null,
     /** Files attached to the task, oldest first (ADR-0029). */
     val attachments: List<Attachment> = emptyList(),
+    /**
+     * Skipped and postponed occurrences of a repeating task, by the date ADR-0011 gives the
+     * occurrence (ADR-0040). They stay after the occurrence, for the streaks of ADR-0038.
+     */
+    val postponed: Map<LocalDate, Postponement> = emptyMap(),
 )
+
+/** What happens to one occurrence of a repeating task instead of its due date (ADR-0040). */
+public sealed interface Postponement {
+    /** The occurrence is not done; the chore continues with the next one. */
+    public data object Skip : Postponement
+
+    /** The occurrence is due on [date] instead. */
+    public data class To(
+        val date: LocalDate,
+    ) : Postponement
+}
 
 public data class Tag(
     val id: TagId,
