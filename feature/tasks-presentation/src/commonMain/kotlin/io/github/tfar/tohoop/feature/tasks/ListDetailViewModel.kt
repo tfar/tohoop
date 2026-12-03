@@ -633,39 +633,53 @@ internal data class RecurrenceChoice(
 )
 
 /**
- * The recurrence for this draft, or null if the input is invalid. An existing fixed schedule
- * keeps its anchor date; a new one starts [today].
+ * The recurrence for this draft, or null if the input is invalid. A fixed schedule or a week
+ * rhythm starts on the chosen date, else on the stored one, else [today] (ADR-0042).
  */
 internal fun RecurrenceDraft.toRecurrence(
     stored: Recurrence?,
     today: LocalDate,
 ): RecurrenceChoice? {
-    val interval = days.trim().toIntOrNull()?.takeIf { it in 1..MAX_INTERVAL_DAYS }
-    return when (kind) {
-        RepeatKind.NONE -> {
-            RecurrenceChoice(null)
+    val n = count.trim().toIntOrNull()?.takeIf { countValid }
+    val start = anchor ?: stored.anchorOrNull() ?: today
+    val value: Recurrence? =
+        when (kind) {
+            RepeatKind.NONE -> return RecurrenceChoice(null)
+            RepeatKind.AFTER_DONE -> n?.let { floating(it) }
+            RepeatKind.EVERY_N_DAYS -> n?.let { fixed(it, start) }
+            RepeatKind.WEEKDAYS -> weekdays(start)
         }
-
-        RepeatKind.AFTER_DONE -> {
-            interval?.let { RecurrenceChoice(Recurrence.Floating(it)) }
-        }
-
-        RepeatKind.EVERY_N_DAYS -> {
-            interval?.let {
-                RecurrenceChoice(
-                    Recurrence.EveryNDays(
-                        it,
-                        (stored as? Recurrence.EveryNDays)?.anchor ?: today,
-                    ),
-                )
-            }
-        }
-
-        RepeatKind.WEEKDAYS -> {
-            weekdays.takeIf { it.isNotEmpty() }?.let { RecurrenceChoice(Recurrence.Weekdays(it)) }
-        }
-    }
+    return value?.let(::RecurrenceChoice)
 }
 
-/** About ten years. Longer intervals are typing errors. */
-private const val MAX_INTERVAL_DAYS = 3650
+private fun RecurrenceDraft.floating(n: Int): Recurrence =
+    when (unit) {
+        IntervalUnit.DAYS -> Recurrence.Floating(n)
+        IntervalUnit.WEEKS -> Recurrence.Floating(n * DAYS_PER_WEEK)
+        IntervalUnit.MONTHS -> Recurrence.Floating.months(n)
+    }
+
+private fun RecurrenceDraft.fixed(
+    n: Int,
+    start: LocalDate,
+): Recurrence =
+    when (unit) {
+        IntervalUnit.DAYS -> Recurrence.EveryNDays(n, start)
+        IntervalUnit.WEEKS -> Recurrence.EveryNDays(n * DAYS_PER_WEEK, start)
+        IntervalUnit.MONTHS -> Recurrence.EveryNDays.months(n, start)
+    }
+
+/** Every week needs no start; a rhythm of N weeks counts from the start's week. */
+private fun RecurrenceDraft.weekdays(start: LocalDate): Recurrence? {
+    val every = weeks.trim().toIntOrNull()?.takeIf { weeksValid } ?: return null
+    return weekdays.takeIf { it.isNotEmpty() }?.let { Recurrence.Weekdays(it, every, start.takeIf { every > 1 }) }
+}
+
+private fun Recurrence?.anchorOrNull(): LocalDate? =
+    when (this) {
+        is Recurrence.EveryNDays -> anchor
+        is Recurrence.Weekdays -> anchor
+        else -> null
+    }
+
+private const val DAYS_PER_WEEK = 7

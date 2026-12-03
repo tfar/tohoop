@@ -43,11 +43,9 @@
     <string name="last_done_ago_other">Last done %1$d days ago</string>
     <string name="editor_repeat">Repeat</string>
     <string name="repeat_none">Does not repeat</string>
-    <string name="repeat_after_done">Days after last done</string>
-    <string name="repeat_every_n">Every few days, fixed</string>
+    <string name="repeat_after_done">After last done</string>
+    <string name="repeat_every_n">On fixed dates</string>
     <string name="repeat_weekdays">On weekdays</string>
-    <string name="repeat_days">Every how many days</string>
-    <string name="repeat_days_error">Enter 1 to 3650 days.</string>
     <string name="weekday_monday">Monday</string>
     <string name="weekday_tuesday">Tuesday</string>
     <string name="weekday_wednesday">Wednesday</string>
@@ -137,4 +135,14 @@
     <string name="quick_add_no_lists">There are no lists yet. Open Tohoop, connect a shared folder and make a list.</string>
     <string name="sort_reversed">Reverse order</string>
     <string name="quick_due">Due: %1$s</string>
+    <string name="repeat_every">Every</string>
+    <string name="repeat_unit_days">Days</string>
+    <string name="repeat_unit_weeks">Weeks</string>
+    <string name="repeat_unit_months">Months</string>
+    <string name="repeat_count_error">Enter 1 to %1$d.</string>
+    <string name="repeat_weeks">Every how many weeks</string>
+    <string name="repeat_weeks_error">Enter 1 to 52 weeks.</string>
+    <string name="repeat_start">Starts %1$s</string>
+    <string name="repeat_start_change">Change start</string>
+    <string name="repeat_unit">Unit</string>
 </resources>

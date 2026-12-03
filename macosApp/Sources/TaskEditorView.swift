@@ -48,7 +48,7 @@ struct TaskEditorView: View {
                 }
                 if let lines = editor.subTasks { SubTaskSection(editor: editor, lines: lines, events: vm.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
-                if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, events: events) }
+                if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, today: today, events: events) }
                 // "Skip this time" and "Postpone" for a repeating task (ADR-0040 rule 4).
                 // The due date of a one-time task (ADR-0041 rule 2).
                 if editor.canSetDue, let today {
@@ -242,9 +242,13 @@ private struct SubTaskSection: View {
     }
 }
 
+/// Recurrence choice (ADR-0011): an interval in days, weeks or calendar months, weekdays with a
+/// week rhythm, and the start date of a fixed schedule (ADR-0042), as in Compose.
 private struct RecurrenceSection: View {
     let draft: RecurrenceDraft
+    let today: Kotlinx_datetimeLocalDate?
     let events: ListDetailViewModel.EditorEvents
+    @State private var pickingStart = false
 
     var body: some View {
         Section(L10n.Tasks.editorRepeat) {
@@ -259,10 +263,19 @@ private struct RecurrenceSection: View {
             .pickerStyle(.radioGroup)
             switch draft.kind {
             case .afterDone, .everyNDays:
-                BoundField(label: L10n.Tasks.repeatDays, text: draft.days) {
-                    events.onRecurrenceChange(draft: draft.withDays(days: $0))
+                BoundField(label: L10n.Tasks.repeatEvery, text: draft.count) {
+                    events.onRecurrenceChange(draft: draft.withCount(count: $0))
                 }
-                if !draft.daysValid() { Text(L10n.Tasks.repeatDaysError).font(.caption).foregroundStyle(.red) }
+                Picker(L10n.Tasks.repeatUnit, selection: Binding(get: { draft.unit },
+                                                                 set: { events.onRecurrenceChange(draft: draft.withUnit(unit: $0)) })) {
+                    Text(L10n.Tasks.repeatUnitDays).tag(IntervalUnit.days)
+                    Text(L10n.Tasks.repeatUnitWeeks).tag(IntervalUnit.weeks)
+                    Text(L10n.Tasks.repeatUnitMonths).tag(IntervalUnit.months)
+                }
+                .pickerStyle(.segmented)
+                if !draft.countValid {
+                    Text(L10n.Tasks.repeatCountError(Int(draft.unit.max))).font(.caption).foregroundStyle(.red)
+                }
             case .weekdays:
                 HStack {
                     ForEach(EditorHelpersKt.weekdays(), id: \.self) { day in
@@ -271,8 +284,28 @@ private struct RecurrenceSection: View {
                             .toggleStyle(.button)
                     }
                 }
+                BoundField(label: L10n.Tasks.repeatWeeks, text: draft.weeks) {
+                    events.onRecurrenceChange(draft: draft.withWeeks(weeks: $0))
+                }
+                if !draft.weeksValid { Text(L10n.Tasks.repeatWeeksError).font(.caption).foregroundStyle(.red) }
             default:
                 EmptyView()
+            }
+            // A fixed schedule or a week rhythm counts from its start (ADR-0042 rule 4).
+            if draft.hasStart, let today {
+                let start = draft.anchor ?? today
+                HStack {
+                    Text(L10n.Tasks.repeatStart(Dates.medium(start)))
+                    Spacer()
+                    Button(L10n.Tasks.repeatStartChange) { pickingStart = true }
+                }
+                .sheet(isPresented: $pickingStart) {
+                    PostponeDateSheet(today: today, initial: start, title: L10n.Tasks.repeatStartChange,
+                                      confirm: L10n.Tasks.repeatStartChange, onPick: {
+                                          events.onRecurrenceChange(draft: draft.withAnchor(anchor: $0))
+                                          pickingStart = false
+                                      }, onCancel: { pickingStart = false })
+                }
             }
         }
     }

@@ -164,11 +164,41 @@ internal class ListDetailBuilder(
 /** The editor form of a stored recurrence. */
 internal fun Recurrence?.toDraft(): RecurrenceDraft =
     when (this) {
-        null -> RecurrenceDraft()
-        is Recurrence.Floating -> RecurrenceDraft(RepeatKind.AFTER_DONE, days.toString())
-        is Recurrence.EveryNDays -> RecurrenceDraft(RepeatKind.EVERY_N_DAYS, days.toString())
-        is Recurrence.Weekdays -> RecurrenceDraft(RepeatKind.WEEKDAYS, weekdays = days)
+        null -> {
+            RecurrenceDraft()
+        }
+
+        is Recurrence.Floating -> {
+            interval(RepeatKind.AFTER_DONE, days, months)
+        }
+
+        is Recurrence.EveryNDays -> {
+            interval(RepeatKind.EVERY_N_DAYS, days, months).copy(anchor = anchor)
+        }
+
+        is Recurrence.Weekdays -> {
+            RecurrenceDraft(
+                RepeatKind.WEEKDAYS,
+                weekdays = days,
+                weeks = weeks.toString(),
+                anchor = anchor,
+            )
+        }
     }
+
+/** An interval in the largest unit that fits: months, whole weeks, else days (ADR-0042). */
+private fun interval(
+    kind: RepeatKind,
+    days: Int,
+    months: Int,
+): RecurrenceDraft =
+    when {
+        months > 0 -> RecurrenceDraft(kind, months.toString(), unit = IntervalUnit.MONTHS)
+        days % DAYS_PER_WEEK == 0 -> RecurrenceDraft(kind, (days / DAYS_PER_WEEK).toString(), unit = IntervalUnit.WEEKS)
+        else -> RecurrenceDraft(kind, days.toString())
+    }
+
+private const val DAYS_PER_WEEK = 7
 
 /** The list [root] and all lists below it. */
 internal fun subtreeOf(

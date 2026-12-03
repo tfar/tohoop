@@ -413,8 +413,9 @@ class ListDetailViewModelTest {
 
             viewModel.tasks.onOpen(tub)
             advanceUntilIdle()
+            // 14 days open as 2 weeks, with the start date (ADR-0042).
             assertEquals(
-                RecurrenceDraft(RepeatKind.EVERY_N_DAYS, "14"),
+                RecurrenceDraft(RepeatKind.EVERY_N_DAYS, "2", unit = IntervalUnit.WEEKS, anchor = today),
                 viewModel.state.value.editor
                     ?.recurrence,
             )
