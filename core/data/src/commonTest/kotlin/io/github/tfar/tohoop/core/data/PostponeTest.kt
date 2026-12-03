@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.model.Postponement
+import io.github.tfar.tohoop.core.model.QuickAdd
 import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
@@ -106,6 +107,51 @@ class PostponeTest {
                     .getValue(bath)
                     .postponed[created.plus(DatePeriod(days = 7))],
                 "after the skip, the next occurrence is postponed",
+            )
+        }
+
+    @Test
+    fun aOneTimeTaskKeepsItsDueDateAndQuickAddSetsIt() =
+        runTest {
+            val session = session()
+            val list = session.commands.lists.create(ListDraft("Home"))
+            val today = LocalDate(2026, 12, 3)
+            val items = listOf(QuickAdd.parse("Insurance by Friday", quantities = false, today = today))
+            val insurance =
+                session.commands.quickAdd
+                    .add(list, items)
+                    .single()
+            assertEquals(
+                LocalDate(2026, 12, 4),
+                session
+                    .view()
+                    .tasks
+                    .getValue(insurance)
+                    .due,
+            )
+            session.commands.tasks.setDue(insurance, LocalDate(2026, 12, 11), postponed = true)
+            assertEquals(
+                UndoKind.POSTPONE,
+                session.coordinator.undoable.value
+                    ?.kind,
+            )
+            session.commands.tasks.setDue(insurance, null)
+            assertEquals(
+                null,
+                session
+                    .view()
+                    .tasks
+                    .getValue(insurance)
+                    .due,
+            )
+            assertTrue(session.coordinator.undo())
+            assertEquals(
+                LocalDate(2026, 12, 11),
+                session
+                    .view()
+                    .tasks
+                    .getValue(insurance)
+                    .due,
             )
         }
 

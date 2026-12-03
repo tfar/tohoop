@@ -137,6 +137,9 @@ public object Fields {
 
     public const val POSTPONE_PREFIX: String = "postpone."
 
+    /** Task: due date of a one-time task, ISO "YYYY-MM-DD" (ADR-0041, added in format 1.x). */
+    public const val DUE: String = "due"
+
     /** The value of a skipped occurrence in a "postpone.<date>" field. */
     public const val SKIP: String = "skip"
 

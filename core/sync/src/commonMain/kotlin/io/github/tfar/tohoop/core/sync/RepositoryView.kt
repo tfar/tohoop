@@ -150,6 +150,7 @@ private fun EntityRecord.toTask(id: TaskId): Task? {
                 .distinctBy { it.id }
                 .sortedBy { it.id.value },
         postponed = postponements(),
+        due = string(Fields.DUE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     )
 }
 

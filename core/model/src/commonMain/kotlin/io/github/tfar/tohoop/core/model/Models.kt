@@ -76,6 +76,8 @@ public data class Task(
      * occurrence (ADR-0040). They stay after the occurrence, for the streaks of ADR-0038.
      */
     val postponed: Map<LocalDate, Postponement> = emptyMap(),
+    /** The due date of a one-time task (ADR-0041); repeating tasks ignore it. */
+    val due: LocalDate? = null,
 )
 
 /** What happens to one occurrence of a repeating task instead of its due date (ADR-0040). */
