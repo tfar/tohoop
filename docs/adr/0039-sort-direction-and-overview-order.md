@@ -23,7 +23,8 @@ alphabetical or by tag. The list overview shows lists only in their manual tree 
    under their parent, and favorites use the same order. The setting is per device
    (`ViewPreferences`): the overview is a personal view, and it also covers the merged
    overview of all folders (ADR-0032).
-5. Sorting by name uses the locale's collation, so "Ä" sorts with "A" in German.
+5. Sorting by name uses the same order as the alphabetical sort of tasks (case-insensitive),
+   so lists and tasks sort alike.
 
 ## Alternatives considered
 
