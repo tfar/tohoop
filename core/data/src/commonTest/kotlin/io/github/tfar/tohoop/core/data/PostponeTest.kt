@@ -3,6 +3,7 @@ package io.github.tfar.tohoop.core.data
 import io.github.tfar.tohoop.core.model.Postponement
 import io.github.tfar.tohoop.core.model.QuickAdd
 import io.github.tfar.tohoop.core.model.Recurrence
+import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.testing.FakeClock
 import io.github.tfar.tohoop.core.testing.FakeRemoteStore
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -16,6 +17,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 
 /** Skip and postpone are task fields and can be undone (ADR-0040). */
 class PostponeTest {
@@ -152,6 +154,35 @@ class PostponeTest {
                     .tasks
                     .getValue(insurance)
                     .due,
+            )
+        }
+
+    @Test
+    fun oneSkipPassesOverAllPastOccurrences() =
+        runTest {
+            val session = session()
+            val list = session.commands.lists.create(ListDraft("Home"))
+            val zone = TimeZone.UTC
+            clock.now -= 5.days
+            val dishes = session.commands.tasks.create(list, TaskDraft("Dishes"))
+            session.commands.completions.setRecurrence(dishes, Recurrence.Floating(1))
+            session.commands.completions.complete(dishes, clock.now())
+            clock.now += 5.days
+            // Done 5 days ago, daily: 4 days overdue. One skip makes it due today (ADR-0043).
+            session.commands.completions.skip(dishes, clock.now(), zone)
+            val task = session.view().tasks.getValue(dishes)
+            assertEquals(4, task.postponed.size)
+            val due = Scheduler.schedule(task, session.view().completions, clock.now(), zone).due
+            assertEquals(clock.now().toLocalDateTime(zone).date, due?.toLocalDateTime(zone)?.date)
+            assertTrue(session.coordinator.undo())
+            assertEquals(
+                emptyMap(),
+                session
+                    .view()
+                    .tasks
+                    .getValue(dishes)
+                    .postponed,
+                "one undo for all",
             )
         }
 
