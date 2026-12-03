@@ -33,9 +33,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -94,6 +96,7 @@ public class ListDetailViewModel(
     public val attachments: AttachmentEvents = AttachmentEvents()
     public val tree: TreeEvents = TreeEvents()
     public val move: MoveEvents = MoveEvents()
+    public val postpone: PostponeEvents = PostponeEvents()
 
     private val commands get() = session.commands
 
@@ -189,6 +192,32 @@ public class ListDetailViewModel(
         public fun onRemoveDone() {
             val lists = if (state.value.flat) subtreeOf(session.coordinator.view.value, listId) else setOf(listId)
             viewModelScope.launch { commands.tasks.deleteDone(lists) }
+        }
+    }
+
+    /** "Skip this time" and "Postpone" for repeating tasks (ADR-0040). */
+    public inner class PostponeEvents internal constructor() {
+        /** Skips the open occurrence of the repeating task [id] (ADR-0040). Undo brings it back. */
+        public fun onSkip(id: TaskId) {
+            viewModelScope.launch { commands.completions.skip(id, clock.now(), timeZone()) }
+        }
+
+        /** Moves the open occurrence of [id] to [days] days from today, for "Tomorrow" and "In 3 days". */
+        public fun onPostpone(
+            id: TaskId,
+            days: Int,
+        ) {
+            val zone = timeZone()
+            val today = clock.now().toLocalDateTime(zone).date
+            onPostponeTo(id, today.plus(DatePeriod(days = days)))
+        }
+
+        /** Moves the open occurrence of [id] to [date], from "Pick a date" (ADR-0040). */
+        public fun onPostponeTo(
+            id: TaskId,
+            date: LocalDate,
+        ) {
+            viewModelScope.launch { commands.completions.postponeTo(id, date, clock.now(), timeZone()) }
         }
     }
 

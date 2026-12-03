@@ -14,6 +14,9 @@ public enum class AppRequest {
 
     /** All open tasks (ADR-0035). */
     ALL_TASKS,
+
+    /** All open tasks with "Plan the day" open, from the daily summary (ADR-0040 rule 5). */
+    PLAN_THE_DAY,
     SETTINGS,
     ABOUT,
 

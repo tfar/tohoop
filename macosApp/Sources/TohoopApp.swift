@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UserNotifications
 import TohoopKit
 
 /// The native macOS app (ADR-0033). The shared Kotlin code (TohoopKit) holds all logic;
@@ -39,8 +40,24 @@ struct TohoopApp: App {
 
 /// Owns the app model, so the app's lifetime events reach TohoopKit.
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let model = AppModel()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    /// A click on the daily summary opens "Plan the day" in All tasks (ADR-0040 rule 5).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let isSummary = response.notification.request.identifier == DockSummaryNotifier.id
+        completionHandler()
+        guard isSummary else { return }
+        _Concurrency.Task { @MainActor in
+            NSApp.activate()
+            self.model.command = .planTheDay
+        }
+    }
 
     /// A delete waits for undo; leaving the app makes it final (ADR-0036 rule 3).
     func applicationWillResignActive(_ notification: Notification) {

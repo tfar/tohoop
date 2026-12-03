@@ -14,9 +14,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.IconAction
@@ -31,6 +33,7 @@ import io.github.tfar.tohoop.feature.tasks.resources.editor_title
 import io.github.tfar.tohoop.feature.tasks.resources.new_tag
 import io.github.tfar.tohoop.feature.tasks.resources.tag_kind_general
 import io.github.tfar.tohoop.feature.tasks.resources.tag_kind_shop
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_cancel as uiCancel
@@ -43,6 +46,7 @@ internal fun TaskEditorDialog(
     viewModel: ListDetailViewModel,
 ) {
     val events = viewModel.editor
+    val today by viewModel.state.map { it.today }.collectAsStateWithLifecycle(null)
     AppAlertDialog(
         onDismissRequest = events::onDismiss,
         title = { Text(stringResource(Res.string.editor_title)) },
@@ -58,6 +62,7 @@ internal fun TaskEditorDialog(
                 editor.subTasks?.let { SubTaskSection(editor, it, viewModel.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
                 if (editor.parentTitle == null) RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
+                today?.takeIf { editor.canPostpone }?.let { PostponeButtons(editor.id, it, viewModel.postpone) }
                 editor.stats?.let { TaskStatsSection(it) }
                 HistorySection(editor.history, events::onUndo)
                 ActivitySection(editor.details, editor.changes)

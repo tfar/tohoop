@@ -57,7 +57,7 @@ final class WorkspaceUrlOpener: NSObject, UrlOpener {
 /// The daily summary as a notification and the dock badge (ADR-0013, ADR-0025), as the JVM
 /// app's tray notifier. macOS shows it only if the user allowed notifications for Tohoop.
 final class DockSummaryNotifier: NSObject, SummaryNotifier {
-    private static let id = "daily-summary"
+    static let id = "daily-summary"
 
     func show(summary: DueSummary, completionHandler: @escaping (Error?) -> Void) {
         let content = UNMutableNotificationContent()

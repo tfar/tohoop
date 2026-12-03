@@ -32,6 +32,8 @@ import io.github.tfar.tohoop.core.ui.formatMedium
 import io.github.tfar.tohoop.core.ui.itemMotion
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
 import io.github.tfar.tohoop.core.ui.resources.ic_check
+import io.github.tfar.tohoop.core.ui.resources.ic_schedule
+import io.github.tfar.tohoop.core.ui.resources.plan_the_day
 import io.github.tfar.tohoop.feature.lists.resources.Res
 import io.github.tfar.tohoop.feature.lists.resources.all_tasks_empty
 import io.github.tfar.tohoop.feature.lists.resources.all_tasks_list_due
@@ -66,9 +68,19 @@ public fun AllTasksScreen(
                 navigation = {
                     onBack?.let { IconAction(UiRes.drawable.ic_arrow_back, stringResource(UiRes.string.uiBack), it) }
                 },
+                actions = {
+                    if (state.canPlan) {
+                        IconAction(
+                            UiRes.drawable.ic_schedule,
+                            stringResource(UiRes.string.plan_the_day),
+                            viewModel::onPlanStart,
+                        )
+                    }
+                },
             )
         },
     ) { padding ->
+        state.plan?.let { plan -> state.today?.let { PlanTheDayDialog(plan, it, viewModel) } }
         if (state.groups.isEmpty()) {
             Text(
                 stringResource(Res.string.all_tasks_empty),

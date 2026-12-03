@@ -79,4 +79,19 @@
     <string name="award_early_bird">Frühaufsteher: 10 Aufgaben vor 8 Uhr</string>
     <string name="award_seven_days">An 7 Tagen in Folge Aufgaben erledigt</string>
     <string name="action_close">Schließen</string>
+    <string name="skip_this_time">Diesmal überspringen</string>
+    <string name="postpone">Verschieben</string>
+    <string name="postpone_tomorrow">Morgen</string>
+    <string name="postpone_in_3_days">In 3 Tagen</string>
+    <string name="postpone_pick_date">Datum wählen…</string>
+    <string name="postpone_title">Verschieben auf</string>
+    <string name="plan_the_day">Tag planen</string>
+    <string name="plan_later">Später</string>
+    <string name="plan_done">Erledigt</string>
+    <string name="plan_left_one">Noch %1$d Aufgabe</string>
+    <string name="plan_left_other">Noch %1$d Aufgaben</string>
+    <string name="plan_nothing_left">Für heute ist nichts mehr offen.</string>
+    <string name="undo_skipped">Übersprungen</string>
+    <string name="undo_postponed">Verschoben</string>
+    <string name="task_more_actions">Weitere Aktionen für %1$s</string>
 </resources>

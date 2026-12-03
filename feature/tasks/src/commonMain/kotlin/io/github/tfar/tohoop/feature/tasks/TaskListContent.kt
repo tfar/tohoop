@@ -76,6 +76,7 @@ import io.github.tfar.tohoop.feature.tasks.resources.sub_task_of
 import io.github.tfar.tohoop.feature.tasks.resources.task_in_list
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_done
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_open
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
@@ -143,6 +144,7 @@ private fun LazyListScope.taskSections(
                     row,
                     viewModel,
                     actions,
+                    state.today,
                     Modifier.reorderable(row.id, movable, reorder, lift) {
                         reorder.drop(listState, order)?.let { (previous, next) ->
                             viewModel.tasks.onMove(row.id, previous, next)
@@ -271,6 +273,7 @@ private fun TaskItem(
     row: TaskRow,
     viewModel: ListDetailViewModel,
     actions: RowActions,
+    today: LocalDate?,
     modifier: Modifier = Modifier,
 ) {
     val events = viewModel.tasks
@@ -329,6 +332,7 @@ private fun TaskItem(
             }
         }
         row.subTasks?.let { SubTaskToggle(row, it, viewModel.tree::onToggleSubTasks) }
+        if (row.schedule != null && today != null) RowPostponeMenu(row, today, viewModel.postpone)
     }
 }
 

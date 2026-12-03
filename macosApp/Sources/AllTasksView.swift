@@ -5,10 +5,12 @@ import TohoopKit
 /// Compose. A click on a task opens its list; the check completes it in its own folder.
 struct AllTasksView: View {
     @State private var model: ScreenModel<AllTasksViewModel, AllTasksUiState>
+    @Binding var planRequested: Bool
     let onOpenList: (ListSelection) -> Void
 
-    init(kit: TohoopKit, sources: [FolderSource], onOpenList: @escaping (ListSelection) -> Void) {
+    init(kit: TohoopKit, sources: [FolderSource], planRequested: Binding<Bool>, onOpenList: @escaping (ListSelection) -> Void) {
         _model = State(initialValue: ScreenModel(kit.screens.allTasks(folders: sources)))
+        _planRequested = planRequested
         self.onOpenList = onOpenList
     }
 
@@ -31,6 +33,73 @@ struct AllTasksView: View {
             }
         }
         .navigationTitle(L10n.Lists.allTasksTitle)
+        .toolbar {
+            if state.canPlan {
+                Button { model.viewModel.onPlanStart() } label: { Label(L10n.Ui.planTheDay, systemImage: "calendar.day.timeline.left") }
+                    .help(L10n.Ui.planTheDay)
+            }
+        }
+        .sheet(isPresented: Binding(get: { state.plan != nil }, set: { if !$0 { model.viewModel.onPlanClose() } })) {
+            if let plan = state.plan, let today = state.today { PlanTheDaySheet(plan: plan, today: today, vm: model.viewModel) }
+        }
+        // A click on the daily summary opens the plan (ADR-0040 rule 5).
+        .onChange(of: planRequested, initial: true) { _, requested in
+            guard requested else { return }
+            model.viewModel.onPlanStart()
+            planRequested = false
+        }
+    }
+}
+
+/// "Plan the day" (ADR-0040 rule 5), as `PlanTheDayDialog` in Compose: one card at a time,
+/// oldest first. Each button writes only its own action; "Later" leaves the task as it is.
+private struct PlanTheDaySheet: View {
+    let plan: PlanUi
+    let today: Kotlinx_datetimeLocalDate
+    let vm: AllTasksViewModel
+    @State private var pickingDate = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L10n.Ui.planTheDay).font(.title2.weight(.semibold))
+            if let card = plan.card {
+                let list = card.mark.map { L10n.Lists.listInFolder(card.listName, $0.name) } ?? card.listName
+                Text([card.quantity, card.title].compactMap { $0 }.joined(separator: " ")).font(.title3)
+                Text(card.due.map { L10n.Lists.allTasksListDue(list, Dates.medium($0)) } ?? list).foregroundStyle(.secondary)
+                Text(countText(Int(plan.left), one: L10n.Ui.planLeftOne, other: L10n.Ui.planLeftOther)).font(.caption)
+                HStack {
+                    Button(L10n.Ui.planDone) { vm.onCheck(row: card) }.keyboardShortcut(.defaultAction)
+                    Button(L10n.Ui.skipThisTime) { vm.onSkip(row: card) }
+                    Menu(L10n.Ui.postpone) {
+                        Button(L10n.Ui.postponeTomorrow) { vm.onPostponeTo(row: card, date: today.plusDays(days: 1)) }
+                        Button(L10n.Ui.postponeIn3Days) { vm.onPostponeTo(row: card, date: today.plusDays(days: 3)) }
+                        Divider()
+                        Button(L10n.Ui.postponePickDate) { pickingDate = true }
+                    }
+                    .fixedSize()
+                    Button(L10n.Ui.planLater) { vm.onPlanLater(row: card) }
+                }
+                .sheet(isPresented: $pickingDate) {
+                    PostponeDateSheet(today: today, onPick: {
+                        vm.onPostponeTo(row: card, date: $0)
+                        pickingDate = false
+                    }, onCancel: { pickingDate = false })
+                }
+            } else {
+                Text(L10n.Ui.planNothingLeft)
+            }
+            HStack {
+                Spacer()
+                Button(L10n.Ui.actionClose, action: vm.onPlanClose).keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 420)
+        // VoiceOver reads the new card when it changes.
+        .accessibilityElement(children: .contain)
+        .onChange(of: plan.card?.title) { _, title in
+            if let title { AccessibilityNotification.Announcement(title).post() }
+        }
     }
 }
 

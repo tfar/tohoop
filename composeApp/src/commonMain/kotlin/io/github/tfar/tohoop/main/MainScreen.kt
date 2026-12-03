@@ -53,14 +53,19 @@ private fun HandleRequests(backStack: SnapshotStateList<Route>) {
                     AppRequest.LISTS, AppRequest.NEW_LIST -> null
                     AppRequest.PEOPLE -> Route.People
                     AppRequest.STATISTICS -> Route.Stats
-                    AppRequest.ALL_TASKS -> Route.AllTasks
+                    AppRequest.ALL_TASKS, AppRequest.PLAN_THE_DAY -> Route.AllTasks
                     AppRequest.SETTINGS -> Route.Settings
                     AppRequest.ABOUT -> Route.About
                 }
             backStack.retainAll { it == Route.Lists }
             route?.let(backStack::add)
-            // The lists pane opens the dialog of NEW_LIST and marks it done itself.
-            if (pending.request != AppRequest.NEW_LIST) requests.done(pending)
+            // The lists pane opens the dialog of NEW_LIST, and All tasks opens "Plan the day";
+            // they mark it done themselves.
+            if (pending.request != AppRequest.NEW_LIST &&
+                pending.request != AppRequest.PLAN_THE_DAY
+            ) {
+                requests.done(pending)
+            }
         }
     }
 }

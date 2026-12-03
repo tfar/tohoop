@@ -79,4 +79,19 @@
     <string name="award_early_bird">Fröhopstaher: 10 Opgaven vör 8 Klock</string>
     <string name="award_seven_days">An 7 Daag achterenanner Opgaven daan</string>
     <string name="action_close">Tomaken</string>
+    <string name="skip_this_time">Dütmal överspringen</string>
+    <string name="postpone">Verschuven</string>
+    <string name="postpone_tomorrow">Morgen</string>
+    <string name="postpone_in_3_days">In 3 Daag</string>
+    <string name="postpone_pick_date">Datum utsöken…</string>
+    <string name="postpone_title">Verschuven op</string>
+    <string name="plan_the_day">Dag planen</string>
+    <string name="plan_later">Later</string>
+    <string name="plan_done">Daan</string>
+    <string name="plan_left_one">Noch %1$d Opgaav</string>
+    <string name="plan_left_other">Noch %1$d Opgaven</string>
+    <string name="plan_nothing_left">För vundaag is nix mehr apen.</string>
+    <string name="undo_skipped">Översprungen</string>
+    <string name="undo_postponed">Verschaven</string>
+    <string name="task_more_actions">Mehr Akschonen för %1$s</string>
 </resources>

@@ -45,6 +45,9 @@ struct MainView: View {
             switch command {
             case let .show(item): selection = item
             case .newList: newList = true
+            case .planTheDay:
+                selection = .allTasks
+                model.planRequested = true
             case nil: return
             }
             model.command = nil
@@ -88,7 +91,7 @@ struct MainView: View {
             }
         case .allTasks:
             // All shown folders: the merged overview or the active one (ADR-0035).
-            AllTasksView(kit: model.kit, sources: sources) { selection = .list($0) }
+            AllTasksView(kit: model.kit, sources: sources, planRequested: Binding(get: { model.planRequested }, set: { model.planRequested = $0 })) { selection = .list($0) }
                 .id(sources.map { $0.folder }.joined(separator: "|"))
         case .stats:
             StatsView(kit: model.kit, session: session).id(session.account.localId)

@@ -21,7 +21,9 @@ struct UndoBanner: View {
         Group {
             if let info = shown {
                 HStack(spacing: 16) {
-                    Text(info.kind == UndoKind.delete_ ? L10n.Ui.undoDeleted : L10n.Ui.undoDone)
+                    Text(info.kind == UndoKind.delete_ ? L10n.Ui.undoDeleted
+                         : info.kind == UndoKind.skip ? L10n.Ui.undoSkipped
+                         : info.kind == UndoKind.postpone ? L10n.Ui.undoPostponed : L10n.Ui.undoDone)
                     Button(L10n.Ui.undoAction) {
                         shown = nil
                         undo.undo()

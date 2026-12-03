@@ -61,6 +61,7 @@ internal class ListDetailBuilder(
             ).build(scopeTasks, local.tagFilter, list.hideDone, mode, list.sortReversed)
         return ListDetailUiState(
             header = ListHeader(list.id, list.name, list.emoji, list.color, list.kind),
+            today = today,
             subLists = if (flat) emptyList() else subLists(),
             sections = sections.sections,
             flat = flat,
@@ -130,6 +131,7 @@ internal class ListDetailBuilder(
             attachments = task.attachments.map { AttachmentUi(it, local.thumbnails[it.id]) },
             attachmentNotice = local.attachmentNotice,
             stats = rows.stats(task),
+            canPostpone = task.recurrence != null,
         )
     }
 

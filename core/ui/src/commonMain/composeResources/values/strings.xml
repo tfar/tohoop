@@ -78,4 +78,19 @@
     <string name="award_early_bird">Early bird: 10 chores before 8:00</string>
     <string name="award_seven_days">Chores on 7 days in a row</string>
     <string name="action_close">Close</string>
+    <string name="skip_this_time">Skip this time</string>
+    <string name="postpone">Postpone</string>
+    <string name="postpone_tomorrow">Tomorrow</string>
+    <string name="postpone_in_3_days">In 3 days</string>
+    <string name="postpone_pick_date">Pick a date…</string>
+    <string name="postpone_title">Postpone to</string>
+    <string name="plan_the_day">Plan the day</string>
+    <string name="plan_later">Later</string>
+    <string name="plan_done">Done</string>
+    <string name="plan_left_one">%1$d task left</string>
+    <string name="plan_left_other">%1$d tasks left</string>
+    <string name="plan_nothing_left">Nothing left for today.</string>
+    <string name="undo_skipped">Skipped</string>
+    <string name="undo_postponed">Postponed</string>
+    <string name="task_more_actions">More actions for %1$s</string>
 </resources>

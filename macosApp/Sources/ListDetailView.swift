@@ -29,7 +29,7 @@ struct ListDetailView: View {
             .navigationTitle([header.emoji, header.name].compactMap { $0 }.joined(separator: " "))
             .toolbar { ListToolbar(state: state, events: vm.view, tasks: vm.tasks, notifications: vm.notifications) }
             .sheet(isPresented: Binding(get: { state.editor != nil && state.move == nil }, set: { if !$0 { vm.editor.onDismiss() } })) {
-                if let editor = state.editor { TaskEditorView(editor: editor, vm: vm) }
+                if let editor = state.editor { TaskEditorView(editor: editor, vm: vm, today: state.today) }
             }
             .sheet(isPresented: Binding(get: { state.move != nil }, set: { if !$0 { vm.move.onDismiss() } })) {
                 if let move = state.move {
@@ -194,6 +194,7 @@ private struct TaskRowView: View {
     let section: TaskSection
     let state: ListDetailUiState
     let vm: ListDetailViewModel
+    @State private var pickingDate = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -219,6 +220,13 @@ private struct TaskRowView: View {
         .contextMenu {
             Button(L10n.Tasks.editorTitle) { vm.tasks.onOpen(id: row.id) }
             Button(L10n.Tasks.actionMoveTo) { vm.move.onOpen(id: row.id) }
+            // Skip and postpone for a repeating task (ADR-0040).
+            if row.schedule != nil, let today = state.today {
+                Divider()
+                PostponeMenuItems(today: today, onSkip: { vm.postpone.onSkip(id: row.id) },
+                                  onPostpone: { vm.postpone.onPostponeTo(id: row.id, date: $0) },
+                                  onPick: { pickingDate = true })
+            }
             Divider()
             if state.canReorder {
                 Button(L10n.Tasks.actionMoveUp) { vm.tree.onMoveUp(row: row) }
@@ -232,6 +240,14 @@ private struct TaskRowView: View {
                 Divider()
             }
             Button(L10n.Ui.actionDelete, role: .destructive) { vm.tasks.onDelete(id: row.id) }
+        }
+        .sheet(isPresented: $pickingDate) {
+            if let today = state.today {
+                PostponeDateSheet(today: today, onPick: {
+                    vm.postpone.onPostponeTo(id: row.id, date: $0)
+                    pickingDate = false
+                }, onCancel: { pickingDate = false })
+            }
         }
     }
 
