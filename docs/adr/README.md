@@ -43,7 +43,8 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0037](0037-adaptive-navigation.md) | Adaptive navigation with a bar or a rail | Accepted |
 | [0038](0038-task-statistics-streaks-and-awards.md) | Per-task statistics, streaks and awards | Accepted |
 | [0039](0039-sort-direction-and-overview-order.md) | Sort direction, and the order of the list overview | Accepted |
-| [0040](0040-skip-postpone-and-plan-the-day.md) | Skip or postpone a repeating task, and plan the day | Accepted |
+| [0040](0040-skip-postpone-and-plan-the-day.md) | Skip or postpone a repeating task, and plan the day | Accepted (skip amended by ADR-0043) |
 | [0041](0041-due-dates-for-one-time-tasks.md) | Due dates for one-time tasks | Accepted |
 | [0042](0042-week-and-month-repeats.md) | Repeats in weeks and calendar months | Accepted |
+| [0043](0043-skip-passes-over-past-occurrences.md) | One skip passes over all past occurrences | Accepted |
 

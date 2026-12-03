@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-03
 - **Deciders:** Maintainer (decided in chat on 2026-12-03)
+- **Amended by:** ADR-0043 (rule 2: one skip passes over all past occurrences)
 
 ## Context
 
