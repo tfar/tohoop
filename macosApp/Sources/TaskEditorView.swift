@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 struct TaskEditorView: View {
     let editor: TaskEditor
     let vm: ListDetailViewModel
+    var today: Kotlinx_datetimeLocalDate?
+    @State private var pickingDate = false
 
     private var events: ListDetailViewModel.EditorEvents { vm.editor }
 
@@ -46,6 +48,27 @@ struct TaskEditorView: View {
                 if let lines = editor.subTasks { SubTaskSection(editor: editor, lines: lines, events: vm.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
                 if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, events: events) }
+                // "Skip this time" and "Postpone" for a repeating task (ADR-0040 rule 4).
+                if editor.canPostpone, let today {
+                    Section {
+                        HStack {
+                            Button(L10n.Ui.skipThisTime) { vm.postpone.onSkip(id: editor.id) }
+                            Menu(L10n.Ui.postpone) {
+                                Button(L10n.Ui.postponeTomorrow) { vm.postpone.onPostponeTo(id: editor.id, date: today.plusDays(days: 1)) }
+                                Button(L10n.Ui.postponeIn3Days) { vm.postpone.onPostponeTo(id: editor.id, date: today.plusDays(days: 3)) }
+                                Divider()
+                                Button(L10n.Ui.postponePickDate) { pickingDate = true }
+                            }
+                            .fixedSize()
+                        }
+                    }
+                    .sheet(isPresented: $pickingDate) {
+                        PostponeDateSheet(today: today, onPick: {
+                            vm.postpone.onPostponeTo(id: editor.id, date: $0)
+                            pickingDate = false
+                        }, onCancel: { pickingDate = false })
+                    }
+                }
                 if let stats = editor.stats {
                     Section(L10n.Ui.taskStatsTitle) {
                         TaskStatsBlock(total: Int(stats.total), currentStreak: Int(stats.currentStreak), bestStreak: Int(stats.bestStreak),

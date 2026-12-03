@@ -26,6 +26,8 @@ import io.github.tfar.tohoop.core.ui.resources.Res
 import io.github.tfar.tohoop.core.ui.resources.undo_action
 import io.github.tfar.tohoop.core.ui.resources.undo_deleted
 import io.github.tfar.tohoop.core.ui.resources.undo_done
+import io.github.tfar.tohoop.core.ui.resources.undo_postponed
+import io.github.tfar.tohoop.core.ui.resources.undo_skipped
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -50,7 +52,15 @@ internal fun UndoHost(
         // An undo shows an older change again; only new changes get a snackbar.
         if (info == null || info.serial <= shown || info.kind == UndoKind.CHANGE) return@LaunchedEffect
         shown = info.serial
-        val message = getString(if (info.kind == UndoKind.DELETE) Res.string.undo_deleted else Res.string.undo_done)
+        val message =
+            getString(
+                when (info.kind) {
+                    UndoKind.DELETE -> Res.string.undo_deleted
+                    UndoKind.SKIP -> Res.string.undo_skipped
+                    UndoKind.POSTPONE -> Res.string.undo_postponed
+                    else -> Res.string.undo_done
+                },
+            )
         val timeout =
             launch {
                 delay(UNDO_TIME)

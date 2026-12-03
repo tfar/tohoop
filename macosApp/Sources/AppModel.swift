@@ -13,6 +13,8 @@ final class AppModel {
     var command: AppCommand?
     /// The badge count: household tasks due today or overdue (ADR-0025).
     var dueCount = 0
+    /// A click on the daily summary asks All tasks to open "Plan the day" (ADR-0040 rule 5).
+    var planRequested = false
 
     init(environment: [String: String] = ProcessInfo.processInfo.environment) {
         // TOHOOP_DATA_DIR keeps development runs away from the real data folder.
@@ -41,6 +43,8 @@ final class AppModel {
 enum AppCommand: Equatable {
     case newList
     case show(SidebarItem?)
+    /// All tasks with "Plan the day" open, from the daily summary (ADR-0040 rule 5).
+    case planTheDay
 }
 
 /// Lets the dock notifier, which TohoopKit calls, publish the due count to the menu bar extra.

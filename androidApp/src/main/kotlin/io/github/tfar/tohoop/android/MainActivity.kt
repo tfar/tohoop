@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
 import io.github.tfar.tohoop.App
+import io.github.tfar.tohoop.AppRequest
 import io.github.tfar.tohoop.AppRequests
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.ui.LocalAttachmentSources
@@ -56,10 +57,14 @@ class MainActivity : ComponentActivity() {
         requests.openList(link.folder, link.list, link.focusAdd)
     }
 
-    /** Opening the app from the summary counts as a dismissal on all of the user's devices (ADR-0013). */
+    /**
+     * Opening the app from the summary counts as a dismissal on all of the user's devices
+     * (ADR-0013). It opens "Plan the day" in All tasks (ADR-0040 rule 5).
+     */
     private fun handleSummaryTap(intent: Intent) {
         val date = intent.summaryDate() ?: return
         intent.removeExtra(AndroidSummaryNotifier.EXTRA_SUMMARY_DATE)
+        requests.send(AppRequest.PLAN_THE_DAY)
         lifecycleScope.launch { dismissSummary(sessions, date) }
     }
 }

@@ -8,10 +8,12 @@ import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -47,6 +49,19 @@ public data class TaskGroup(
 public data class AllTasksUiState(
     val groups: List<TaskGroup> = emptyList(),
     val today: LocalDate? = null,
+    /** Repeating tasks are overdue or due today: "Plan the day" is offered (ADR-0040 rule 5). */
+    val canPlan: Boolean = false,
+    /** "Plan the day" is open; null when closed. */
+    val plan: PlanUi? = null,
+)
+
+/**
+ * "Plan the day" (ADR-0040 rule 5): one card at a time, oldest first. [card] is null when no
+ * task is left; [left] counts the cards still to go, this one included.
+ */
+public data class PlanUi(
+    val card: AllTaskRow?,
+    val left: Int,
 )
 
 /**
@@ -55,7 +70,7 @@ public data class AllTasksUiState(
  */
 public class AllTasksViewModel(
     private val sources: List<FolderSource>,
-    clock: Clock,
+    private val clock: Clock,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     ticker: Flow<Instant> = minuteTicker(clock),
 ) : ViewModel() {
@@ -77,15 +92,64 @@ public class AllTasksViewModel(
             emptyMap()
         }
 
+    /** The cards set aside with "Later" while the plan is open; null when it is closed. */
+    private val planning = MutableStateFlow<Set<Pair<String, TaskId>>?>(null)
+
     public val state: StateFlow<AllTasksUiState> =
-        combine(combine(sources.map { it.session.coordinator.view }) { it.toList() }, ticker) { views, now ->
+        combine(
+            combine(sources.map { it.session.coordinator.view }) { it.toList() },
+            ticker,
+            planning,
+        ) { views, now, later ->
             val zone = timeZone()
+            val today = now.toLocalDateTime(zone).date
             val rows =
                 sources.zip(views).flatMap { (source, view) ->
                     openRows(view, source.folder, marks[source.folder], now, zone)
                 }
-            AllTasksUiState(groupRows(rows, now.toLocalDateTime(zone).date), now.toLocalDateTime(zone).date)
+            val due = planRows(rows, today)
+            AllTasksUiState(
+                groups = groupRows(rows, today),
+                today = today,
+                canPlan = due.isNotEmpty(),
+                plan = later?.let { set -> due.filterNot { (it.folder to it.id) in set }.toPlan() },
+            )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AllTasksUiState())
+
+    private fun allViews() = combine(sources.map { it.session.coordinator.view }) { it.toList() }
+
+    private fun List<AllTaskRow>.toPlan() = PlanUi(firstOrNull(), size)
+
+    /** Opens "Plan the day", for example from the daily summary notification (ADR-0040 rule 5). */
+    public fun onPlanStart() {
+        planning.value = emptySet()
+    }
+
+    public fun onPlanClose() {
+        planning.value = null
+    }
+
+    /** "Later": leaves the task as it is and shows the next card. */
+    public fun onPlanLater(row: AllTaskRow) {
+        planning.update { it?.plus(row.folder to row.id) }
+    }
+
+    /** "Skip this time" on a card (ADR-0040). */
+    public fun onSkip(row: AllTaskRow) {
+        val commands = commandsOf(row)
+        viewModelScope.launch { commands.completions.skip(row.id, clock.now(), timeZone()) }
+    }
+
+    /** "Postpone" on a card: to [date], for example tomorrow (ADR-0040). */
+    public fun onPostponeTo(
+        row: AllTaskRow,
+        date: LocalDate,
+    ) {
+        val commands = commandsOf(row)
+        viewModelScope.launch { commands.completions.postponeTo(row.id, date, clock.now(), timeZone()) }
+    }
+
+    private fun commandsOf(row: AllTaskRow) = sources.first { it.folder == row.folder }.session.commands
 
     /** Completes [row]: a one-time task becomes done, a repeating task gets a completion (ADR-0011). */
     public fun onCheck(row: AllTaskRow) {
@@ -128,6 +192,15 @@ internal fun openRows(
                 mark = mark,
             )
         }
+
+/** The cards of "Plan the day": repeating tasks overdue or due today, oldest first (ADR-0040). */
+internal fun planRows(
+    rows: List<AllTaskRow>,
+    today: LocalDate,
+): List<AllTaskRow> =
+    rows
+        .filter { row -> row.repeating && row.due?.let { it <= today } == true }
+        .sortedWith(compareBy({ it.due }, { it.title.lowercase() }, { it.id.value }))
 
 /** Puts [rows] into the groups of ADR-0035; empty groups are left out. */
 internal fun groupRows(

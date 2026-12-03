@@ -15,6 +15,7 @@ import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 public data class ListHeader(
@@ -163,6 +164,8 @@ public data class TaskEditor(
     val attachmentNotice: AttachmentNotice? = null,
     /** Statistics of a repeating task (ADR-0038 rule 1); null for a one-time task. */
     val stats: TaskStatsUi? = null,
+    /** A repeating task: "Skip this time" and "Postpone" are possible (ADR-0040). */
+    val canPostpone: Boolean = false,
 )
 
 /** Statistics of one repeating task, with people named (ADR-0038 rule 1, issue #51). */
@@ -236,6 +239,8 @@ public val OFFERED_SORT_MODES: List<SortMode> =
 /** Immutable UI state of one list (AGENTS.md §4.2). */
 public data class ListDetailUiState(
     val header: ListHeader? = null,
+    /** Today on this device: the first day "Pick a date" offers (ADR-0040). */
+    val today: LocalDate? = null,
     /** True when the list was deleted, for example on another device. The screen should close. */
     val missing: Boolean = false,
     val subLists: List<SubListRow> = emptyList(),

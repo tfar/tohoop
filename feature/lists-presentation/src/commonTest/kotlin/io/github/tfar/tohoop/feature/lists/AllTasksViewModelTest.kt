@@ -19,6 +19,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 
 /**
@@ -133,5 +136,53 @@ class AllTasksViewModelTest {
                 model.state.value.groups
                     .map { it.group },
             )
+        }
+
+    @Test
+    fun planTheDayShowsOverdueAndTodayOneCardAtATime() =
+        runTest(dispatcher) {
+            val home = session.commands.lists.create(ListDraft("Home"))
+            val tasks = session.commands.tasks
+            val completions = session.commands.completions
+            clock.now -= 10.days
+            val dishes = tasks.create(home, TaskDraft("Dishes"))
+            completions.setRecurrence(dishes, Recurrence.Floating(2))
+            val plants = tasks.create(home, TaskDraft("Plants"))
+            completions.setRecurrence(plants, Recurrence.Floating(3))
+            val bath = tasks.create(home, TaskDraft("Bath"))
+            completions.setRecurrence(bath, Recurrence.Floating(7))
+            clock.now += 10.days
+            // Due yesterday; skipped, the next one is due tomorrow (ADR-0040 rule 2).
+            completions.complete(dishes, clock.now() - 3.days)
+            completions.complete(plants, clock.now() - 3.days) // due today
+            completions.complete(bath, clock.now() - 6.days) // due tomorrow: no card
+
+            val model = viewModel()
+            advanceUntilIdle()
+            assertTrue(model.state.value.canPlan)
+            assertNull(model.state.value.plan, "closed until started")
+
+            model.onPlanStart()
+            advanceUntilIdle()
+            val first = assertNotNull(model.state.value.plan)
+            assertEquals("Dishes" to 2, first.card?.title to first.left, "oldest first")
+
+            model.onSkip(assertNotNull(first.card))
+            advanceUntilIdle()
+            val second = assertNotNull(model.state.value.plan)
+            assertEquals("Plants" to 1, second.card?.title to second.left)
+            val dishesDone =
+                session.coordinator.view.value.completions
+                    .count { it.taskId == dishes }
+            assertEquals(1, dishesDone, "a skip adds no completion")
+
+            model.onPlanLater(assertNotNull(second.card))
+            advanceUntilIdle()
+            assertEquals(PlanUi(card = null, left = 0), model.state.value.plan, "nothing left")
+            assertTrue(model.state.value.canPlan, "Later changes nothing: Plants is still due")
+
+            model.onPlanClose()
+            advanceUntilIdle()
+            assertNull(model.state.value.plan)
         }
 }

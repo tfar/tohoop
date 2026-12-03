@@ -66,6 +66,7 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Skip this time | skip this time | diesmal überspringen | dütmal överspringen | Repeating tasks, ADR-0040 |
 | Postpone | postpone | verschieben | verschuven | ADR-0040 |
 | Plan the day | plan the day | Tag planen | Dag planen | Card view in All tasks, ADR-0040 |
+| Later (Plan the day) | later | später | later | Leaves the task as it is and shows the next card, ADR-0040 |
 | Reverse order | reverse order | umgekehrte Reihenfolge | ümdreihte Reeg | Sort menu, ADR-0039 |
 | History (completions) | history | Verlauf | Verloop | Task editor |
 | Undo | undo | rückgängig | trüchnehmen | Button label; the action is "rückgängig machen" (row above) |
