@@ -344,7 +344,8 @@ struct PersonInline: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(person.emoji ?? "👤")
-            Text(person.text)
+            // Without a nickname the text is the emoji: show it once.
+            if person.text != person.emoji { Text(person.text) }
         }
     }
 }
