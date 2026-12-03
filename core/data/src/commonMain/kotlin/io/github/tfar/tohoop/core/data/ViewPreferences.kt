@@ -5,11 +5,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tfar.tohoop.core.model.Award
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.OverviewSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
 
 /**
  * View settings of this device only. They never sync. Example: the flat view override of a
@@ -36,8 +39,31 @@ public interface ViewPreferences {
 
     public suspend fun setOverviewSort(sort: OverviewSort)
 
+    /**
+     * Awards this device has shown for [folder], with the day earned (ADR-0038 rule 3). They
+     * stay after the history that earned them is compacted (ADR-0003).
+     */
+    public fun awards(folder: String): Flow<Map<Award, LocalDate>>
+
+    /** Adds [awards] to the remembered awards of [folder]; known ones keep their day. */
+    public suspend fun rememberAwards(
+        folder: String,
+        awards: Map<Award, LocalDate>,
+    )
+
     /** Keeps the preferences in memory, for tests and previews. */
     public class InMemory : ViewPreferences {
+        private val remembered = MutableStateFlow<Map<String, Map<Award, LocalDate>>>(emptyMap())
+
+        override fun awards(folder: String): Flow<Map<Award, LocalDate>> = remembered.map { it[folder].orEmpty() }
+
+        override suspend fun rememberAwards(
+            folder: String,
+            awards: Map<Award, LocalDate>,
+        ) {
+            remembered.update { all -> all + (folder to (awards + all[folder].orEmpty())) }
+        }
+
         override val overviewSort: MutableStateFlow<OverviewSort> = MutableStateFlow(OverviewSort.MANUAL)
 
         override suspend fun setOverviewSort(sort: OverviewSort) {
@@ -103,6 +129,29 @@ internal class DataStoreViewPreferences(
         store.edit { prefs -> prefs[OVERVIEW_SORT_KEY] = sort.name }
     }
 
+    override fun awards(folder: String): Flow<Map<Award, LocalDate>> =
+        store.data.map { prefs ->
+            val prefix = "$AWARD_PREFIX$folder."
+            Award.entries
+                .mapNotNull { award ->
+                    prefs[stringPreferencesKey(prefix + award.name)]
+                        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                        ?.let { award to it }
+                }.toMap()
+        }
+
+    override suspend fun rememberAwards(
+        folder: String,
+        awards: Map<Award, LocalDate>,
+    ) {
+        store.edit { prefs ->
+            awards.forEach { (award, day) ->
+                val key = stringPreferencesKey("$AWARD_PREFIX$folder.${award.name}")
+                if (key !in prefs) prefs[key] = day.toString()
+            }
+        }
+    }
+
     override val recentMoveTargets: Flow<List<ListId>> =
         store.data.map { prefs ->
             prefs[RECENT_KEY]
@@ -126,6 +175,7 @@ internal class DataStoreViewPreferences(
 
     private companion object {
         const val FLAT_PREFIX = "flat."
+        const val AWARD_PREFIX = "award."
         const val SEPARATOR = ","
         val RECENT_KEY = stringPreferencesKey("recent_move_targets")
         val OVERVIEW_SORT_KEY = stringPreferencesKey("overview_sort")

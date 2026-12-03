@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.stats
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,9 +79,15 @@ internal fun BarRow(
 }
 
 @Composable
-internal fun TaskCountRow(row: TaskRow) {
+internal fun TaskCountRow(
+    row: TaskRow,
+    onOpen: () -> Unit,
+) {
     val times = countText(row.count, Res.string.times_one, Res.string.times_other)
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onOpen),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             Text(row.title, style = MaterialTheme.typography.bodyLarge)
             val details =

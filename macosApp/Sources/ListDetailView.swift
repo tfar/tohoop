@@ -250,6 +250,7 @@ private struct TaskRowView: View {
                 Text(row.tags.map(\.name).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
             }
             if let schedule = row.schedule { ScheduleLines(schedule: schedule) }
+            StreakBadge(streak: Int(row.streak))
             if row.attachmentCount > 0 {
                 Label(countText(Int(row.attachmentCount), one: L10n.Tasks.attachmentsCountOne, other: L10n.Tasks.attachmentsCountOther),
                       systemImage: "paperclip")

@@ -5,8 +5,11 @@ import io.github.tfar.tohoop.core.data.FolderFiles
 import io.github.tfar.tohoop.core.data.ListDraft
 import io.github.tfar.tohoop.core.data.Profile
 import io.github.tfar.tohoop.core.data.TaskDraft
+import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.inMemorySession
+import io.github.tfar.tohoop.core.model.Award
 import io.github.tfar.tohoop.core.model.DeviceId
+import io.github.tfar.tohoop.core.model.Recurrence
 import io.github.tfar.tohoop.core.model.StatsPeriod
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.testing.FakeClock
@@ -23,6 +26,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 
@@ -143,5 +148,51 @@ class StatsViewModelTest {
             )
             assertEquals(ServerFiles.Unknown, offline.state.value.files)
             assertEquals(ServerFiles.Known(FolderFileStats(5, 2048)), online.state.value.files)
+        }
+
+    @Test
+    fun awardsShowOnceAsNewAndTheTaskDetailHasItsStatistics() =
+        runTest(dispatcher) {
+            val c = session.commands
+            val home = c.lists.create(ListDraft("Home"))
+            val bath = c.tasks.create(home, TaskDraft("Bath"))
+            c.completions.setRecurrence(bath, Recurrence.Floating(7))
+            c.completions.complete(bath, clock.now)
+            val preferences = ViewPreferences.InMemory()
+
+            val first = StatsViewModel(session, clock, TimeZone.UTC, preferences)
+            advanceUntilIdle()
+            assertEquals(
+                listOf(Award.FIRST_TOGETHER),
+                first.state.value.awards
+                    .map { it.award },
+            )
+            assertEquals(
+                listOf(Award.FIRST_COMPLETION),
+                first.state.value.myAwards
+                    .map { it.award },
+            )
+            val shown = assertNotNull(first.state.value.newAward, "a new award plays the burst")
+            first.onCelebrated(shown)
+            advanceUntilIdle()
+            assertNotNull(first.state.value.newAward, "the second new award gets its own burst")
+            first.onCelebrated(requireNotNull(first.state.value.newAward))
+            advanceUntilIdle()
+            assertNull(first.state.value.newAward)
+
+            val again = StatsViewModel(session, clock, TimeZone.UTC, preferences)
+            advanceUntilIdle()
+            assertNull(again.state.value.newAward, "this device has shown them")
+            assertEquals(2, again.state.value.awards.size + again.state.value.myAwards.size)
+
+            again.onOpenTask(bath)
+            advanceUntilIdle()
+            val detail = assertNotNull(again.state.value.task)
+            assertEquals("Bath", detail.title)
+            assertEquals(1, detail.stats.total)
+            assertEquals(1, detail.stats.streak.current)
+            again.onCloseTask()
+            advanceUntilIdle()
+            assertNull(again.state.value.task)
         }
 }

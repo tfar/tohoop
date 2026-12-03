@@ -58,6 +58,7 @@ internal fun TaskEditorDialog(
                 editor.subTasks?.let { SubTaskSection(editor, it, viewModel.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
                 if (editor.parentTitle == null) RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
+                editor.stats?.let { TaskStatsSection(it) }
                 HistorySection(editor.history, events::onUndo)
                 ActivitySection(editor.details, editor.changes)
                 TagChoices(editor, events)

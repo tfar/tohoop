@@ -129,6 +129,7 @@ internal class ListDetailBuilder(
             parentTitle = task.parentId?.let { view.tasks[it]?.title },
             attachments = task.attachments.map { AttachmentUi(it, local.thumbnails[it.id]) },
             attachmentNotice = local.attachmentNotice,
+            stats = rows.stats(task),
         )
     }
 
