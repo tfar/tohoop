@@ -12,6 +12,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 /** State of the quick add screen: shared text, the Android widget and the desktop tray (ADR-0030). */
 public data class QuickAddUiState(
@@ -32,6 +36,9 @@ public data class QuickAddUiState(
 public class QuickAddViewModel(
     private val targets: ListTargets,
     initialText: String,
+    /** For due dates in the text, such as "tomorrow" (ADR-0041). Null: no dates. */
+    private val clock: Clock? = null,
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
     private val mutable = MutableStateFlow(QuickAddUiState(text = initialText))
     public val state: StateFlow<QuickAddUiState> = mutable.asStateFlow()
@@ -69,7 +76,15 @@ public class QuickAddViewModel(
         }
     }
 
-    private fun QuickAddUiState.parsed() = copy(items = QuickAddLines.parse(text, selected?.kind ?: ListKind.SHOPPING))
+    private fun QuickAddUiState.parsed() =
+        copy(
+            items =
+                QuickAddLines.parse(
+                    text,
+                    selected?.kind ?: ListKind.SHOPPING,
+                    clock?.now()?.toLocalDateTime(timeZone())?.date,
+                ),
+        )
 }
 
 /** Shared text to items: one per line, without list bullets or check boxes. Pure, for tests. */
@@ -77,13 +92,14 @@ internal object QuickAddLines {
     fun parse(
         text: String,
         kind: ListKind,
+        today: LocalDate? = null,
     ): List<QuickAddResult> =
         text
             .lines()
             .map { line -> BULLET.replace(line, "").trim() }
             .filter { it.isNotEmpty() }
             .take(MAX_ITEMS)
-            .map { QuickAdd.parse(it.take(MAX_TITLE), quantities = kind == ListKind.SHOPPING) }
+            .map { QuickAdd.parse(it.take(MAX_TITLE), quantities = kind == ListKind.SHOPPING, today = today) }
             .filter { it.title.isNotBlank() }
 
     /** "- ", "* ", "• ", "1. ", "[ ] ", "- [x] " and similar at the start of a line. */

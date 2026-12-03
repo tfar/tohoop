@@ -168,4 +168,15 @@ class QuickAddTest {
         assertEquals(listOf("Aldi"), items[2].tags)
         assertEquals(QuickAddLines.MAX_ITEMS, QuickAddLines.parse("x\n".repeat(500), ListKind.PLAIN).size)
     }
+
+    @Test
+    fun sharedTextFindsDueDatesWhenItKnowsToday() {
+        val items =
+            QuickAddLines.parse(
+                "Call plumber tomorrow\nMilk",
+                ListKind.PLAIN,
+                kotlinx.datetime.LocalDate(2026, 12, 3),
+            )
+        assertEquals(listOf(kotlinx.datetime.LocalDate(2026, 12, 4), null), items.map { it.due })
+    }
 }
