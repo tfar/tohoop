@@ -109,4 +109,13 @@ class QuickAddTest {
         assertEquals(QuickAddResult("Milch", "2 l", listOf("Rewe"), Recurrence.Floating(7), result.found), result)
         assertEquals(setOf(QuickAddPart.QUANTITY, QuickAddPart.TAGS, QuickAddPart.REPEAT), result.found.keys)
     }
+
+    @Test
+    fun monthsAreCalendarMonths() {
+        assertEquals(Recurrence.Floating.months(1), task("Filter wechseln monatlich").recurrence)
+        assertEquals(Recurrence.Floating.months(1), task("Pay rent every month").recurrence)
+        assertEquals(Recurrence.Floating.months(3), task("Rauchmelder prüfen alle 3 Monate").recurrence)
+        assertEquals(Recurrence.Floating.months(1), task("Filter wesseln elk Maand").recurrence)
+        assertEquals("Rauchmelder prüfen", task("Rauchmelder prüfen alle 3 Monate").title)
+    }
 }

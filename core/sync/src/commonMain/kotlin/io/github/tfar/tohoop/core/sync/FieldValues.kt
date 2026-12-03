@@ -50,6 +50,8 @@ public object FieldValues {
                 buildJsonObject {
                     put(WireNames.KEY_KIND, WireNames.KIND_FLOATING)
                     put(WireNames.KEY_DAYS, recurrence.days)
+                    // ADR-0042: older apps ignore it and repeat every `days`.
+                    if (recurrence.months > 0) put(WireNames.KEY_MONTHS, recurrence.months)
                 }
             }
 
@@ -58,6 +60,7 @@ public object FieldValues {
                     put(WireNames.KEY_KIND, WireNames.KIND_EVERY_N_DAYS)
                     put(WireNames.KEY_DAYS, recurrence.days)
                     put(WireNames.KEY_ANCHOR, recurrence.anchor.toString())
+                    if (recurrence.months > 0) put(WireNames.KEY_MONTHS, recurrence.months)
                 }
             }
 
@@ -73,6 +76,9 @@ public object FieldValues {
                                 .map(::JsonPrimitive),
                         ),
                     )
+                    // ADR-0042: older apps ignore both and repeat every week.
+                    if (recurrence.weeks > 1) put(WireNames.KEY_WEEKS, recurrence.weeks)
+                    recurrence.anchor?.let { put(WireNames.KEY_ANCHOR, it.toString()) }
                 }
             }
         }
@@ -107,15 +113,16 @@ internal object FieldReader {
     fun readRecurrence(value: JsonElement?): Recurrence? {
         val obj = value as? JsonObject ?: return null
         val days = (obj[WireNames.KEY_DAYS] as? JsonPrimitive)?.intOrNull
+        val months = (obj[WireNames.KEY_MONTHS] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..MAX_MONTHS } ?: 0
+        val anchor = runCatching { readString(obj[WireNames.KEY_ANCHOR])?.let(LocalDate::parse) }.getOrNull()
         return runCatching {
             when (readString(obj[WireNames.KEY_KIND])) {
                 WireNames.KIND_FLOATING -> {
-                    days?.let { Recurrence.Floating(it) }
+                    days?.let { Recurrence.Floating(it, months) }
                 }
 
                 WireNames.KIND_EVERY_N_DAYS -> {
-                    val anchor = readString(obj[WireNames.KEY_ANCHOR])?.let(LocalDate::parse)
-                    if (days != null && anchor != null) Recurrence.EveryNDays(days, anchor) else null
+                    if (days != null && anchor != null) Recurrence.EveryNDays(days, anchor, months) else null
                 }
 
                 WireNames.KIND_WEEKDAYS -> {
@@ -126,7 +133,7 @@ internal object FieldReader {
                             }
                         }?.map { DayOfWeek(it) }
                         ?.toSet()
-                        ?.let { Recurrence.Weekdays(it) }
+                        ?.let { Recurrence.Weekdays(it, weeks(obj), anchor) }
                 }
 
                 else -> {
@@ -135,6 +142,13 @@ internal object FieldReader {
             }
         }.getOrNull() // Invalid remote values (for example days = 0) read as "no recurrence".
     }
+
+    /** The week rhythm; out-of-range values read as every week. */
+    private fun weeks(obj: JsonObject): Int =
+        (obj[WireNames.KEY_WEEKS] as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..MAX_WEEKS } ?: 1
+
+    private const val MAX_MONTHS = 120
+    private const val MAX_WEEKS = 52
 
     private fun <E> readEnum(
         value: JsonElement?,
@@ -161,6 +175,12 @@ private object WireNames {
     const val KEY_DAYS = "days"
     const val KEY_ANCHOR = "anchor"
     const val KEY_WEEKDAYS = "weekdays"
+
+    /** Calendar months of `floating` and `everyNDays` (ADR-0042). */
+    const val KEY_MONTHS = "months"
+
+    /** The week rhythm of `weekdays` (ADR-0042). */
+    const val KEY_WEEKS = "weeks"
     const val KIND_FLOATING = "floating"
     const val KIND_EVERY_N_DAYS = "everyNDays"
     const val KIND_WEEKDAYS = "weekdays"
