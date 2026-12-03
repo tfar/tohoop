@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 
 /** ADR-0030: quick add writes title, quantity, tags and repeat in one undoable change. */
 class QuickAddCommandsTest {
@@ -111,5 +112,26 @@ class QuickAddCommandsTest {
             assertEquals(listOf("Fenster"), titles(), "no sub-task, no done item, no repeating item before it is due")
             clock.now += 8.days
             assertEquals(listOf("Fenster", "Müll"), titles(), "the repeating item is due again")
+        }
+
+    @Test
+    fun aShoppingItemWithoutTagsGoesToItsLastShop() =
+        runTest {
+            val (coordinator, commands) = setUp()
+            val shop = commands.lists.create(ListDraft("Einkauf", kind = ListKind.SHOPPING))
+            val milk = commands.quickAdd.add(shop, listOf(QuickAdd.parse("Milch #Rewe", quantities = true))).single()
+            commands.tasks.setDone(milk, true)
+            clock.now += 1.hours
+            val again = commands.quickAdd.add(shop, listOf(QuickAdd.parse("2 l milch", quantities = true))).single()
+            val view = coordinator.view.value
+            assertEquals(view.tasks.getValue(milk).tags, view.tasks.getValue(again).tags, "the shop is remembered")
+            val bread = commands.quickAdd.add(shop, listOf(QuickAdd.parse("Brot", quantities = true))).single()
+            assertEquals(
+                emptySet(),
+                coordinator.view.value.tasks
+                    .getValue(bread)
+                    .tags,
+                "nothing to remember",
+            )
         }
 }
