@@ -271,4 +271,68 @@ class SchedulerTest {
         assertEquals(LocalDate(2026, 11, 27), schedule.occurrence)
         assertTrue(!Scheduler.isOpen(task, listOf(done("t", lastDone)), local("2026-11-28T08:00"), berlin))
     }
+
+    @Test
+    fun floatingMonthsKeepTheDayOfTheMonth() {
+        val lastDone = local("2026-01-31T10:00")
+        val schedule =
+            Scheduler.schedule(task("t", Recurrence.Floating.months(1)), listOf(done("t", lastDone)), lastDone, berlin)
+        assertEquals(local("2026-02-28T10:00"), schedule.due, "February has no 31st")
+        assertEquals(30.days, Scheduler.interval(Recurrence.Floating.months(1)))
+    }
+
+    @Test
+    fun fixedMonthsFollowTheAnchorAndTheMonthEnd() {
+        val monthly = Recurrence.EveryNDays.months(1, LocalDate(2026, 1, 31))
+        val created = local("2026-01-01T08:00")
+        val never = Scheduler.schedule(task("t", monthly, createdAt = created), emptyList(), created, berlin)
+        assertEquals(local("2026-01-31T00:00"), never.due)
+        // Done on Jan 31: next is Feb 28, then Mar 31 (always from the anchor, no drift).
+        val afterJan =
+            Scheduler.schedule(
+                task("t", monthly, createdAt = created),
+                listOf(done("t", local("2026-01-31T09:00"))),
+                created,
+                berlin,
+            )
+        assertEquals(local("2026-02-28T00:00"), afterJan.due)
+        val afterFeb =
+            Scheduler.schedule(
+                task("t", monthly, createdAt = created),
+                listOf(done("t", local("2026-02-28T09:00"))),
+                created,
+                berlin,
+            )
+        assertEquals(local("2026-03-31T00:00"), afterFeb.due)
+        val quarterly = Recurrence.EveryNDays.months(3, LocalDate(2026, 1, 15))
+        val afterQ =
+            Scheduler.schedule(
+                task("t", quarterly, createdAt = created),
+                listOf(done("t", local("2026-04-14T09:00"))),
+                created,
+                berlin,
+            )
+        assertEquals(local("2026-07-15T00:00"), afterQ.due, "one day early covers April 15")
+    }
+
+    @Test
+    fun aWeekRhythmSkipsTheWeeksBetween() {
+        // Every 2 weeks on Monday and Thursday, from the week of Monday 2026-11-30.
+        val rhythm =
+            Recurrence.Weekdays(
+                setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY),
+                weeks = 2,
+                anchor = LocalDate(2026, 11, 30),
+            )
+        val created = local("2026-11-30T08:00")
+        val afterThursday =
+            Scheduler.schedule(
+                task("t", rhythm, createdAt = created),
+                listOf(done("t", local("2026-12-03T09:00"))),
+                created,
+                berlin,
+            )
+        assertEquals(local("2026-12-14T00:00"), afterThursday.due, "the week of Dec 7 is left out")
+        assertEquals(7.days, Scheduler.interval(rhythm), "2 weeks for 2 days")
+    }
 }

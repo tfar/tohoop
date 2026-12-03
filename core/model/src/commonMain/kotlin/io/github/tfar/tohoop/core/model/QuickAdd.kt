@@ -158,6 +158,7 @@ private object Repeats {
     private const val EVERY = "(?:every|each|jede[nms]?|alle|elke?|all)"
     private const val DAYS = "(?:days?|tage?n?|daa?g(?:en)?)"
     private const val WEEKS = "(?:weeks?|wochen?|weken)"
+    private const val MONTHS = "(?:months?|monate?n?|monat|maand(?:en)?)"
     private const val SEPARATOR = "\\s*(?:,|/|&|\\s(?:and|und|un)\\s)\\s*"
     private const val DAYS_PER_WEEK = 7
 
@@ -184,10 +185,15 @@ private object Repeats {
 
     private fun days(n: Int): Recurrence? = n.takeIf { it in 1..MAX_DAYS }?.let { Recurrence.Floating(it) }
 
+    private fun months(n: Int): Recurrence? = n.takeIf { it in 1..MAX_MONTHS }?.let { Recurrence.Floating.months(it) }
+
     private val rules: List<Pair<Regex, (MatchResult) -> Recurrence?>> =
         listOf(
             rx("$EVERY\\s+(\\d+)\\s+$DAYS") to { m -> days(m.groupValues[1].toInt()) },
             rx("$EVERY\\s+(\\d+)\\s+$WEEKS") to { m -> days(m.groupValues[1].toInt() * DAYS_PER_WEEK) },
+            // Calendar months (ADR-0042 rule 6).
+            rx("$EVERY\\s+(\\d+)\\s+$MONTHS") to { m -> months(m.groupValues[1].toInt()) },
+            rx("(?:monthly|monatlich|maandlich|$EVERY\\s+$MONTHS)") to { _ -> months(1) },
             rx("(?:every\\s+other\\s+day|jeden\\s+zweiten\\s+tag|elk\\s+tweten\\s+dag)") to { _ -> days(2) },
             rx("(?:every\\s+other\\s+week|jede\\s+zweite\\s+woche|elk\\s+twete\\s+week)") to
                 { _ -> days(2 * DAYS_PER_WEEK) },
@@ -228,4 +234,5 @@ private object Repeats {
 
     /** About ten years, like the editor's limit. */
     private const val MAX_DAYS = 3650
+    private const val MAX_MONTHS = 120
 }

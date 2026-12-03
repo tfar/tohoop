@@ -1,11 +1,14 @@
 package io.github.tfar.tohoop.core.model
 
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -138,7 +141,7 @@ public object Scheduler {
         when (recurrence) {
             is Recurrence.Floating -> recurrence.days.days
             is Recurrence.EveryNDays -> recurrence.days.days
-            is Recurrence.Weekdays -> (DAYS_PER_WEEK.toDouble() / recurrence.days.size).days
+            is Recurrence.Weekdays -> (DAYS_PER_WEEK.toDouble() * recurrence.weeks / recurrence.days.size).days
         }
 
     /** ADR-0011 rule 2: due time of a task that was never done. */
@@ -166,7 +169,12 @@ public object Scheduler {
     ): Instant =
         when (recurrence) {
             is Recurrence.Floating -> {
-                lastDone.plus(recurrence.days, DateTimeUnit.DAY, timeZone)
+                // Calendar months keep the day of the month (ADR-0042).
+                if (recurrence.months > 0) {
+                    lastDone.plus(recurrence.months, DateTimeUnit.MONTH, timeZone)
+                } else {
+                    lastDone.plus(recurrence.days, DateTimeUnit.DAY, timeZone)
+                }
             }
 
             is Recurrence.Fixed -> {
@@ -191,6 +199,10 @@ public object Scheduler {
         date: LocalDate,
     ): LocalDate? =
         when (recurrence) {
+            is Recurrence.EveryNDays if recurrence.months > 0 -> {
+                Months.steps(recurrence, date).lastOrNull { it <= date }
+            }
+
             is Recurrence.EveryNDays -> {
                 val sinceAnchor = recurrence.anchor.daysUntil(date)
                 if (sinceAnchor < 0) {
@@ -201,9 +213,9 @@ public object Scheduler {
             }
 
             is Recurrence.Weekdays -> {
-                (0 until DAYS_PER_WEEK)
+                (0 until DAYS_PER_WEEK * recurrence.weeks)
                     .map { date.minus(it, DateTimeUnit.DAY) }
-                    .first { it.dayOfWeek in recurrence.days }
+                    .firstOrNull { Weeks.isScheduled(recurrence, it) }
             }
         }
 
@@ -213,6 +225,10 @@ public object Scheduler {
         date: LocalDate,
     ): LocalDate =
         when (recurrence) {
+            is Recurrence.EveryNDays if recurrence.months > 0 -> {
+                Months.steps(recurrence, date).first { it > date }
+            }
+
             is Recurrence.EveryNDays -> {
                 val sinceAnchor = recurrence.anchor.daysUntil(date)
                 val steps = if (sinceAnchor < 0) 0 else sinceAnchor / recurrence.days + 1
@@ -220,9 +236,9 @@ public object Scheduler {
             }
 
             is Recurrence.Weekdays -> {
-                (1..DAYS_PER_WEEK)
+                (1..DAYS_PER_WEEK * recurrence.weeks)
                     .map { date.plus(it, DateTimeUnit.DAY) }
-                    .first { it.dayOfWeek in recurrence.days }
+                    .first { Weeks.isScheduled(recurrence, it) }
             }
         }
 
@@ -233,6 +249,44 @@ public object Scheduler {
 }
 
 private fun LocalDate.daysUntil(other: LocalDate): Int = (other.toEpochDays() - toEpochDays()).toInt()
+
+/** Week rhythms of weekday schedules (ADR-0042 rule 3). */
+private object Weeks {
+    /** A weekday of the schedule, in every N-th Monday-to-Sunday week from the anchor's week. */
+    fun isScheduled(
+        recurrence: Recurrence.Weekdays,
+        date: LocalDate,
+    ): Boolean {
+        val anchor = recurrence.anchor
+        val inRhythm =
+            anchor == null || recurrence.weeks == 1 ||
+                (mondayOf(anchor).daysUntil(mondayOf(date)) / DAYS_PER_WEEK).mod(recurrence.weeks) == 0
+        return date.dayOfWeek in recurrence.days && inRhythm
+    }
+
+    private fun mondayOf(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+
+    private const val DAYS_PER_WEEK = 7
+}
+
+/** Calendar-month schedules (ADR-0042 rule 2). */
+private object Months {
+    /**
+     * The scheduled dates around [date]: the anchor + k × months for the k that come near it,
+     * oldest first. A day the month lacks moves to its last day (plus clamps it).
+     */
+    fun steps(
+        recurrence: Recurrence.EveryNDays,
+        date: LocalDate,
+    ): List<LocalDate> {
+        val anchor = recurrence.anchor
+        val between = (date.year - anchor.year) * MONTHS_PER_YEAR + (date.month.number - anchor.month.number)
+        val k = maxOf(0, between / recurrence.months - 1)
+        return (k..k + 2).map { anchor.plus(DatePeriod(months = it * recurrence.months)) }
+    }
+
+    private const val MONTHS_PER_YEAR = 12
+}
 
 /** Orders tasks for display by a list's [SortMode] (ADR-0011). */
 public object TaskOrdering {

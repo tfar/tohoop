@@ -163,6 +163,26 @@ class MaterializerTest {
     }
 
     @Test
+    fun monthsAndWeekRhythmsRoundTripAndKeepADayFallback() {
+        val kinds =
+            listOf(
+                Recurrence.Floating.months(2),
+                Recurrence.EveryNDays.months(1, LocalDate(2026, 1, 31)),
+                Recurrence.Weekdays(setOf(DayOfWeek.MONDAY), weeks = 2, anchor = LocalDate(2026, 11, 30)),
+            )
+        kinds.forEach { assertEquals(it, FieldReader.readRecurrence(FieldValues.recurrence(it))) }
+        // ADR-0042: an older app reads only "days", so a monthly chore repeats about every 30 days.
+        val json = FieldValues.recurrence(Recurrence.Floating.months(1)) as kotlinx.serialization.json.JsonObject
+        assertEquals("30", json["days"].toString())
+        val older =
+            buildJsonObject {
+                put("kind", "floating")
+                put("days", 30)
+            }
+        assertEquals(Recurrence.Floating(30), FieldReader.readRecurrence(older))
+    }
+
+    @Test
     fun malformedRemoteValuesFallBackToDefaults() {
         val badRecurrence =
             buildJsonObject {
