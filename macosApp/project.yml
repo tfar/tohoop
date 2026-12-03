@@ -41,6 +41,27 @@ targets:
         outputFiles:
           - $(SRCROOT)/../shared-apple/build/generated/strings/Strings.swift
           - $(SRCROOT)/../shared-apple/build/generated/strings/Localizable.xcstrings
+    postBuildScripts:
+      # Xcode plans the string catalog's outputs before the script above creates the catalog.
+      # On a fresh clone (as in the release job) it then copies no .lproj folders, and the app
+      # shows string keys instead of text. Compile the catalog here when that happened.
+      - name: Check localized strings
+        basedOnDependencyAnalysis: false
+        script: |
+          catalog="$SRCROOT/../shared-apple/build/generated/strings/Localizable.xcstrings"
+          resources="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          for language in en de nds; do
+            if [ ! -f "$resources/$language.lproj/Localizable.strings" ]; then
+              xcrun xcstringstool compile "$catalog" --output-directory "$resources"
+              break
+            fi
+          done
+          for language in en de nds; do
+            if [ ! -f "$resources/$language.lproj/Localizable.strings" ]; then
+              echo "error: $language.lproj/Localizable.strings is missing in the app"
+              exit 1
+            fi
+          done
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.tfar.tohoop.mac
