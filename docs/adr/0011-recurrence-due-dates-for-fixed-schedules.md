@@ -4,6 +4,7 @@
 - **Date:** 2026-11-28
 - **Deciders:** Maintainer
 - **Supersedes:** ADR-0005
+- **Amended by:** ADR-0042 (rule 1: weeks and calendar months)
 
 ## Context
 

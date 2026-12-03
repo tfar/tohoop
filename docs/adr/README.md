@@ -14,7 +14,7 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0008](0008-nextcloud-login-and-repository-setup.md) | Nextcloud login and repository setup | Accepted (rule 3 superseded by ADR-0012, rule 8 by ADR-0017) |
 | [0009](0009-tone-of-address-and-low-german-spelling.md) | Tone of address and Low German spelling | Accepted |
 | [0010](0010-split-app-modules-for-agp-9.md) | Split app modules for AGP 9 | Accepted |
-| [0011](0011-recurrence-due-dates-for-fixed-schedules.md) | Recurrence and overdue order, with due dates for fixed schedules | Accepted |
+| [0011](0011-recurrence-due-dates-for-fixed-schedules.md) | Recurrence and overdue order, with due dates for fixed schedules | Accepted (interval unit amended by ADR-0042) |
 | [0012](0012-plain-http-for-lan-servers.md) | Plain HTTP and private certificates for home servers | Accepted |
 | [0013](0013-notifications.md) | Notifications for due household tasks | Accepted |
 | [0014](0014-release-channel-and-self-update.md) | Release channel and self-update for a private repository | Accepted |
@@ -45,4 +45,5 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0039](0039-sort-direction-and-overview-order.md) | Sort direction, and the order of the list overview | Accepted |
 | [0040](0040-skip-postpone-and-plan-the-day.md) | Skip or postpone a repeating task, and plan the day | Accepted |
 | [0041](0041-due-dates-for-one-time-tasks.md) | Due dates for one-time tasks | Accepted |
+| [0042](0042-week-and-month-repeats.md) | Repeats in weeks and calendar months | Accepted |
 
