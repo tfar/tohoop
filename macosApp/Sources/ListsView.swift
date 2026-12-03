@@ -47,6 +47,19 @@ struct ListsView: View {
         .refreshable { events.onSync() }
         .toolbar {
             ToolbarItemGroup {
+                // The order of the overview on this device (ADR-0039).
+                Menu {
+                    Picker(L10n.Lists.overviewSort, selection: Binding(get: { state.sort }, set: model.viewModel.onSort(sort:))) {
+                        Text(L10n.Lists.overviewSortManual).tag(OverviewSort.manual)
+                        Text(L10n.Lists.overviewSortName).tag(OverviewSort.name)
+                        Text(L10n.Lists.overviewSortMostOpen).tag(OverviewSort.mostOpen)
+                        Text(L10n.Lists.overviewSortMostOverdue).tag(OverviewSort.mostOverdue)
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label(L10n.Lists.overviewSort, systemImage: "arrow.up.arrow.down")
+                }
+                .help(L10n.Lists.overviewSort)
                 Button(action: events.onSync) {
                     Label(L10n.Ui.actionSyncNow, systemImage: "arrow.triangle.2.circlepath")
                         .symbolEffect(.rotate, isActive: state.sync == .running)

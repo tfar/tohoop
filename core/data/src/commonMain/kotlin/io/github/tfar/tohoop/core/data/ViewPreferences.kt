@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.OverviewSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -30,8 +31,19 @@ public interface ViewPreferences {
     /** Puts [list] first in [recentMoveTargets]. */
     public suspend fun addRecentMoveTarget(list: ListId)
 
+    /** The order of the list overview on this device (ADR-0039). */
+    public val overviewSort: Flow<OverviewSort>
+
+    public suspend fun setOverviewSort(sort: OverviewSort)
+
     /** Keeps the preferences in memory, for tests and previews. */
     public class InMemory : ViewPreferences {
+        override val overviewSort: MutableStateFlow<OverviewSort> = MutableStateFlow(OverviewSort.MANUAL)
+
+        override suspend fun setOverviewSort(sort: OverviewSort) {
+            overviewSort.value = sort
+        }
+
         override val flatOverrides: MutableStateFlow<Map<ListId, Boolean>> = MutableStateFlow(emptyMap())
         override val recentMoveTargets: MutableStateFlow<List<ListId>> = MutableStateFlow(emptyList())
 
@@ -81,6 +93,16 @@ internal class DataStoreViewPreferences(
         }
     }
 
+    override val overviewSort: Flow<OverviewSort> =
+        store.data.map { prefs ->
+            prefs[OVERVIEW_SORT_KEY]?.let { name -> OverviewSort.entries.firstOrNull { it.name == name } }
+                ?: OverviewSort.MANUAL
+        }
+
+    override suspend fun setOverviewSort(sort: OverviewSort) {
+        store.edit { prefs -> prefs[OVERVIEW_SORT_KEY] = sort.name }
+    }
+
     override val recentMoveTargets: Flow<List<ListId>> =
         store.data.map { prefs ->
             prefs[RECENT_KEY]
@@ -106,5 +128,6 @@ internal class DataStoreViewPreferences(
         const val FLAT_PREFIX = "flat."
         const val SEPARATOR = ","
         val RECENT_KEY = stringPreferencesKey("recent_move_targets")
+        val OVERVIEW_SORT_KEY = stringPreferencesKey("overview_sort")
     }
 }

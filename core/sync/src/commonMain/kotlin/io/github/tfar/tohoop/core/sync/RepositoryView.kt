@@ -178,6 +178,7 @@ private fun resolveTree(records: Map<String, EntityRecord>): Map<ListId, TaskLis
                     kind = FieldReader.readListKind(r.fields[Fields.KIND]?.value) ?: ListKind.PLAIN,
                     notify = FieldReader.readBool(r.fields[Fields.NOTIFY]?.value) ?: false,
                     hideDone = FieldReader.readBool(r.fields[Fields.HIDE_DONE]?.value) ?: false,
+                    sortReversed = FieldReader.readBool(r.fields[Fields.SORT_REVERSED]?.value) ?: false,
                 )
         }.toMap()
 }

@@ -73,6 +73,8 @@ private struct ListToolbar: ToolbarContent {
                     ForEach(ListDetailStateKt.OFFERED_SORT_MODES, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.inline)
+                // Shared, as the sort mode (ADR-0039).
+                Toggle(L10n.Tasks.sortReversed, isOn: Binding(get: { state.sortReversed }, set: events.onSortReversed(reversed:)))
                 Divider()
                 Toggle(L10n.Tasks.hideDone, isOn: Binding(get: { state.hideDone }, set: events.onHideDone(hide:)))
                 if state.flat != state.sharedFlat {

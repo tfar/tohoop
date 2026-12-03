@@ -45,7 +45,12 @@ public data class TaskList(
     val notify: Boolean = false,
     /** Shared: hide done tasks; repeating tasks return when due (ADR-0021). */
     val hideDone: Boolean = false,
+    /** Shared: [defaultSort] runs the other way inside each section (ADR-0039). */
+    val sortReversed: Boolean = false,
 )
+
+/** The order of the list overview, a setting of this device (ADR-0039). */
+public enum class OverviewSort { MANUAL, NAME, MOST_OPEN, MOST_OVERDUE }
 
 /**
  * A task or a shopping item. [done] applies to tasks without [recurrence] only.

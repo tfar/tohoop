@@ -58,7 +58,7 @@ internal class ListDetailBuilder(
                 local.lingering,
                 resting = { isResting(it, rows.completions(it.id), rows.schedule(it), today, timeZone) },
                 schedule = rows::schedule,
-            ).build(scopeTasks, local.tagFilter, list.hideDone, mode)
+            ).build(scopeTasks, local.tagFilter, list.hideDone, mode, list.sortReversed)
         return ListDetailUiState(
             header = ListHeader(list.id, list.name, list.emoji, list.color, list.kind),
             subLists = if (flat) emptyList() else subLists(),
@@ -66,6 +66,7 @@ internal class ListDetailBuilder(
             flat = flat,
             sharedFlat = list.showFlat,
             sortMode = mode,
+            sortReversed = list.sortReversed,
             filterTags =
                 scopeTasks
                     .flatMap {

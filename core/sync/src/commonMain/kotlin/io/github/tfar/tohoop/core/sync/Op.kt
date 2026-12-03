@@ -109,6 +109,9 @@ public object Fields {
 
     /** List: hide done tasks (ADR-0021). Added in format 1.x; older apps ignore it. */
     public const val HIDE_DONE: String = "hideDone"
+
+    /** List: the shared sort order runs the other way (ADR-0039). Added in format 1.x. */
+    public const val SORT_REVERSED: String = "sortReversed"
     public const val KIND: String = "kind"
     public const val LIST_ID: String = "listId"
     public const val TITLE: String = "title"

@@ -135,4 +135,5 @@
     <string name="quick_add_list">List</string>
     <string name="quick_add_list_in_folder">%1$s (%2$s)</string>
     <string name="quick_add_no_lists">There are no lists yet. Open Tohoop, connect a shared folder and make a list.</string>
+    <string name="sort_reversed">Reverse order</string>
 </resources>

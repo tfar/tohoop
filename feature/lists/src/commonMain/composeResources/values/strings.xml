@@ -47,4 +47,9 @@
     <string name="all_tasks_empty">Nothing is open.</string>
     <string name="all_tasks_mark_done">Mark %1$s as done</string>
     <string name="all_tasks_list_due">%1$s · %2$s</string>
+    <string name="overview_sort">Sort lists</string>
+    <string name="overview_sort_manual">My order</string>
+    <string name="overview_sort_name">Name</string>
+    <string name="overview_sort_most_open">Most open tasks</string>
+    <string name="overview_sort_most_overdue">Most overdue</string>
 </resources>
