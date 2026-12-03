@@ -1,9 +1,17 @@
 package io.github.tfar.tohoop.core.model
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 
 /** A part of a typed item that quick add recognized (ADR-0030). */
-public enum class QuickAddPart { QUANTITY, TAGS, REPEAT }
+public enum class QuickAddPart {
+    QUANTITY,
+    TAGS,
+    REPEAT,
+
+    /** A due date of a one-time task (ADR-0041). */
+    DUE,
+}
 
 /**
  * A typed item split into its parts. [found] holds the original text of each recognized
@@ -15,6 +23,8 @@ public data class QuickAddResult(
     val tags: List<String> = emptyList(),
     val recurrence: Recurrence? = null,
     val found: Map<QuickAddPart, String> = emptyMap(),
+    /** The due date of a one-time task (ADR-0041); never set together with [recurrence]. */
+    val due: LocalDate? = null,
 )
 
 /**
@@ -22,6 +32,7 @@ public data class QuickAddResult(
  * - quantity at the start, in shopping lists only: "2 l Milch", "3x Brot"
  * - tags with "#": "#Rewe"
  * - a repeat phrase at the end: "every 3 days", "jeden Samstag", "elk Week"
+ * - else a due date at the end, when [parse] knows today: "tomorrow", "bis Freitag" (ADR-0041)
  *
  * Nothing is taken away if the title would become empty. Pure, so tests call it directly.
  */
@@ -30,6 +41,7 @@ public object QuickAdd {
         input: String,
         quantities: Boolean,
         ignore: Set<QuickAddPart> = emptySet(),
+        today: LocalDate? = null,
     ): QuickAddResult {
         var text = input.trim().replace(SPACES, " ")
         val found = mutableMapOf<QuickAddPart, String>()
@@ -59,24 +71,41 @@ public object QuickAdd {
             }
         }
 
-        var quantity: String? = null
-        if (quantities && QuickAddPart.QUANTITY !in ignore) {
-            QUANTITY.find(text)?.let { match ->
-                val (number, unit, rest) = match.destructured
-                quantity =
-                    if (unit.isEmpty()) {
-                        number
-                    } else if (unit.equals("x", ignoreCase = true)) {
-                        "${number}x"
-                    } else {
-                        "$number $unit"
-                    }
-                found[QuickAddPart.QUANTITY] = match.value.removeSuffix(rest).trim()
-                text = rest
-            }
+        // A repeating task gets its dates from the schedule (ADR-0041 rule 1).
+        val wantsDue = recurrence == null && QuickAddPart.DUE !in ignore
+        val due = today?.takeIf { wantsDue }?.let { DueDates.match(text, it) }
+        due?.let { (phrase, _, rest) ->
+            found[QuickAddPart.DUE] = phrase
+            text = rest
         }
-        return QuickAddResult(text, quantity, found[QuickAddPart.TAGS]?.let { tags }.orEmpty(), recurrence, found)
+
+        val quantity = if (quantities && QuickAddPart.QUANTITY !in ignore) quantityOf(text) else null
+        quantity?.let { (value, phrase, rest) ->
+            found[QuickAddPart.QUANTITY] = phrase
+            text = rest
+        }
+        return QuickAddResult(
+            text,
+            quantity?.first,
+            found[QuickAddPart.TAGS]?.let { tags }.orEmpty(),
+            recurrence,
+            found,
+            due?.second,
+        )
     }
+
+    /** The quantity at the start: its value, the text as typed, and the rest. */
+    private fun quantityOf(text: String): Triple<String, String, String>? =
+        QUANTITY.find(text)?.let { match ->
+            val (number, unit, rest) = match.destructured
+            val value =
+                when {
+                    unit.isEmpty() -> number
+                    unit.equals("x", ignoreCase = true) -> "${number}x"
+                    else -> "$number $unit"
+                }
+            Triple(value, match.value.removeSuffix(rest).trim(), rest)
+        }
 
     private val SPACES = Regex("\\s+")
     private val TAG = Regex("(?<=^|\\s)#([\\p{L}\\p{N}_-]+)")

@@ -58,6 +58,7 @@ public class QuickAddCommands internal constructor(
                         Fields.DONE to FieldValues.bool(false),
                     )
                 item.recurrence?.let { fields[Fields.RECURRENCE] = FieldValues.recurrence(it) }
+                item.due?.let { fields[Fields.DUE] = FieldValues.string(it.toString()) }
                 setFields(EntityRef(EntityType.TASK, id.value), fields)
                 val tagIds =
                     item.tags.map { name -> tags.getOrPut(name.lowercase()) { newTag(name, kind) } } +

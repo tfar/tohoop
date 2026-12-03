@@ -13,6 +13,7 @@ import io.github.tfar.tohoop.core.sync.EntityType
 import io.github.tfar.tohoop.core.sync.FieldValues
 import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.materialize
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonElement
 
 /** Editable properties of a task or shopping item. */
@@ -64,6 +65,19 @@ public class TaskCommands internal constructor(
     ): Unit =
         coordinator.change(if (done) UndoKind.DONE else UndoKind.CHANGE) {
             setFields(ref(id), mapOf(Fields.DONE to FieldValues.bool(done)))
+        }
+
+    /**
+     * Sets the due date of the one-time task [id]; null removes it (ADR-0041). [postponed]: it
+     * comes from "Postpone", so the undo bar says so (ADR-0040 rule 6).
+     */
+    public suspend fun setDue(
+        id: TaskId,
+        due: LocalDate?,
+        postponed: Boolean = false,
+    ): Unit =
+        coordinator.change(if (postponed) UndoKind.POSTPONE else UndoKind.CHANGE) {
+            setFields(ref(id), mapOf(Fields.DUE to FieldValues.string(due?.toString())))
         }
 
     /**

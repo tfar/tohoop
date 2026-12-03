@@ -27,8 +27,9 @@ public data class DueSummary(
 /** Builds the daily summary and its timing (ADR-0013). Pure: callers pass time and data. */
 public object DueSummaries {
     /**
-     * Repeating tasks that are due today or overdue, in lists where notifications are on for
-     * this user: the user's override, else the list's shared setting. Most overdue first.
+     * Repeating tasks and dated one-time tasks (ADR-0041) that are due today or overdue, in
+     * lists where notifications are on for this user: the user's override, else the list's
+     * shared setting. Most overdue first.
      */
     public fun build(
         lists: Map<ListId, TaskList>,
@@ -42,7 +43,7 @@ public object DueSummaries {
         val byTask = completions.groupBy { it.taskId }
         val due =
             tasks
-                .filter { it.recurrence != null }
+                .filter { it.recurrence != null || it.due != null }
                 .mapNotNull { task ->
                     val list = lists[task.listId] ?: return@mapNotNull null
                     if (!(settings.listOverrides[list.id] ?: list.notify)) return@mapNotNull null

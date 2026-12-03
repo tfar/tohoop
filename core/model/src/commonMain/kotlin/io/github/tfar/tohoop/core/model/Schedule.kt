@@ -45,7 +45,7 @@ public object Scheduler {
         timeZone: TimeZone,
     ): TaskSchedule {
         val lastDone = completions.asSequence().filter { it.taskId == task.id }.maxOfOrNull { it.at }
-        val recurrence = task.recurrence ?: return TaskSchedule(lastDone, due = null, overdueRatio = null)
+        val recurrence = task.recurrence ?: return oneTime(task, lastDone, now, timeZone)
         val (occurrence, due) =
             resolve(
                 recurrence,
@@ -55,6 +55,20 @@ public object Scheduler {
             )
         val ratio = (now - due) / interval(recurrence)
         return TaskSchedule(lastDone, due, ratio, occurrence)
+    }
+
+    /**
+     * A one-time task is due on its due date until it is done (ADR-0041). The overdue ratio
+     * counts days, as for a daily chore, so "Most overdue" can compare both kinds.
+     */
+    private fun oneTime(
+        task: Task,
+        lastDone: Instant?,
+        now: Instant,
+        timeZone: TimeZone,
+    ): TaskSchedule {
+        val due = task.due?.takeUnless { task.done }?.atStartOfDayIn(timeZone)
+        return TaskSchedule(lastDone, due, due?.let { (now - it) / 1.days })
     }
 
     /**
