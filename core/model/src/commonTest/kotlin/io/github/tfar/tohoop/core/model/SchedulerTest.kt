@@ -235,4 +235,40 @@ class SchedulerTest {
         )
         assertTrue(TaskOrdering.sort(emptyList(), SortMode.TAG).isEmpty())
     }
+
+    @Test
+    fun skipFloatingMovesOnOneIntervalAndNamesTheOccurrence() {
+        val lastDone = local("2026-11-20T18:00")
+        val base = task("t", Recurrence.Floating(7))
+        val skipped = base.copy(postponed = mapOf(LocalDate(2026, 11, 27) to Postponement.Skip))
+        val schedule = Scheduler.schedule(skipped, listOf(done("t", lastDone)), local("2026-11-28T08:00"), berlin)
+        assertEquals(local("2026-12-04T18:00"), schedule.due)
+        assertEquals(LocalDate(2026, 12, 4), schedule.occurrence, "the next occurrence can be skipped too")
+        val again = skipped.copy(postponed = skipped.postponed + (LocalDate(2026, 12, 4) to Postponement.Skip))
+        assertEquals(
+            local("2026-12-11T18:00"),
+            Scheduler.schedule(again, listOf(done("t", lastDone)), local("2026-11-28T08:00"), berlin).due,
+        )
+    }
+
+    @Test
+    fun skipFixedGoesToTheNextScheduledDate() {
+        val weekdays = Recurrence.Weekdays(setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY))
+        val lastDone = local("2026-11-23T09:00") // Monday
+        val task = task("t", weekdays).copy(postponed = mapOf(LocalDate(2026, 11, 26) to Postponement.Skip))
+        val schedule = Scheduler.schedule(task, listOf(done("t", lastDone)), local("2026-11-27T08:00"), berlin)
+        assertEquals(local("2026-11-30T00:00"), schedule.due, "Thursday skipped, so Monday")
+    }
+
+    @Test
+    fun postponeKeepsTheOccurrenceDateAndMovesTheDueDate() {
+        val lastDone = local("2026-11-20T18:00")
+        val task =
+            task("t", Recurrence.Floating(7))
+                .copy(postponed = mapOf(LocalDate(2026, 11, 27) to Postponement.To(LocalDate(2026, 11, 29))))
+        val schedule = Scheduler.schedule(task, listOf(done("t", lastDone)), local("2026-11-28T08:00"), berlin)
+        assertEquals(local("2026-11-29T18:00"), schedule.due)
+        assertEquals(LocalDate(2026, 11, 27), schedule.occurrence)
+        assertTrue(!Scheduler.isOpen(task, listOf(done("t", lastDone)), local("2026-11-28T08:00"), berlin))
+    }
 }

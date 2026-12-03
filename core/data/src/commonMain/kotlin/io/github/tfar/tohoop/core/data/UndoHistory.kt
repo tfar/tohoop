@@ -6,7 +6,17 @@ import io.github.tfar.tohoop.core.sync.InverseStep
 import io.github.tfar.tohoop.core.sync.RepositoryView
 
 /** What a change did, so the UI can name it in the undo snackbar (ADR-0019). */
-public enum class UndoKind { CHANGE, DONE, DELETE }
+public enum class UndoKind {
+    CHANGE,
+    DONE,
+    DELETE,
+
+    /** A repeating task's occurrence was skipped (ADR-0040). */
+    SKIP,
+
+    /** A repeating task's occurrence was postponed (ADR-0040). */
+    POSTPONE,
+}
 
 /**
  * The newest change that [SyncCoordinator.undo] would reverse. [serial] grows with each new

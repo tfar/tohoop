@@ -1,7 +1,9 @@
 package io.github.tfar.tohoop.core.data
 
 import io.github.tfar.tohoop.core.model.CompletionId
+import io.github.tfar.tohoop.core.model.Postponement
 import io.github.tfar.tohoop.core.model.Recurrence
+import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.sync.EntityRef
@@ -9,6 +11,8 @@ import io.github.tfar.tohoop.core.sync.EntityType
 import io.github.tfar.tohoop.core.sync.FieldValues
 import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.materialize
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /**
@@ -52,6 +56,51 @@ public class CompletionCommands internal constructor(
             }
         }
         return checkNotNull(completion) { "The change block always records a completion" }
+    }
+
+    /**
+     * Skips or postpones the occurrence of [id] that ADR-0011 dates [occurrence] (ADR-0040).
+     * Null clears it. Skips and postponements are no completions: they count for nobody.
+     */
+    public suspend fun postpone(
+        id: TaskId,
+        occurrence: LocalDate,
+        value: Postponement?,
+    ): Unit =
+        coordinator.change(if (value == Postponement.Skip) UndoKind.SKIP else UndoKind.POSTPONE) {
+            setFields(
+                EntityRef(EntityType.TASK, id.value),
+                mapOf(Fields.postpone(occurrence) to FieldValues.postponement(value)),
+            )
+        }
+
+    /** Skips the open occurrence of the repeating task [id] at [now] (ADR-0040). */
+    public suspend fun skip(
+        id: TaskId,
+        now: Instant,
+        zone: TimeZone,
+    ) {
+        openOccurrence(id, now, zone)?.let { postpone(id, it, Postponement.Skip) }
+    }
+
+    /** Moves the open occurrence of the repeating task [id] at [now] to [date] (ADR-0040). */
+    public suspend fun postponeTo(
+        id: TaskId,
+        date: LocalDate,
+        now: Instant,
+        zone: TimeZone,
+    ) {
+        openOccurrence(id, now, zone)?.let { postpone(id, it, Postponement.To(date)) }
+    }
+
+    private fun openOccurrence(
+        id: TaskId,
+        now: Instant,
+        zone: TimeZone,
+    ): LocalDate? {
+        val view = coordinator.view.value
+        val task = view.tasks[id] ?: return null
+        return Scheduler.schedule(task, view.completions, now, zone).occurrence
     }
 
     /** Undoes a completion, for example a tap by mistake. */
