@@ -36,8 +36,13 @@ struct StatsView: View {
                 }
                 if !state.tasks.isEmpty {
                     SectionTitle(L10n.Stats.sectionTasks)
-                    ForEach(state.tasks, id: \.self) { TaskCountRow(row: $0) }
+                    ForEach(state.tasks, id: \.self) { row in
+                        Button { model.viewModel.onOpenTask(id: row.id) } label: { TaskCountRow(row: row) }
+                            .buttonStyle(.plain)
+                    }
                 }
+                AwardsSection(title: L10n.Ui.awardsTitle, hint: nil, awards: state.awards)
+                AwardsSection(title: L10n.Ui.myAwardsTitle, hint: L10n.Ui.myAwardsHint, awards: state.myAwards)
                 if let facts = state.facts {
                     SectionTitle(L10n.Stats.sectionFolder)
                     FolderFactsView(facts: facts, files: state.files)
@@ -48,6 +53,85 @@ struct StatsView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(L10n.Stats.statsTitle)
+        .overlay(alignment: .top) {
+            if let award = state.newAward { NewAwardBanner(award: award) { model.viewModel.onCelebrated(award: award) } }
+        }
+        .sheet(isPresented: Binding(get: { state.task != nil }, set: { if !$0 { model.viewModel.onCloseTask() } })) {
+            if let detail = state.task { TaskDetailSheet(detail: detail, onClose: model.viewModel.onCloseTask) }
+        }
+    }
+}
+
+/// "Awards" for everyone and "My awards" only for me (ADR-0038 rule 3).
+private struct AwardsSection: View {
+    let title: String
+    let hint: String?
+    let awards: [EarnedAward]
+
+    var body: some View {
+        SectionTitle(title)
+        if let hint { Text(hint).font(.caption).foregroundStyle(.secondary) }
+        if awards.isEmpty { Text(L10n.Ui.awardsNone) }
+        ForEach(awards, id: \.self) { earned in
+            HStack(spacing: 12) {
+                Text("🏅").accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(earned.award.label)
+                    Text(Dates.medium(earned.on)).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(minHeight: 40)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// A new award: its name once, announced to VoiceOver (ADR-0023). It leaves after a short
+/// time; with Reduce Motion it does not animate.
+private struct NewAwardBanner: View {
+    let award: Award
+    let onDone: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let text = L10n.Ui.awardNew(award.label)
+        Text(text)
+            .font(.headline)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(.regularMaterial, in: Capsule())
+            .padding(.top, 12)
+            .transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
+            .task(id: award) {
+                AccessibilityNotification.Announcement(text).post()
+                try? await _Concurrency.Task.sleep(for: .seconds(3))
+                onDone()
+            }
+    }
+}
+
+/// One repeating task's statistics, from "Per task" (ADR-0038 rule 1).
+private struct TaskDetailSheet: View {
+    let detail: TaskDetail
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(detail.title).font(.title2.weight(.semibold))
+            ScrollView {
+                let stats = detail.stats
+                TaskStatsBlock(total: Int(stats.total), currentStreak: Int(stats.streak.current), bestStreak: Int(stats.streak.best),
+                               recentOnTime: Int(stats.recentOnTime), recentDue: Int(stats.recentDue),
+                               averageDays: stats.averageDays?.doubleValue, plannedDays: stats.plannedDays,
+                               people: detail.people.map { ($0.person, Int($0.count)) }, days: stats.heatMap)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack {
+                Spacer()
+                Button(L10n.Ui.actionClose, action: onClose).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 380, minHeight: 360)
     }
 }
 

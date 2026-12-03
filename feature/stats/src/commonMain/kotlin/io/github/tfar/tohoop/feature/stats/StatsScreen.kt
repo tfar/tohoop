@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.stats
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,34 +64,47 @@ public fun StatsScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "period") { PeriodChips(state.period, viewModel::onPeriod) }
-            if (state.people.isEmpty()) {
-                item(
-                    key = "empty",
-                ) { Text(stringResource(Res.string.stats_empty), style = MaterialTheme.typography.bodyLarge) }
-            } else {
-                section("people", Res.string.section_people)
-                items(state.people, key = { "p-" + it.key }) { BarRow(it, state.people.first().count, isPerson = true) }
-                section("lists", Res.string.section_lists)
-                items(state.lists, key = { "l-" + it.key }) { BarRow(it, state.lists.first().count, isPerson = false) }
-            }
-            state.heatMap?.let { heatMap ->
-                section("calendar", Res.string.section_calendar)
-                item(key = "heatmap") { HeatMap(heatMap) }
-            }
-            if (state.tasks.isNotEmpty()) {
-                section("tasks", Res.string.section_tasks)
-                items(state.tasks, key = { "t-" + it.id.value }) { TaskCountRow(it) }
-            }
-            state.facts?.let { facts ->
-                section("folder", Res.string.section_folder)
-                item(key = "folder") { FolderFactsSection(facts, state.files) }
-            }
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            StatsList(state, viewModel)
+            state.newAward?.let { award -> NewAward(award) { viewModel.onCelebrated(award) } }
+        }
+    }
+    state.task?.let { TaskDetailDialog(it, viewModel::onCloseTask) }
+}
+
+@Composable
+private fun StatsList(
+    state: StatsUiState,
+    viewModel: StatsViewModel,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "period") { PeriodChips(state.period, viewModel::onPeriod) }
+        if (state.people.isEmpty()) {
+            item(
+                key = "empty",
+            ) { Text(stringResource(Res.string.stats_empty), style = MaterialTheme.typography.bodyLarge) }
+        } else {
+            section("people", Res.string.section_people)
+            items(state.people, key = { "p-" + it.key }) { BarRow(it, state.people.first().count, isPerson = true) }
+            section("lists", Res.string.section_lists)
+            items(state.lists, key = { "l-" + it.key }) { BarRow(it, state.lists.first().count, isPerson = false) }
+        }
+        state.heatMap?.let { heatMap ->
+            section("calendar", Res.string.section_calendar)
+            item(key = "heatmap") { HeatMap(heatMap) }
+        }
+        if (state.tasks.isNotEmpty()) {
+            section("tasks", Res.string.section_tasks)
+            items(state.tasks, key = { "t-" + it.id.value }) { TaskCountRow(it) { viewModel.onOpenTask(it.id) } }
+        }
+        awards(state)
+        state.facts?.let { facts ->
+            section("folder", Res.string.section_folder)
+            item(key = "folder") { FolderFactsSection(facts, state.files) }
         }
     }
 }

@@ -5,21 +5,30 @@ import androidx.lifecycle.viewModelScope
 import io.github.tfar.tohoop.core.data.FolderFacts
 import io.github.tfar.tohoop.core.data.FolderFileStats
 import io.github.tfar.tohoop.core.data.SessionState
+import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.folderFacts
+import io.github.tfar.tohoop.core.model.Award
+import io.github.tfar.tohoop.core.model.AwardScope
+import io.github.tfar.tohoop.core.model.Awards
 import io.github.tfar.tohoop.core.model.ColorToken
+import io.github.tfar.tohoop.core.model.EarnedAward
 import io.github.tfar.tohoop.core.model.HeatMapDay
 import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Statistics
 import io.github.tfar.tohoop.core.model.StatsInput
 import io.github.tfar.tohoop.core.model.StatsPeriod
+import io.github.tfar.tohoop.core.model.TaskHistory
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.model.TaskStats
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -76,29 +85,123 @@ public data class StatsUiState(
     /** The "Shared folder" section (ADR-0034, issue #21). */
     val facts: FolderFacts? = null,
     val files: ServerFiles = ServerFiles.Loading,
+    /** Household awards, oldest first; everyone sees them (ADR-0038 rule 3, issue #53). */
+    val awards: List<EarnedAward> = emptyList(),
+    /** My awards, oldest first; only I see them. */
+    val myAwards: List<EarnedAward> = emptyList(),
+    /** An award this device has not shown yet: the screen plays the milestone burst once (ADR-0023). */
+    val newAward: Award? = null,
+    /** The opened task of "Per task" with its statistics (ADR-0038 rule 1, issue #51). */
+    val task: TaskDetail? = null,
+)
+
+/** One repeating task's statistics, opened from "Per task" (ADR-0038 rule 1). */
+public data class TaskDetail(
+    val id: TaskId,
+    val title: String,
+    val stats: TaskStats,
+    /** Who did it how often, most first; no ranking words in the UI. */
+    val people: List<PersonTimes>,
+)
+
+/** A person and how often they did a task. */
+public data class PersonTimes(
+    val person: PersonLabel,
+    val count: Int,
 )
 
 /** Statistics of the repository (G6). Counts are occurrences (ADR-0011 rule 5). */
 public class StatsViewModel(
-    session: SessionState.Connected,
+    private val session: SessionState.Connected,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
+    private val preferences: ViewPreferences = ViewPreferences.InMemory(),
 ) : ViewModel() {
     private val period = MutableStateFlow(StatsPeriod.WEEK)
     private val files = MutableStateFlow<ServerFiles>(ServerFiles.Loading)
+    private val folder = session.account.localId
+    private val opened = MutableStateFlow<TaskId?>(null)
+    private val celebrated = MutableStateFlow<Set<Award>>(emptySet())
+    private val seenAtStart = MutableStateFlow<Set<Award>?>(null)
 
     public val state: StateFlow<StatsUiState> =
-        combine(session.coordinator.view, period, files) { view, selected, server ->
-            build(view, selected).copy(facts = folderFacts(view, clock.now(), zone), files = server)
+        combine(
+            session.coordinator.view,
+            combine(period, files, ::Pair),
+            preferences.awards(folder),
+            opened,
+            combine(celebrated, seenAtStart, ::Pair),
+        ) { view, (selected, server), remembered, task, (shown, seen) ->
+            val earned = earned(view)
+            val all = remembered + earned.filterKeys { it !in remembered }
+            val fresh = seen?.let { known -> earned.keys.filter { it !in known && it !in shown } }.orEmpty()
+            build(view, selected).copy(
+                facts = folderFacts(view, clock.now(), zone),
+                files = server,
+                awards = all.awards(AwardScope.HOUSEHOLD),
+                myAwards = all.awards(AwardScope.PERSONAL),
+                newAward = fresh.minOrNull(),
+                task = task?.let { detail(view, it) },
+            )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, StatsUiState())
 
     init {
         // The server numbers load once per screen; they are not cached (ADR-0034).
         viewModelScope.launch { files.value = session.files.stats()?.let(ServerFiles::Known) ?: ServerFiles.Unknown }
+        // Awards are new if this device has not shown them; it remembers them from now on (ADR-0038).
+        viewModelScope.launch {
+            seenAtStart.value = preferences.awards(folder).first().keys
+            session.coordinator.view.collect { view -> preferences.rememberAwards(folder, earned(view)) }
+        }
     }
 
     public fun onPeriod(selected: StatsPeriod) {
         period.value = selected
+    }
+
+    /** Opens the statistics of one repeating task from "Per task" (ADR-0038 rule 1). */
+    public fun onOpenTask(id: TaskId) {
+        opened.value = id
+    }
+
+    public fun onCloseTask() {
+        opened.value = null
+    }
+
+    /** The burst for [award] has played; the next new award gets its own. */
+    public fun onCelebrated(award: Award) {
+        celebrated.update { it + award }
+    }
+
+    /** Household awards and my personal awards, earned by the history (ADR-0038 rule 3). */
+    private fun earned(view: RepositoryView): Map<Award, LocalDate> {
+        val input = StatsInput(view.completions, view.folded)
+        val today = clock.now().toLocalDateTime(zone).date
+        return (
+            Awards.household(view.tasks.values, input, today, zone) +
+                Awards.personal(session.account.userId, input, zone)
+        ).associate { it.award to it.on }
+    }
+
+    private fun Map<Award, LocalDate>.awards(scope: AwardScope): List<EarnedAward> =
+        filterKeys { it.scope == scope }
+            .map { (award, day) -> EarnedAward(award, day) }
+            .sortedWith(compareBy({ it.on }, { it.award.ordinal }))
+
+    private fun detail(
+        view: RepositoryView,
+        id: TaskId,
+    ): TaskDetail? {
+        val task = view.tasks[id]
+        val today = clock.now().toLocalDateTime(zone).date
+        val input = StatsInput(view.completions, view.folded)
+        return task?.let { TaskHistory.stats(it, input, today, zone) }?.let { stats ->
+            val people =
+                stats.byUser
+                    .map { (user, count) -> PersonTimes(PersonLabel.of(user, view.users[user]), count) }
+                    .sortedWith(compareByDescending<PersonTimes> { it.count }.thenBy { it.person.text.lowercase() })
+            TaskDetail(task.id, task.title, stats, people)
+        }
     }
 
     private fun build(

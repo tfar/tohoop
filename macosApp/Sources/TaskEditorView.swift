@@ -46,6 +46,14 @@ struct TaskEditorView: View {
                 if let lines = editor.subTasks { SubTaskSection(editor: editor, lines: lines, events: vm.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
                 if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, events: events) }
+                if let stats = editor.stats {
+                    Section(L10n.Ui.taskStatsTitle) {
+                        TaskStatsBlock(total: Int(stats.total), currentStreak: Int(stats.currentStreak), bestStreak: Int(stats.bestStreak),
+                                       recentOnTime: Int(stats.recentOnTime), recentDue: Int(stats.recentDue),
+                                       averageDays: stats.averageDays?.doubleValue, plannedDays: stats.plannedDays,
+                                       people: stats.people.map { ($0.person, Int($0.count)) }, days: stats.heatMap)
+                    }
+                }
                 HistorySection(history: editor.history, events: events)
                 ActivitySection(details: editor.details, changes: editor.changes)
                 TagSection(editor: editor, events: events)

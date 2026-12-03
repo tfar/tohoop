@@ -4,6 +4,7 @@ import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.CompletionId
+import io.github.tfar.tohoop.core.model.HeatMapDay
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.MoveTarget
@@ -54,6 +55,8 @@ public data class TaskRow(
     val nestTarget: TaskId? = null,
     /** Number of attached files (ADR-0029). */
     val attachmentCount: Int = 0,
+    /** On-time completions in a row of a repeating task; the row shows it from 3 (ADR-0038). */
+    val streak: Int = 0,
 ) {
     /** Shown indented under its parent. */
     val indented: Boolean get() = parentId != null && parentTitle == null
@@ -158,6 +161,29 @@ public data class TaskEditor(
     /** Attached files with their thumbnails once loaded (ADR-0029). */
     val attachments: List<AttachmentUi> = emptyList(),
     val attachmentNotice: AttachmentNotice? = null,
+    /** Statistics of a repeating task (ADR-0038 rule 1); null for a one-time task. */
+    val stats: TaskStatsUi? = null,
+)
+
+/** Statistics of one repeating task, with people named (ADR-0038 rule 1, issue #51). */
+public data class TaskStatsUi(
+    val total: Int,
+    val currentStreak: Int,
+    val bestStreak: Int,
+    /** Due in the last 13 weeks and done on time, of [recentDue]. */
+    val recentOnTime: Int,
+    val recentDue: Int,
+    val averageDays: Double?,
+    val plannedDays: Double,
+    /** Who did it how often, most first; no ranking words in the UI. */
+    val people: List<PersonCount>,
+    val heatMap: List<HeatMapDay>,
+)
+
+/** A person and how often they did a task. */
+public data class PersonCount(
+    val person: PersonLabel,
+    val count: Int,
 )
 
 /** An attachment in the task editor. */

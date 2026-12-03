@@ -4,8 +4,10 @@ import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Scheduler
+import io.github.tfar.tohoop.core.model.StatsInput
 import io.github.tfar.tohoop.core.model.Tag
 import io.github.tfar.tohoop.core.model.Task
+import io.github.tfar.tohoop.core.model.TaskHistory
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.TaskSchedule
 import io.github.tfar.tohoop.core.model.UserId
@@ -84,8 +86,47 @@ internal class TaskRowMapper(
                 doneStamp = if (done && recurrence == null) activity.doneStamp(id) else null,
                 parentId = parentId,
                 attachmentCount = attachments.size,
+                streak = if (recurrence != null) streak(this) else 0,
             )
         }
+
+    /** The current on-time streak of a repeating task (ADR-0038 rule 2). */
+    private fun streak(task: Task): Int =
+        TaskHistory.streak(TaskHistory.occurrences(task, completions(task.id), timeZone), timeZone).current
+
+    /** Statistics of a repeating task, with people named; null for a one-time task (ADR-0038). */
+    fun stats(task: Task): TaskStatsUi? =
+        TaskHistory
+            .stats(
+                task,
+                StatsInput(
+                    completions(task.id),
+                    view.folded.filter {
+                        it.taskId == task.id
+                    },
+                ),
+                today,
+                timeZone,
+            )?.let {
+                TaskStatsUi(
+                    total = it.total,
+                    currentStreak = it.streak.current,
+                    bestStreak = it.streak.best,
+                    recentOnTime = it.recentOnTime,
+                    recentDue = it.recentDue,
+                    averageDays = it.averageDays,
+                    plannedDays = it.plannedDays,
+                    people =
+                        it.byUser
+                            .map { (user, count) -> PersonCount(person(user), count) }
+                            .sortedWith(
+                                compareByDescending<PersonCount> { c ->
+                                    c.count
+                                }.thenBy { c -> c.person.text.lowercase() },
+                            ),
+                    heatMap = it.heatMap,
+                )
+            }
 
     fun chip(tag: Tag): TagChip = TagChip(tag.id, tag.name, tag.kind)
 

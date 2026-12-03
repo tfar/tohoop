@@ -8,5 +8,5 @@ import org.koin.dsl.module
 /** Koin bindings of the statistics screen. Parameter: the connected session. */
 public fun statsModule(): Module =
     module {
-        viewModel { params -> StatsViewModel(params.get<SessionState.Connected>(), get()) }
+        viewModel { params -> StatsViewModel(params.get<SessionState.Connected>(), get(), preferences = get()) }
     }

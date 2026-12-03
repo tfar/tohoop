@@ -41,6 +41,7 @@ import io.github.tfar.tohoop.core.ui.CelebrationBurst
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ListBadge
 import io.github.tfar.tohoop.core.ui.PersonName
+import io.github.tfar.tohoop.core.ui.StreakBadge
 import io.github.tfar.tohoop.core.ui.StrikeText
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.core.ui.itemMotion
@@ -311,6 +312,7 @@ private fun TaskItem(
                 style = MaterialTheme.typography.bodyLarge,
             )
             row.schedule?.let { ScheduleLines(it) }
+            StreakBadge(row.streak)
             if (row.attachmentCount > 0) AttachmentCount(row.attachmentCount)
             row.doneStamp?.let { StampLine(it) }
             val details =
