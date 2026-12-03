@@ -112,7 +112,7 @@ public class ListDetailViewModel(
         /** Adds the typed task at the end of the list, in the quick add syntax (ADR-0030). */
         public fun onAdd() {
             val list = session.coordinator.view.value.lists[listId] ?: return
-            val parsed = quickAdd(list, local.value)
+            val parsed = quickAdd(list, local.value, clock.now().toLocalDateTime(timeZone()).date)
             add(parsed)
         }
 
@@ -195,8 +195,16 @@ public class ListDetailViewModel(
         }
     }
 
-    /** "Skip this time" and "Postpone" for repeating tasks (ADR-0040). */
+    /** "Skip this time" and "Postpone" (ADR-0040), and the due date of one-time tasks (ADR-0041). */
     public inner class PostponeEvents internal constructor() {
+        /** Sets or, with null, removes the due date of the one-time task [id] (ADR-0041). */
+        public fun onDueChange(
+            id: TaskId,
+            date: LocalDate?,
+        ) {
+            viewModelScope.launch { commands.tasks.setDue(id, date) }
+        }
+
         /** Skips the open occurrence of the repeating task [id] (ADR-0040). Undo brings it back. */
         public fun onSkip(id: TaskId) {
             viewModelScope.launch { commands.completions.skip(id, clock.now(), timeZone()) }
@@ -217,7 +225,17 @@ public class ListDetailViewModel(
             id: TaskId,
             date: LocalDate,
         ) {
-            viewModelScope.launch { commands.completions.postponeTo(id, date, clock.now(), timeZone()) }
+            val oneTime =
+                session.coordinator.view.value.tasks[id]
+                    ?.recurrence == null
+            viewModelScope.launch {
+                // A one-time task gets a new due date (ADR-0040 rule 6).
+                if (oneTime) {
+                    commands.tasks.setDue(id, date, postponed = true)
+                } else {
+                    commands.completions.postponeTo(id, date, clock.now(), timeZone())
+                }
+            }
         }
     }
 

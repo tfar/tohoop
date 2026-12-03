@@ -87,6 +87,7 @@ internal class TaskRowMapper(
                 parentId = parentId,
                 attachmentCount = attachments.size,
                 streak = if (recurrence != null) streak(this) else 0,
+                dueInDays = due?.takeIf { recurrence == null && !done }?.let { today.daysUntil(it) },
             )
         }
 

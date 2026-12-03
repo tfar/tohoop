@@ -53,4 +53,5 @@
     <string name="overview_sort_name">Name</string>
     <string name="overview_sort_most_open">Meiste offene Aufgaben</string>
     <string name="overview_sort_most_overdue">Am längsten überfällig</string>
+    <string name="group_later">Später</string>
 </resources>

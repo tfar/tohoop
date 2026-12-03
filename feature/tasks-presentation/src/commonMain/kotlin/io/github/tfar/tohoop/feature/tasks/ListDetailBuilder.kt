@@ -81,7 +81,7 @@ internal class ListDetailBuilder(
             hiddenCount = sections.hidden,
             newTaskTitle = local.newTaskTitle,
             suggestions = suggestions(view, list, local.newTaskTitle, allOpen),
-            quickAdd = quickAdd(list, local).takeIf { it.found.isNotEmpty() },
+            quickAdd = quickAdd(list, local, today).takeIf { it.found.isNotEmpty() },
             editor = editor(),
             notifications = notificationDialog(view, list, local, me),
             move = move(),
@@ -132,6 +132,8 @@ internal class ListDetailBuilder(
             attachmentNotice = local.attachmentNotice,
             stats = rows.stats(task),
             canPostpone = task.recurrence != null,
+            canSetDue = task.recurrence == null,
+            due = task.due,
         )
     }
 
@@ -226,9 +228,18 @@ internal fun suggestions(
         exclude = open.mapTo(mutableSetOf()) { it.title },
     )
 
-/** The typed title in the quick add syntax; quantities only in shopping lists (ADR-0030). */
+/**
+ * The typed title in the quick add syntax; quantities only in shopping lists (ADR-0030), due
+ * dates from [today] on (ADR-0041).
+ */
 internal fun quickAdd(
     list: TaskList,
     local: LocalState,
+    today: LocalDate,
 ): QuickAddResult =
-    QuickAdd.parse(local.newTaskTitle, quantities = list.kind == ListKind.SHOPPING, ignore = local.quickAddIgnored)
+    QuickAdd.parse(
+        local.newTaskTitle,
+        quantities = list.kind == ListKind.SHOPPING,
+        ignore = local.quickAddIgnored,
+        today = today,
+    )

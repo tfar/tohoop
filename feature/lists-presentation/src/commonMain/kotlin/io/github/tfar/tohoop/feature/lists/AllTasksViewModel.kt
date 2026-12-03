@@ -24,9 +24,17 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** The groups of the "All tasks" view (ADR-0035), in screen order. */
-public enum class DueGroup { OVERDUE, TODAY, NEXT_7_DAYS, NO_DATE }
+public enum class DueGroup {
+    OVERDUE,
+    TODAY,
+    NEXT_7_DAYS,
 
-/** One task in the "All tasks" view. [due] is null for one-time tasks. */
+    /** One-time tasks due after the next 7 days (ADR-0041 rule 3). */
+    LATER,
+    NO_DATE,
+}
+
+/** One task in the "All tasks" view. [due] is null for a one-time task without a due date. */
 public data class AllTaskRow(
     val id: TaskId,
     val title: String,
@@ -134,8 +142,9 @@ public class AllTasksViewModel(
         planning.update { it?.plus(row.folder to row.id) }
     }
 
-    /** "Skip this time" on a card (ADR-0040). */
+    /** "Skip this time" on a card (ADR-0040). One-time tasks cannot be skipped. */
     public fun onSkip(row: AllTaskRow) {
+        if (!row.repeating) return
         val commands = commandsOf(row)
         viewModelScope.launch { commands.completions.skip(row.id, clock.now(), timeZone()) }
     }
@@ -146,7 +155,14 @@ public class AllTasksViewModel(
         date: LocalDate,
     ) {
         val commands = commandsOf(row)
-        viewModelScope.launch { commands.completions.postponeTo(row.id, date, clock.now(), timeZone()) }
+        viewModelScope.launch {
+            // A one-time task gets a new due date (ADR-0040 rule 6).
+            if (row.repeating) {
+                commands.completions.postponeTo(row.id, date, clock.now(), timeZone())
+            } else {
+                commands.tasks.setDue(row.id, date, postponed = true)
+            }
+        }
     }
 
     private fun commandsOf(row: AllTaskRow) = sources.first { it.folder == row.folder }.session.commands
@@ -173,13 +189,11 @@ internal fun openRows(
         .sortedBy { it.sortKey }
         .map { task ->
             val due =
-                task.recurrence?.let {
-                    Scheduler
-                        .schedule(task, view.completions, now, zone)
-                        .due
-                        ?.toLocalDateTime(zone)
-                        ?.date
-                }
+                Scheduler
+                    .schedule(task, view.completions, now, zone)
+                    .due
+                    ?.toLocalDateTime(zone)
+                    ?.date
             AllTaskRow(
                 id = task.id,
                 title = task.title,
@@ -193,13 +207,13 @@ internal fun openRows(
             )
         }
 
-/** The cards of "Plan the day": repeating tasks overdue or due today, oldest first (ADR-0040). */
+/** The cards of "Plan the day": tasks overdue or due today, oldest first (ADR-0040, ADR-0041). */
 internal fun planRows(
     rows: List<AllTaskRow>,
     today: LocalDate,
 ): List<AllTaskRow> =
     rows
-        .filter { row -> row.repeating && row.due?.let { it <= today } == true }
+        .filter { row -> row.due?.let { it <= today } == true }
         .sortedWith(compareBy({ it.due }, { it.title.lowercase() }, { it.id.value }))
 
 /** Puts [rows] into the groups of ADR-0035; empty groups are left out. */
@@ -212,12 +226,18 @@ internal fun groupRows(
         rows.groupBy { row ->
             val due = row.due
             when {
-                !row.repeating -> DueGroup.NO_DATE
-                due == null -> null
+                due == null -> if (row.repeating) null else DueGroup.NO_DATE
+
                 due < today -> DueGroup.OVERDUE
+
                 due == today -> DueGroup.TODAY
+
                 due <= lastAhead -> DueGroup.NEXT_7_DAYS
-                else -> null
+
+                // Repeating tasks show their next week only (ADR-0035); dated tasks show all (ADR-0041).
+                row.repeating -> null
+
+                else -> DueGroup.LATER
             }
         }
     return DueGroup.entries.mapNotNull { group ->

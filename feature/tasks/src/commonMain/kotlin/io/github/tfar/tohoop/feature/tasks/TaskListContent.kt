@@ -54,9 +54,6 @@ import io.github.tfar.tohoop.core.ui.resources.ic_shopping_cart
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.attachments_count_one
 import io.github.tfar.tohoop.feature.tasks.resources.attachments_count_other
-import io.github.tfar.tohoop.feature.tasks.resources.due_in_one
-import io.github.tfar.tohoop.feature.tasks.resources.due_in_other
-import io.github.tfar.tohoop.feature.tasks.resources.due_today
 import io.github.tfar.tohoop.feature.tasks.resources.empty_list
 import io.github.tfar.tohoop.feature.tasks.resources.filter_all
 import io.github.tfar.tohoop.feature.tasks.resources.hidden_done_one
@@ -67,8 +64,6 @@ import io.github.tfar.tohoop.feature.tasks.resources.last_done_today
 import io.github.tfar.tohoop.feature.tasks.resources.never_done
 import io.github.tfar.tohoop.feature.tasks.resources.open_tasks_one
 import io.github.tfar.tohoop.feature.tasks.resources.open_tasks_other
-import io.github.tfar.tohoop.feature.tasks.resources.overdue_one
-import io.github.tfar.tohoop.feature.tasks.resources.overdue_other
 import io.github.tfar.tohoop.feature.tasks.resources.section_done
 import io.github.tfar.tohoop.feature.tasks.resources.section_no_tag
 import io.github.tfar.tohoop.feature.tasks.resources.section_sub_lists
@@ -315,6 +310,7 @@ private fun TaskItem(
                 style = MaterialTheme.typography.bodyLarge,
             )
             row.schedule?.let { ScheduleLines(it) }
+            row.dueInDays?.let { DueLine(it) }
             StreakBadge(row.streak)
             if (row.attachmentCount > 0) AttachmentCount(row.attachmentCount)
             row.doneStamp?.let { StampLine(it) }
@@ -332,31 +328,14 @@ private fun TaskItem(
             }
         }
         row.subTasks?.let { SubTaskToggle(row, it, viewModel.tree::onToggleSubTasks) }
-        if (row.schedule != null && today != null) RowPostponeMenu(row, today, viewModel.postpone)
+        RowPostponeMenu(row, today, viewModel.postpone)
     }
 }
 
 /** Due state and last completion. The text carries the meaning; color only supports it (AGENTS.md §8.2). */
 @Composable
 private fun ScheduleLines(schedule: ScheduleInfo) {
-    val due =
-        when {
-            schedule.dueInDays < 0 -> countText(-schedule.dueInDays, Res.string.overdue_one, Res.string.overdue_other)
-            schedule.dueInDays == 0 -> stringResource(Res.string.due_today)
-            else -> countText(schedule.dueInDays, Res.string.due_in_one, Res.string.due_in_other)
-        }
-    Text(
-        due,
-        style = MaterialTheme.typography.bodyMedium,
-        color =
-            if (schedule.dueInDays <
-                0
-            ) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-    )
+    DueLine(schedule.dueInDays)
     val by = schedule.lastDoneBy
     val ago = schedule.lastDoneDaysAgo
     val last =

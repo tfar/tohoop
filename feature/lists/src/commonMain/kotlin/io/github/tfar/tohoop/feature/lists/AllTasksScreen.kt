@@ -39,6 +39,7 @@ import io.github.tfar.tohoop.feature.lists.resources.all_tasks_empty
 import io.github.tfar.tohoop.feature.lists.resources.all_tasks_list_due
 import io.github.tfar.tohoop.feature.lists.resources.all_tasks_mark_done
 import io.github.tfar.tohoop.feature.lists.resources.all_tasks_title
+import io.github.tfar.tohoop.feature.lists.resources.group_later
 import io.github.tfar.tohoop.feature.lists.resources.group_next_7_days
 import io.github.tfar.tohoop.feature.lists.resources.group_no_date
 import io.github.tfar.tohoop.feature.lists.resources.group_overdue
@@ -123,6 +124,7 @@ private fun DueGroup.title() =
         DueGroup.OVERDUE -> Res.string.group_overdue
         DueGroup.TODAY -> Res.string.group_today
         DueGroup.NEXT_7_DAYS -> Res.string.group_next_7_days
+        DueGroup.LATER -> Res.string.group_later
         DueGroup.NO_DATE -> Res.string.group_no_date
     }
 

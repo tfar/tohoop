@@ -102,16 +102,34 @@ private fun PostponeDateDialog(
     onDismiss: () -> Unit,
     onPick: (LocalDate) -> Unit,
 ) {
+    DatePickDialog(
+        title = stringResource(Res.string.postpone_title),
+        confirm = stringResource(Res.string.postpone),
+        today = today,
+        initial = today.plus(DatePeriod(days = 1)),
+        onDismiss = onDismiss,
+        onPick = onPick,
+    )
+}
+
+/**
+ * A date picker from [today] on, with [initial] chosen: for "Postpone" (ADR-0040) and the due
+ * date of a one-time task (ADR-0041).
+ */
+@Composable
+public fun DatePickDialog(
+    title: String,
+    confirm: String,
+    today: LocalDate,
+    initial: LocalDate,
+    onDismiss: () -> Unit,
+    onPick: (LocalDate) -> Unit,
+) {
     // The picker counts in UTC midnights.
     val first = today.utcMillis()
     val state =
         rememberDatePickerState(
-            initialSelectedDateMillis =
-                today
-                    .plus(
-                        DatePeriod(days = 1),
-                    ).atStartOfDayIn(TimeZone.UTC)
-                    .toEpochMilliseconds(),
+            initialSelectedDateMillis = maxOf(initial, today).utcMillis(),
             selectableDates =
                 object : SelectableDates {
                     override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= first
@@ -129,7 +147,7 @@ private fun PostponeDateDialog(
         ) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    stringResource(Res.string.postpone_title),
+                    title,
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
                 )
@@ -143,7 +161,7 @@ private fun PostponeDateDialog(
                             }
                         },
                         enabled = state.selectedDateMillis != null,
-                    ) { Text(stringResource(Res.string.postpone)) }
+                    ) { Text(confirm) }
                 }
             }
         }

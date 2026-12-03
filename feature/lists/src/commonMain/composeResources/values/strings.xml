@@ -52,4 +52,5 @@
     <string name="overview_sort_name">Name</string>
     <string name="overview_sort_most_open">Most open tasks</string>
     <string name="overview_sort_most_overdue">Most overdue</string>
+    <string name="group_later">Later</string>
 </resources>

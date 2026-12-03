@@ -93,4 +93,8 @@
     <string name="undo_skipped">Skipped</string>
     <string name="undo_postponed">Postponed</string>
     <string name="task_more_actions">More actions for %1$s</string>
+    <string name="due_date">Due date</string>
+    <string name="no_due_date">No due date</string>
+    <string name="due_date_pick">Pick a date…</string>
+    <string name="due_on">Due %1$s</string>
 </resources>

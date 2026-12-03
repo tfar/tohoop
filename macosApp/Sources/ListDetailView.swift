@@ -221,9 +221,10 @@ private struct TaskRowView: View {
             Button(L10n.Tasks.editorTitle) { vm.tasks.onOpen(id: row.id) }
             Button(L10n.Tasks.actionMoveTo) { vm.move.onOpen(id: row.id) }
             // Skip and postpone for a repeating task (ADR-0040).
-            if row.schedule != nil, let today = state.today {
+            // Skip and postpone for a repeating task, postpone for a dated one-time task (ADR-0040).
+            if row.schedule != nil || row.dueInDays != nil, let today = state.today {
                 Divider()
-                PostponeMenuItems(today: today, onSkip: { vm.postpone.onSkip(id: row.id) },
+                PostponeMenuItems(today: today, onSkip: row.schedule == nil ? nil : { vm.postpone.onSkip(id: row.id) },
                                   onPostpone: { vm.postpone.onPostponeTo(id: row.id, date: $0) },
                                   onPick: { pickingDate = true })
             }
@@ -266,6 +267,7 @@ private struct TaskRowView: View {
                 Text(row.tags.map(\.name).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
             }
             if let schedule = row.schedule { ScheduleLines(schedule: schedule) }
+            if let days = row.dueInDays?.intValue { DueLine(days: days) }
             StreakBadge(streak: Int(row.streak))
             if row.attachmentCount > 0 {
                 Label(countText(Int(row.attachmentCount), one: L10n.Tasks.attachmentsCountOne, other: L10n.Tasks.attachmentsCountOther),
@@ -279,15 +281,24 @@ private struct TaskRowView: View {
 }
 
 /// Due state and last completion of a repeating task. The text carries the meaning; color only supports it.
-private struct ScheduleLines: View {
-    let schedule: ScheduleInfo
+/// "Due today", "Due in 3 days" or "2 days overdue", for repeating and dated one-time tasks
+/// (ADR-0041 rule 4). The text carries the meaning; color only supports it.
+private struct DueLine: View {
+    let days: Int
 
     var body: some View {
-        let days = Int(schedule.dueInDays)
         let due = days < 0 ? countText(-days, one: L10n.Tasks.overdueOne, other: L10n.Tasks.overdueOther)
             : days == 0 ? L10n.Tasks.dueToday
             : countText(days, one: L10n.Tasks.dueInOne, other: L10n.Tasks.dueInOther)
         Text(due).font(.caption).foregroundStyle(days < 0 ? .red : .secondary)
+    }
+}
+
+private struct ScheduleLines: View {
+    let schedule: ScheduleInfo
+
+    var body: some View {
+        DueLine(days: Int(schedule.dueInDays))
         let last: String = {
             guard schedule.lastDoneBy != nil, let ago = schedule.lastDoneDaysAgo?.intValue else { return L10n.Tasks.neverDone }
             return ago <= 0 ? L10n.Tasks.lastDoneToday : countText(ago, one: L10n.Tasks.lastDoneAgoOne, other: L10n.Tasks.lastDoneAgoOther)

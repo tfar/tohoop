@@ -63,6 +63,7 @@ internal fun TaskEditorDialog(
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
                 if (editor.parentTitle == null) RecurrenceSection(editor.recurrence, events::onRecurrenceChange)
                 today?.takeIf { editor.canPostpone }?.let { PostponeButtons(editor.id, it, viewModel.postpone) }
+                today?.takeIf { editor.canSetDue }?.let { DueDateSection(editor, it, viewModel.postpone) }
                 editor.stats?.let { TaskStatsSection(it) }
                 HistorySection(editor.history, events::onUndo)
                 ActivitySection(editor.details, editor.changes)

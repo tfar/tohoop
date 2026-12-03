@@ -10,6 +10,7 @@ struct TaskEditorView: View {
     let vm: ListDetailViewModel
     var today: Kotlinx_datetimeLocalDate?
     @State private var pickingDate = false
+    @State private var pickingDue = false
 
     private var events: ListDetailViewModel.EditorEvents { vm.editor }
 
@@ -49,6 +50,25 @@ struct TaskEditorView: View {
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
                 if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, events: events) }
                 // "Skip this time" and "Postpone" for a repeating task (ADR-0040 rule 4).
+                // The due date of a one-time task (ADR-0041 rule 2).
+                if editor.canSetDue, let today {
+                    Section(L10n.Ui.dueDate) {
+                        Text(editor.due.map { L10n.Ui.dueOn(Dates.medium($0)) } ?? L10n.Ui.noDueDate)
+                        HStack {
+                            Button(L10n.Ui.dueDatePick) { pickingDue = true }
+                            if editor.due != nil {
+                                Button(L10n.Ui.noDueDate) { vm.postpone.onDueChange(id: editor.id, date: nil) }
+                            }
+                        }
+                    }
+                    .sheet(isPresented: $pickingDue) {
+                        PostponeDateSheet(today: today, initial: editor.due ?? today, title: L10n.Ui.dueDate, confirm: L10n.Ui.dueDate,
+                                          onPick: {
+                                              vm.postpone.onDueChange(id: editor.id, date: $0)
+                                              pickingDue = false
+                                          }, onCancel: { pickingDue = false })
+                    }
+                }
                 if editor.canPostpone, let today {
                     Section {
                         HStack {

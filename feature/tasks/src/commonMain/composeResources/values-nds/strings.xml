@@ -137,4 +137,5 @@
     <string name="quick_add_list_in_folder">%1$s (%2$s)</string>
     <string name="quick_add_no_lists">Noch keen Listen. Maak Tohoop op, verbinn en deelt Ordner un maak en List.</string>
     <string name="sort_reversed">Ümdreihte Reeg</string>
+    <string name="quick_due">Fällig: %1$s</string>
 </resources>
