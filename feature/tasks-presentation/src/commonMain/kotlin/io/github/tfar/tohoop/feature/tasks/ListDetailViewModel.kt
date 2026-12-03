@@ -293,6 +293,11 @@ public class ListDetailViewModel(
             viewModelScope.launch { commands.lists.setDefaultSort(listId, mode) }
         }
 
+        /** Shared: the order runs the other way (ADR-0039). */
+        public fun onSortReversed(reversed: Boolean) {
+            viewModelScope.launch { commands.lists.setSortReversed(listId, reversed) }
+        }
+
         /** Pull to sync. */
         public fun onPullToSync() {
             if (syncingState.value) return

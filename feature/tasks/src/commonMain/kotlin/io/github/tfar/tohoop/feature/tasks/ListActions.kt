@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import io.github.tfar.tohoop.feature.tasks.resources.remove_done
 import io.github.tfar.tohoop.feature.tasks.resources.sort_alphabetical
 import io.github.tfar.tohoop.feature.tasks.resources.sort_manual
 import io.github.tfar.tohoop.feature.tasks.resources.sort_most_overdue
+import io.github.tfar.tohoop.feature.tasks.resources.sort_reversed
 import io.github.tfar.tohoop.feature.tasks.resources.sort_tag
 import io.github.tfar.tohoop.feature.tasks.resources.view_flat
 import io.github.tfar.tohoop.feature.tasks.resources.view_share
@@ -54,14 +56,16 @@ internal fun ListActions(
         label = stringResource(if (state.flat) Res.string.view_tree else Res.string.view_flat),
         onClick = view::onToggleFlat,
     )
-    SortMenu(state.sortMode, view::onSortMode)
+    SortMenu(state.sortMode, state.sortReversed, view::onSortMode, view::onSortReversed)
     MoreMenu(state, view, tasks, notifications)
 }
 
 @Composable
 private fun SortMenu(
     current: SortMode,
+    reversed: Boolean,
     onSelect: (SortMode) -> Unit,
+    onReverse: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -84,6 +88,16 @@ private fun SortMenu(
                     },
                 )
             }
+            HorizontalDivider()
+            // Shared, as the sort mode (ADR-0039).
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.sort_reversed)) },
+                leadingIcon = { Checkbox(checked = reversed, onCheckedChange = null) },
+                onClick = {
+                    open = false
+                    onReverse(!reversed)
+                },
+            )
         }
     }
 }

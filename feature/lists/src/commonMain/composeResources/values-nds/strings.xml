@@ -48,4 +48,9 @@
     <string name="all_tasks_empty">Nix is apen.</string>
     <string name="all_tasks_mark_done">%1$s as daan markeren</string>
     <string name="all_tasks_list_due">%1$s · %2$s</string>
+    <string name="overview_sort">Listen sorteren</string>
+    <string name="overview_sort_manual">Egen Reeg</string>
+    <string name="overview_sort_name">Naam</string>
+    <string name="overview_sort_most_open">Meist apen Opgaven</string>
+    <string name="overview_sort_most_overdue">Am längsten överfällig</string>
 </resources>

@@ -31,13 +31,24 @@ internal class TaskSections(
         filter: TagId?,
         hideDone: Boolean,
         mode: SortMode,
-    ): Result = if (filter == null) tree(scope, hideDone, mode) else filtered(scope, filter, hideDone, mode)
+        /** The order runs the other way inside each section; sections stay in place (ADR-0039). */
+        reversed: Boolean = false,
+    ): Result {
+        val order = Order(mode, reversed)
+        return if (filter == null) tree(scope, hideDone, order) else filtered(scope, filter, hideDone, order)
+    }
+
+    /** The sort mode and its direction. */
+    private data class Order(
+        val mode: SortMode,
+        val reversed: Boolean,
+    )
 
     /** Top-level tasks in sections; each followed by its sub-tasks in manual order. */
     private fun tree(
         scope: List<Task>,
         hideDone: Boolean,
-        mode: SortMode,
+        order: Order,
     ): Result {
         val byId = scope.associateBy { it.id }
         val children =
@@ -59,7 +70,7 @@ internal class TaskSections(
         val shownOpen = if (hideDone) openTops.filterNot { resting(it) && it.id !in lingering } else openTops
         val expand = Expander(children, hideDone, scope)
         val sections =
-            (openSections(shownOpen, mode) + listOfNotNull(doneSection(shownDone)))
+            (openSections(shownOpen, order) + listOfNotNull(doneSection(shownDone)))
                 .map { TaskSection(it.title, expand.rows(it.tasks)) }
                 .filter { it.tasks.isNotEmpty() }
         return Result(sections, hidden = scope.size - expand.shown)
@@ -70,7 +81,7 @@ internal class TaskSections(
         scope: List<Task>,
         filter: TagId,
         hideDone: Boolean,
-        mode: SortMode,
+        order: Order,
     ): Result {
         val byId = scope.associateBy { it.id }
         val matching = scope.filter { filter in it.tags }
@@ -80,7 +91,7 @@ internal class TaskSections(
 
         fun TaskRow.withParent() = copy(parentTitle = parentId?.let(byId::get)?.title)
         val sections =
-            (openSections(shownOpen, mode) + listOfNotNull(doneSection(shownDone)))
+            (openSections(shownOpen, order) + listOfNotNull(doneSection(shownDone)))
                 .map { s -> TaskSection(s.title, s.tasks.map { it.row.withParent() }) }
                 .filter { it.tasks.isNotEmpty() }
         return Result(sections, hidden = matching.size - shownDone.size - shownOpen.size)
@@ -88,17 +99,23 @@ internal class TaskSections(
 
     private fun openSections(
         open: List<Task>,
-        mode: SortMode,
+        order: Order,
     ): List<Section> {
+        val mode = order.mode
+
+        fun List<Task>.inOrder(): List<Task> = if (order.reversed) asReversed() else this
         val schedules = open.filter { it.recurrence != null }.associate { it.id to schedule(it) }
         val sorted = TaskOrdering.sort(open, mode, schedules, tagNames)
-        if (mode != SortMode.TAG) return listOf(Section(SectionTitle.None, sorted.map(::Entry)))
+        if (mode != SortMode.TAG) return listOf(Section(SectionTitle.None, sorted.inOrder().map(::Entry)))
         // Group by the first tag name, the same key the sort uses. Untagged tasks go last.
         return sorted
             .groupBy { task -> task.tags.mapNotNull { tagNames[it] }.minWithOrNull(String.CASE_INSENSITIVE_ORDER) }
             .map { (name, tasks) ->
                 // The section header already names the tag, so rows leave it out.
-                Section(name?.let { SectionTitle.Tag(it) } ?: SectionTitle.NoTag, tasks.map { Entry(it, name) })
+                Section(
+                    name?.let { SectionTitle.Tag(it) } ?: SectionTitle.NoTag,
+                    tasks.inOrder().map { Entry(it, name) },
+                )
             }
     }
 

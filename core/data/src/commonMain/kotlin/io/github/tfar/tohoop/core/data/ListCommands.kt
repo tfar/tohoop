@@ -124,6 +124,12 @@ public class ListCommands internal constructor(
         mode: SortMode,
     ): Unit = coordinator.change { setFields(ref(id), mapOf(Fields.DEFAULT_SORT to FieldValues.sortMode(mode))) }
 
+    /** Shared: the sort order runs the other way inside each section (ADR-0039). */
+    public suspend fun setSortReversed(
+        id: ListId,
+        reversed: Boolean,
+    ): Unit = coordinator.change { setFields(ref(id), mapOf(Fields.SORT_REVERSED to FieldValues.bool(reversed))) }
+
     /** The shared default of the flat view. Each device can override it (ViewPreferences). */
     public suspend fun setShowFlat(
         id: ListId,

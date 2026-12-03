@@ -1,11 +1,14 @@
 package io.github.tfar.tohoop.feature.lists
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
@@ -21,10 +27,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.OverviewSort
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ScreenHeader
 import io.github.tfar.tohoop.core.ui.itemMotion
 import io.github.tfar.tohoop.core.ui.resources.ic_add
+import io.github.tfar.tohoop.core.ui.resources.ic_check
+import io.github.tfar.tohoop.core.ui.resources.ic_sort
 import io.github.tfar.tohoop.core.ui.resources.ic_sync
 import io.github.tfar.tohoop.core.ui.spinAngle
 import io.github.tfar.tohoop.feature.lists.resources.Res
@@ -33,6 +42,11 @@ import io.github.tfar.tohoop.feature.lists.resources.lists_all
 import io.github.tfar.tohoop.feature.lists.resources.lists_empty
 import io.github.tfar.tohoop.feature.lists.resources.lists_favorites
 import io.github.tfar.tohoop.feature.lists.resources.lists_title
+import io.github.tfar.tohoop.feature.lists.resources.overview_sort
+import io.github.tfar.tohoop.feature.lists.resources.overview_sort_manual
+import io.github.tfar.tohoop.feature.lists.resources.overview_sort_most_open
+import io.github.tfar.tohoop.feature.lists.resources.overview_sort_most_overdue
+import io.github.tfar.tohoop.feature.lists.resources.overview_sort_name
 import io.github.tfar.tohoop.feature.lists.resources.sync_failed
 import io.github.tfar.tohoop.feature.lists.resources.sync_manual_only
 import io.github.tfar.tohoop.feature.lists.resources.sync_never
@@ -71,7 +85,10 @@ public fun ListsScreen(
         viewModel.events,
         { row: ListRow -> onOpenListIn(row.folder, row.id) },
         modifier,
-        headerActions,
+        {
+            headerActions()
+            OverviewSortMenu(state.sort, viewModel::onSort)
+        },
         ListsTitle(title, onTitleClick, titleClickLabel, titleMenu, notice),
     )
     ListsDialogs(state.dialog, viewModel.events, state.folders)
@@ -193,3 +210,37 @@ private class ListsTitle(
     val menu: @Composable () -> Unit,
     val notice: @Composable () -> Unit,
 )
+
+/** The order of the overview on this device (ADR-0039). A check mark shows the chosen one. */
+@Composable
+private fun OverviewSortMenu(
+    current: OverviewSort,
+    onSelect: (OverviewSort) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconAction(UiRes.drawable.ic_sort, stringResource(Res.string.overview_sort), { open = true })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            OverviewSort.entries.forEach { sort ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(sort.label())) },
+                    leadingIcon = {
+                        if (sort == current) Icon(painterResource(UiRes.drawable.ic_check), contentDescription = null)
+                    },
+                    onClick = {
+                        open = false
+                        onSelect(sort)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun OverviewSort.label(): StringResource =
+    when (this) {
+        OverviewSort.MANUAL -> Res.string.overview_sort_manual
+        OverviewSort.NAME -> Res.string.overview_sort_name
+        OverviewSort.MOST_OPEN -> Res.string.overview_sort_most_open
+        OverviewSort.MOST_OVERDUE -> Res.string.overview_sort_most_overdue
+    }

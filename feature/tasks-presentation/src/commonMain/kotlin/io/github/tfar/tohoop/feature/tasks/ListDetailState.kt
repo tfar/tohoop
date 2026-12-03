@@ -218,6 +218,8 @@ public data class ListDetailUiState(
     /** The shared default of the flat view; [flat] may differ by a local override. */
     val sharedFlat: Boolean = false,
     val sortMode: SortMode = SortMode.MANUAL,
+    /** Shared: the order runs the other way inside each section (ADR-0039). */
+    val sortReversed: Boolean = false,
     val filterTags: List<TagChip> = emptyList(),
     val tagFilter: TagId? = null,
     val doneCount: Int = 0,
@@ -239,7 +241,7 @@ public data class ListDetailUiState(
     val openFile: OpenFileRequest? = null,
 ) {
     /** Drag and "Move up/down" work only where the manual order is shown as it is stored. */
-    val canReorder: Boolean get() = sortMode == SortMode.MANUAL && !flat && tagFilter == null
+    val canReorder: Boolean get() = sortMode == SortMode.MANUAL && !sortReversed && !flat && tagFilter == null
 }
 
 /** The open notification dialog of this list (ADR-0013). */

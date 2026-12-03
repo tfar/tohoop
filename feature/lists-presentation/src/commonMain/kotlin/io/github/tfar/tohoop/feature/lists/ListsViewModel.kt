@@ -14,6 +14,7 @@ import io.github.tfar.tohoop.core.model.FolderLook
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.MoveTarget
+import io.github.tfar.tohoop.core.model.OverviewSort
 import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.TaskList
 import io.github.tfar.tohoop.core.sync.RepositoryView
@@ -94,6 +95,8 @@ public data class ListsUiState(
     val dialog: ListsDialog? = null,
     /** The folders of the merged overview (ADR-0032); empty with one folder. */
     val folders: List<FolderChoice> = emptyList(),
+    /** The order of this overview, a setting of this device (ADR-0039). */
+    val sort: OverviewSort = OverviewSort.MANUAL,
 )
 
 /** One shared folder that the overview shows (ADR-0032). */
@@ -153,8 +156,10 @@ public class ListsViewModel(
             it.toList()
         }
 
+    private val view = combine(collapsed, preferences.overviewSort, ::Pair)
+
     public val state: StateFlow<ListsUiState> =
-        combine(folders, collapsed, dialog, syncing, ticker) { states, closed, openDialog, running, now ->
+        combine(folders, view, dialog, syncing, ticker) { states, (closed, sort), openDialog, running, now ->
             val zone = timeZone()
             val parts =
                 sources.zip(states) { source, (view, outcome) ->
@@ -163,23 +168,25 @@ public class ListsViewModel(
                         view,
                         outcome,
                         choices.firstOrNull { it.folder == source.folder },
-                        openTasks(view, now, zone),
+                        ListOrder(sort, openTasks(view, now, zone), overdue(view, now, zone)),
                     )
                 }
             ListsUiState(
-                favorites =
-                    parts
-                        .flatMap {
-                            it.favoriteRows()
-                        }.sortedWith(compareBy({ it.name.lowercase() }, { it.folder }, { it.id.value })),
+                favorites = favoritesInOrder(parts, sort),
                 tree = parts.flatMap { it.treeRows(closed) },
                 sync = if (running) SyncStatus.RUNNING else worst(parts.map { syncStatus(it.outcome, false) }),
                 dialog = openDialog,
                 folders = choices,
+                sort = sort,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ListsUiState())
 
     public val events: Events = Events()
+
+    /** The order of the overview on this device (ADR-0039): a view setting, not a list action. */
+    public fun onSort(sort: OverviewSort) {
+        viewModelScope.launch { preferences.setOverviewSort(sort) }
+    }
 
     /** The source of [folder], else the folder that has list [id], else the first one. */
     private fun source(
@@ -315,16 +322,76 @@ private class FolderPart(
     val view: RepositoryView,
     val outcome: SyncOutcome?,
     private val mark: FolderChoice?,
-    /** Open tasks per list. */
-    private val open: Map<ListId, Int>,
+    private val order: ListOrder,
 ) {
     private val favorites = view.favorites[source.session.account.userId].orEmpty()
 
     fun favoriteRows(): List<ListRow> =
-        favoriteRows(view, favorites, open).map { it.copy(folder = source.folder, mark = mark) }
+        favoriteRows(view, favorites, order).map { it.copy(folder = source.folder, mark = mark) }
 
     fun treeRows(collapsed: Set<ListId>): List<ListRow> =
-        treeRows(view, collapsed, favorites, open).map { it.copy(folder = source.folder, mark = mark) }
+        treeRows(view, collapsed, favorites, order).map { it.copy(folder = source.folder, mark = mark) }
+
+    /** How overdue the list's most overdue task is, for sorting favorites of several folders. */
+    fun overdue(list: ListId): Double? = order.overdue[list]
+}
+
+/**
+ * The order of lists among their siblings (ADR-0039). [open] and [overdue] are per list: open
+ * tasks, and the overdue ratio of the most overdue repeating task (ADR-0011).
+ */
+internal class ListOrder(
+    val sort: OverviewSort,
+    val open: Map<ListId, Int>,
+    val overdue: Map<ListId, Double>,
+) {
+    /** The comparator for one level of the tree. Ties keep the stored manual order. */
+    val comparator: Comparator<TaskList> =
+        when (sort) {
+            OverviewSort.MANUAL -> {
+                listOrder
+            }
+
+            OverviewSort.NAME -> {
+                byName
+            }
+
+            OverviewSort.MOST_OPEN -> {
+                compareByDescending<TaskList> { open[it.id] ?: 0 }.then(listOrder)
+            }
+
+            OverviewSort.MOST_OVERDUE -> {
+                compareByDescending<TaskList> { overdue[it.id] ?: Double.NEGATIVE_INFINITY }.then(listOrder)
+            }
+        }
+}
+
+/** Favorites of all shown folders in one order. Manual keeps the name order, as before. */
+private fun favoritesInOrder(
+    parts: List<FolderPart>,
+    sort: OverviewSort,
+): List<ListRow> {
+    val rows = parts.flatMap { part -> part.favoriteRows().map { it to part } }
+    val byName = compareBy<Pair<ListRow, FolderPart>, String>(String.CASE_INSENSITIVE_ORDER) { it.first.name }
+    val ordered =
+        when (sort) {
+            OverviewSort.MANUAL, OverviewSort.NAME -> {
+                rows.sortedWith(byName.thenBy { it.first.folder })
+            }
+
+            OverviewSort.MOST_OPEN -> {
+                rows.sortedWith(compareByDescending<Pair<ListRow, FolderPart>> { it.first.openTasks }.then(byName))
+            }
+
+            OverviewSort.MOST_OVERDUE -> {
+                rows.sortedWith(
+                    compareByDescending<Pair<ListRow, FolderPart>> {
+                        it.second.overdue(it.first.id) ?: Double.NEGATIVE_INFINITY
+                    }.then(byName),
+                )
+            }
+        }
+    return ordered.map { it.first }
 }
 
 /** The state that needs attention most, for the sync line of several folders. */
@@ -344,10 +411,27 @@ private val SYNC_ATTENTION =
 
 private val listOrder = compareBy<TaskList>({ it.sortKey }, { it.name.lowercase() }, { it.id.value })
 
+/** Names as task titles sort in the alphabetical sort mode (ADR-0039 rule 5). */
+private val byName = compareBy<TaskList, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.id.value }
+
 private fun children(
     lists: Map<ListId, TaskList>,
     parent: ListId?,
-) = lists.values.filter { it.parentId == parent }.sortedWith(listOrder)
+    order: Comparator<TaskList>,
+) = lists.values.filter { it.parentId == parent }.sortedWith(order)
+
+/** The overdue ratio of the most overdue repeating task of each list (ADR-0011, ADR-0039). */
+private fun overdue(
+    view: RepositoryView,
+    now: Instant,
+    timeZone: TimeZone,
+): Map<ListId, Double> =
+    view.tasks.values
+        .filter { it.recurrence != null }
+        .mapNotNull { task ->
+            Scheduler.schedule(task, view.completions, now, timeZone).overdueRatio?.let { task.listId to it }
+        }.groupBy({ it.first }, { it.second })
+        .mapValues { (_, ratios) -> ratios.max() }
 
 /**
  * Open tasks per list: one-time tasks that are not done, and repeating tasks that are due
@@ -367,15 +451,16 @@ private fun treeRows(
     view: RepositoryView,
     collapsed: Set<ListId>,
     favorites: Set<ListId>,
-    open: Map<ListId, Int>,
+    order: ListOrder,
 ): List<ListRow> {
+    val open = order.open
     val rows = mutableListOf<ListRow>()
 
     fun visit(
         parent: ListId?,
         depth: Int,
     ) {
-        for (list in children(view.lists, parent)) {
+        for (list in children(view.lists, parent, order.comparator)) {
             val hasChildren = view.lists.values.any { it.parentId == list.id }
             val expanded = list.id !in collapsed
             rows += list.toRow(depth, hasChildren, expanded, list.id in favorites, open[list.id] ?: 0)
@@ -389,18 +474,17 @@ private fun treeRows(
 private fun favoriteRows(
     view: RepositoryView,
     favorites: Set<ListId>,
-    open: Map<ListId, Int>,
+    order: ListOrder,
 ): List<ListRow> =
     favorites
         .mapNotNull { view.lists[it] }
-        .sortedWith(compareBy({ it.name.lowercase() }, { it.id.value }))
         .map {
             it.toRow(
                 depth = 0,
                 hasChildren = false,
                 expanded = false,
                 favorite = true,
-                openTasks = open[it.id] ?: 0,
+                openTasks = order.open[it.id] ?: 0,
             )
         }
 
@@ -441,7 +525,7 @@ private fun moveTargets(
         parent: ListId?,
         depth: Int,
     ) {
-        children(lists, parent).filter { it.id !in excluded }.forEach {
+        children(lists, parent, listOrder).filter { it.id !in excluded }.forEach {
             targets += MoveTarget(it.id, it.name, it.emoji, it.color, depth, current = it.id == currentParent)
             visit(it.id, depth + 1)
         }
