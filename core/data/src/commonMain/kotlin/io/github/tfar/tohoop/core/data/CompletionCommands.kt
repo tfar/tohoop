@@ -13,6 +13,7 @@ import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.materialize
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
@@ -74,13 +75,44 @@ public class CompletionCommands internal constructor(
             )
         }
 
-    /** Skips the open occurrence of the repeating task [id] at [now] (ADR-0040). */
+    /**
+     * Skips the open occurrence of the repeating task [id] at [now], and every later one that
+     * is due before today, so the task is due next from today on (ADR-0040, ADR-0043). One
+     * change: one undo brings all of them back.
+     */
     public suspend fun skip(
         id: TaskId,
         now: Instant,
         zone: TimeZone,
     ) {
-        openOccurrence(id, now, zone)?.let { postpone(id, it, Postponement.Skip) }
+        val view = coordinator.view.value
+        val task = view.tasks[id]?.takeIf { it.recurrence != null } ?: return
+        val today = now.toLocalDateTime(zone).date
+        val skipped = mutableMapOf<LocalDate, Postponement>()
+        do {
+            val schedule =
+                Scheduler.schedule(
+                    task.copy(postponed = task.postponed + skipped),
+                    view.completions,
+                    now,
+                    zone,
+                )
+            val occurrence = schedule.occurrence ?: break
+            skipped[occurrence] = Postponement.Skip
+            val next = Scheduler.schedule(task.copy(postponed = task.postponed + skipped), view.completions, now, zone)
+            val pastDue =
+                next.due
+                    ?.toLocalDateTime(zone)
+                    ?.date
+                    ?.let { it < today } == true
+        } while (pastDue && skipped.size < MAX_SKIPS)
+        if (skipped.isEmpty()) return
+        coordinator.change(UndoKind.SKIP) {
+            setFields(
+                EntityRef(EntityType.TASK, id.value),
+                skipped.map { (day, value) -> Fields.postpone(day) to FieldValues.postponement(value) }.toMap(),
+            )
+        }
     }
 
     /** Moves the open occurrence of the repeating task [id] at [now] to [date] (ADR-0040). */
@@ -101,6 +133,11 @@ public class CompletionCommands internal constructor(
         val view = coordinator.view.value
         val task = view.tasks[id] ?: return null
         return Scheduler.schedule(task, view.completions, now, zone).occurrence
+    }
+
+    private companion object {
+        /** Ends the loop after a very long break (ADR-0043). */
+        const val MAX_SKIPS = 1000
     }
 
     /** Undoes a completion, for example a tap by mistake. */
