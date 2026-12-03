@@ -39,14 +39,7 @@ public object Scheduler {
     ): TaskSchedule {
         val lastDone = completions.asSequence().filter { it.taskId == task.id }.maxOfOrNull { it.at }
         val recurrence = task.recurrence ?: return TaskSchedule(lastDone, due = null, overdueRatio = null)
-        val due =
-            if (lastDone ==
-                null
-            ) {
-                firstDue(recurrence, task.createdAt, timeZone)
-            } else {
-                nextDue(recurrence, lastDone, timeZone)
-            }
+        val due = dueAfter(recurrence, lastDone, task.createdAt, timeZone)
         val ratio = (now - due) / interval(recurrence)
         return TaskSchedule(lastDone, due, ratio)
     }
@@ -65,6 +58,24 @@ public object Scheduler {
         val due = schedule(task, completions, now, timeZone).due?.toLocalDateTime(timeZone)?.date
         return due != null && due <= now.toLocalDateTime(timeZone).date
     }
+
+    /**
+     * The due time after a completion at [lastDone], or the first due time of a task that was
+     * never done (ADR-0011 rules 2 and 7). The history of a task uses it for each occurrence.
+     */
+    public fun dueAfter(
+        recurrence: Recurrence,
+        lastDone: Instant?,
+        createdAt: Instant,
+        timeZone: TimeZone,
+    ): Instant =
+        if (lastDone ==
+            null
+        ) {
+            firstDue(recurrence, createdAt, timeZone)
+        } else {
+            nextDue(recurrence, lastDone, timeZone)
+        }
 
     /** The typical time between two due dates. The overdue ratio divides by it. */
     public fun interval(recurrence: Recurrence): Duration =
