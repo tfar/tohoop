@@ -14,7 +14,11 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -184,5 +188,57 @@ class AllTasksViewModelTest {
             model.onPlanClose()
             advanceUntilIdle()
             assertNull(model.state.value.plan)
+        }
+
+    @Test
+    fun datedOneTimeTasksAreGroupedAndPlannedWithoutSkip() =
+        runTest(dispatcher) {
+            val home = session.commands.lists.create(ListDraft("Home"))
+            val tasks = session.commands.tasks
+            val today = clock.now().toLocalDateTime(TimeZone.UTC).date
+            val plumber = tasks.create(home, TaskDraft("Plumber"))
+            tasks.setDue(plumber, today.minus(DatePeriod(days = 1)))
+            val insurance = tasks.create(home, TaskDraft("Insurance"))
+            tasks.setDue(insurance, today.plus(DatePeriod(days = 20)))
+            tasks.create(home, TaskDraft("Someday"))
+
+            val model = viewModel()
+            advanceUntilIdle()
+            assertEquals(
+                listOf(
+                    DueGroup.OVERDUE to listOf("Plumber"),
+                    DueGroup.LATER to listOf("Insurance"),
+                    DueGroup.NO_DATE to listOf("Someday"),
+                ),
+                model.state.value.groups
+                    .map { g -> g.group to g.rows.map { it.title } },
+            )
+
+            model.onPlanStart()
+            advanceUntilIdle()
+            val card =
+                assertNotNull(
+                    model.state.value.plan
+                        ?.card,
+                )
+            assertEquals("Plumber", card.title)
+            model.onSkip(card)
+            advanceUntilIdle()
+            assertEquals(
+                "Plumber",
+                model.state.value.plan
+                    ?.card
+                    ?.title,
+                "a one-time task has no skip",
+            )
+            model.onPostponeTo(card, today.plus(DatePeriod(days = 1)))
+            advanceUntilIdle()
+            assertEquals(PlanUi(card = null, left = 0), model.state.value.plan)
+            assertEquals(
+                today.plus(DatePeriod(days = 1)),
+                session.coordinator.view.value.tasks
+                    .getValue(plumber)
+                    .due,
+            )
         }
 }

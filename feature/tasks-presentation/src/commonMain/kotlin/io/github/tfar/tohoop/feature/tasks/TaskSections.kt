@@ -104,7 +104,8 @@ internal class TaskSections(
         val mode = order.mode
 
         fun List<Task>.inOrder(): List<Task> = if (order.reversed) asReversed() else this
-        val schedules = open.filter { it.recurrence != null }.associate { it.id to schedule(it) }
+        // "Most overdue" includes one-time tasks with a due date (ADR-0041 rule 4).
+        val schedules = open.filter { it.recurrence != null || it.due != null }.associate { it.id to schedule(it) }
         val sorted = TaskOrdering.sort(open, mode, schedules, tagNames)
         if (mode != SortMode.TAG) return listOf(Section(SectionTitle.None, sorted.inOrder().map(::Entry)))
         // Group by the first tag name, the same key the sort uses. Untagged tasks go last.

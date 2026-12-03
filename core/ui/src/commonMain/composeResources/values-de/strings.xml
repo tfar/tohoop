@@ -94,4 +94,8 @@
     <string name="undo_skipped">Übersprungen</string>
     <string name="undo_postponed">Verschoben</string>
     <string name="task_more_actions">Weitere Aktionen für %1$s</string>
+    <string name="due_date">Fälligkeitsdatum</string>
+    <string name="no_due_date">Kein Fälligkeitsdatum</string>
+    <string name="due_date_pick">Datum wählen…</string>
+    <string name="due_on">Fällig am %1$s</string>
 </resources>

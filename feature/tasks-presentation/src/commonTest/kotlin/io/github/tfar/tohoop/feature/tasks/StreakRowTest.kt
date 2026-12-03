@@ -15,12 +15,17 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
 
 // Dispatchers.setMain is the documented way to test viewModelScope; it is still marked experimental.
@@ -75,5 +80,42 @@ class StreakRowTest {
             assertEquals(3, stats.total)
             assertEquals(3, stats.currentStreak)
             assertEquals(7.0, stats.plannedDays)
+        }
+
+    @Test
+    fun aDatedOneTimeTaskShowsItsDueDateAndPostponeMovesIt() =
+        runTest(dispatcher) {
+            val list = commands.lists.create(ListDraft("Home"))
+            val plumber = commands.tasks.create(list, TaskDraft("Plumber"))
+            val today = clock.now().toLocalDateTime(TimeZone.UTC).date
+            commands.tasks.setDue(plumber, today.minus(DatePeriod(days = 2)))
+            val viewModel =
+                ListDetailViewModel(
+                    session,
+                    list,
+                    ViewPreferences.InMemory(),
+                    clock,
+                    { TimeZone.UTC },
+                    flowOf(clock.now()),
+                )
+            advanceUntilIdle()
+
+            fun row() =
+                viewModel.state.value.sections
+                    .flatMap { it.tasks }
+                    .single()
+            assertEquals(-2, row().dueInDays)
+            assertNull(row().schedule, "still a one-time task: a check box, not a completion")
+
+            viewModel.postpone.onPostpone(plumber, 1)
+            advanceUntilIdle()
+            assertEquals(1, row().dueInDays)
+            viewModel.tasks.onOpen(plumber)
+            advanceUntilIdle()
+            val editor = assertNotNull(viewModel.state.value.editor)
+            assertEquals(true to today.plus(DatePeriod(days = 1)), editor.canSetDue to editor.due)
+            viewModel.postpone.onDueChange(plumber, null)
+            advanceUntilIdle()
+            assertNull(row().dueInDays)
         }
 }

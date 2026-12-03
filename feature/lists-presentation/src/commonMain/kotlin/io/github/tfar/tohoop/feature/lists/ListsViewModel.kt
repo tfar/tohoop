@@ -420,14 +420,14 @@ private fun children(
     order: Comparator<TaskList>,
 ) = lists.values.filter { it.parentId == parent }.sortedWith(order)
 
-/** The overdue ratio of the most overdue repeating task of each list (ADR-0011, ADR-0039). */
+/** The overdue ratio of the most overdue task of each list: repeating or dated (ADR-0039, ADR-0041). */
 private fun overdue(
     view: RepositoryView,
     now: Instant,
     timeZone: TimeZone,
 ): Map<ListId, Double> =
     view.tasks.values
-        .filter { it.recurrence != null }
+        .filter { it.recurrence != null || it.due != null }
         .mapNotNull { task ->
             Scheduler.schedule(task, view.completions, now, timeZone).overdueRatio?.let { task.listId to it }
         }.groupBy({ it.first }, { it.second })

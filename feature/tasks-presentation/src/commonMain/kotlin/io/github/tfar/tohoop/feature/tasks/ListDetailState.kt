@@ -58,6 +58,8 @@ public data class TaskRow(
     val attachmentCount: Int = 0,
     /** On-time completions in a row of a repeating task; the row shows it from 3 (ADR-0038). */
     val streak: Int = 0,
+    /** Days until an open one-time task is due: 0 today, negative when overdue (ADR-0041). */
+    val dueInDays: Int? = null,
 ) {
     /** Shown indented under its parent. */
     val indented: Boolean get() = parentId != null && parentTitle == null
@@ -166,6 +168,9 @@ public data class TaskEditor(
     val stats: TaskStatsUi? = null,
     /** A repeating task: "Skip this time" and "Postpone" are possible (ADR-0040). */
     val canPostpone: Boolean = false,
+    /** A one-time task can have a due date (ADR-0041); [due] is the date, if any. */
+    val canSetDue: Boolean = false,
+    val due: LocalDate? = null,
 )
 
 /** Statistics of one repeating task, with people named (ADR-0038 rule 1, issue #51). */

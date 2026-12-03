@@ -69,7 +69,8 @@ private struct PlanTheDaySheet: View {
                 Text(countText(Int(plan.left), one: L10n.Ui.planLeftOne, other: L10n.Ui.planLeftOther)).font(.caption)
                 HStack {
                     Button(L10n.Ui.planDone) { vm.onCheck(row: card) }.keyboardShortcut(.defaultAction)
-                    Button(L10n.Ui.skipThisTime) { vm.onSkip(row: card) }
+                    // A one-time task has no "Skip" (ADR-0040 rule 6).
+                    if card.repeating { Button(L10n.Ui.skipThisTime) { vm.onSkip(row: card) } }
                     Menu(L10n.Ui.postpone) {
                         Button(L10n.Ui.postponeTomorrow) { vm.onPostponeTo(row: card, date: today.plusDays(days: 1)) }
                         Button(L10n.Ui.postponeIn3Days) { vm.onPostponeTo(row: card, date: today.plusDays(days: 3)) }
@@ -109,6 +110,7 @@ extension DueGroup {
         case .overdue: L10n.Lists.groupOverdue
         case .today: L10n.Lists.groupToday
         case .next7Days: L10n.Lists.groupNext7Days
+        case .later: L10n.Lists.groupLater
         default: L10n.Lists.groupNoDate
         }
     }

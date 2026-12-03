@@ -37,10 +37,13 @@ internal fun PostponeButtons(
 @Composable
 internal fun RowPostponeMenu(
     row: TaskRow,
-    today: LocalDate,
+    today: LocalDate?,
     events: ListDetailViewModel.PostponeEvents,
 ) {
-    PostponeMenu(today, { events.onSkip(row.id) }, { events.onPostponeTo(row.id, it) }) { open ->
+    // Skip and postpone for a repeating task, postpone for a dated one-time task (ADR-0040).
+    if (today == null || (row.schedule == null && row.dueInDays == null)) return
+    val skip = if (row.schedule != null) ({ events.onSkip(row.id) }) else null
+    PostponeMenu(today, skip, { events.onPostponeTo(row.id, it) }) { open ->
         IconAction(Res.drawable.ic_more_vert, stringResource(Res.string.task_more_actions, row.title), open)
     }
 }

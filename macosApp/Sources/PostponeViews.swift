@@ -21,30 +21,37 @@ struct PostponeMenuItems: View {
     }
 }
 
-/// A date picker for "Postpone": from today on, tomorrow chosen at first (ADR-0040).
+/// A date picker from today on: for "Postpone" (ADR-0040), tomorrow chosen at first, and for
+/// the due date of a one-time task (ADR-0041), with its own title and date.
 struct PostponeDateSheet: View {
     let today: Kotlinx_datetimeLocalDate
+    let title: String
+    let confirm: String
     let onPick: (Kotlinx_datetimeLocalDate) -> Void
     let onCancel: () -> Void
     @State private var date: Date
 
-    init(today: Kotlinx_datetimeLocalDate, onPick: @escaping (Kotlinx_datetimeLocalDate) -> Void, onCancel: @escaping () -> Void) {
+    init(today: Kotlinx_datetimeLocalDate, initial: Kotlinx_datetimeLocalDate? = nil,
+         title: String = L10n.Ui.postponeTitle, confirm: String = L10n.Ui.postpone,
+         onPick: @escaping (Kotlinx_datetimeLocalDate) -> Void, onCancel: @escaping () -> Void) {
         self.today = today
+        self.title = title
+        self.confirm = confirm
         self.onPick = onPick
         self.onCancel = onCancel
-        _date = State(initialValue: Dates.date(today.plusDays(days: 1)))
+        _date = State(initialValue: max(Dates.date(initial ?? today.plusDays(days: 1)), Dates.date(today)))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(L10n.Ui.postponeTitle).font(.headline)
-            DatePicker(L10n.Ui.postponeTitle, selection: $date, in: Dates.date(today)..., displayedComponents: .date)
+            Text(title).font(.headline)
+            DatePicker(title, selection: $date, in: Dates.date(today)..., displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
             HStack {
                 Spacer()
                 Button(L10n.Ui.actionCancel, action: onCancel).keyboardShortcut(.cancelAction)
-                Button(L10n.Ui.postpone) { onPick(PostponeHelpersKt.localDateOf(epochSeconds: Int64(date.timeIntervalSince1970))) }
+                Button(confirm) { onPick(PostponeHelpersKt.localDateOf(epochSeconds: Int64(date.timeIntervalSince1970))) }
                     .keyboardShortcut(.defaultAction)
             }
         }

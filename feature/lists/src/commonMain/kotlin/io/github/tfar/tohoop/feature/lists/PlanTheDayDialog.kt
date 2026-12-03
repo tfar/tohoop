@@ -97,7 +97,10 @@ private fun Actions(
     // German and Low German labels are longer: the buttons wrap.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { viewModel.onCheck(card) }) { Text(stringResource(UiRes.string.plan_done)) }
-        OutlinedButton(onClick = { viewModel.onSkip(card) }) { Text(stringResource(UiRes.string.skip_this_time)) }
+        // A one-time task has no "Skip" (ADR-0040 rule 6).
+        if (card.repeating) {
+            OutlinedButton(onClick = { viewModel.onSkip(card) }) { Text(stringResource(UiRes.string.skip_this_time)) }
+        }
         PostponeMenu(today, onSkip = null, onPostpone = { viewModel.onPostponeTo(card, it) }) { open ->
             OutlinedButton(onClick = open) { Text(stringResource(UiRes.string.postpone)) }
         }

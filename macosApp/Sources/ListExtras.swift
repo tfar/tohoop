@@ -101,6 +101,7 @@ extension QuickAddPart {
         switch self {
         case .quantity: L10n.Tasks.quickQuantity(text)
         case .tags: L10n.Tasks.quickTags(text)
+        case .due: L10n.Tasks.quickDue(text)
         default: L10n.Tasks.quickRepeat(text)
         }
     }
