@@ -41,3 +41,8 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0035](0035-all-open-tasks-view.md) | All open tasks in one view | Accepted |
 | [0036](0036-undo-and-redo.md) | Undo and redo | Accepted |
 | [0037](0037-adaptive-navigation.md) | Adaptive navigation with a bar or a rail | Accepted |
+| [0038](0038-task-statistics-streaks-and-awards.md) | Per-task statistics, streaks and awards | Accepted |
+| [0039](0039-sort-direction-and-overview-order.md) | Sort direction, and the order of the list overview | Accepted |
+| [0040](0040-skip-postpone-and-plan-the-day.md) | Skip or postpone a repeating task, and plan the day | Accepted |
+| [0041](0041-due-dates-for-one-time-tasks.md) | Due dates for one-time tasks | Accepted |
+

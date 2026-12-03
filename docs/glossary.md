@@ -59,6 +59,14 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Without tag | without tag | ohne Schlagwort | ahn Stichwoort | Section title |
 | Top level | top level | oberste Ebene | bövelste Ebene | Move target |
 | Due | due | fällig | fällig | "Due in 2 days" |
+| Due date | due date | Fälligkeitsdatum | Fälligkeitsdag | One-time tasks, ADR-0041 |
+| Streak | streak | Serie | Reeg | On-time completions of a chore in a row, ADR-0038. "6 times on time in a row" |
+| On time | on time | pünktlich | op Tiet | Done by the due date, ADR-0038 |
+| Award | award | Auszeichnung | Utteken | ADR-0038. Household awards and "My awards" |
+| Skip this time | skip this time | diesmal überspringen | dütmal överspringen | Repeating tasks, ADR-0040 |
+| Postpone | postpone | verschieben | verschuven | ADR-0040 |
+| Plan the day | plan the day | Tag planen | Dag planen | Card view in All tasks, ADR-0040 |
+| Reverse order | reverse order | umgekehrte Reihenfolge | ümdreihte Reeg | Sort menu, ADR-0039 |
 | History (completions) | history | Verlauf | Verloop | Task editor |
 | Undo | undo | rückgängig | trüchnehmen | Button label; the action is "rückgängig machen" (row above) |
 | Repeat | repeat | wiederholen | wedderhalen | Task editor; same as "Repeat (recurrence)" |
