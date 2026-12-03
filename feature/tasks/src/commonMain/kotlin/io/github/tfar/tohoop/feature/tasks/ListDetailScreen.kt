@@ -171,6 +171,12 @@ private fun AddRow(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { events.onAdd() }),
             textStyle = MaterialTheme.typography.bodyLarge,
+            visualTransformation =
+                QuickAddHighlight(
+                    state.quickAdd,
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
             // Spoken text goes into the field, so the chips show what quick add found (ADR-0030).
             trailingIcon = { SpeechButton(events::onSpoken) },
             modifier = Modifier.weight(1f).focusRequester(focus),
