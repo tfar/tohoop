@@ -131,6 +131,12 @@
             android:name=".ReminderActionReceiver"
             android:exported="false" />
 
+        <!-- Pause, Resume or Finish from the timer notification (ADR-0053). Only our own
+             PendingIntents reach it. -->
+        <receiver
+            android:name=".TimerActionReceiver"
+            android:exported="false" />
+
         <!-- Result of an update install. Only our own PendingIntent reaches it. -->
         <receiver
             android:name=".InstallResultReceiver"

@@ -150,6 +150,10 @@ internal class ListDetailBuilder(
                     effort = task.effort,
                     price = task.price,
                     rotation = task.rotation,
+                    timeLog =
+                        task.timeLog.reversed().map {
+                            TimeEntryUi(it, PersonLabel.of(it.user, view.users[it.user]))
+                        },
                     people =
                         view.users.keys
                             .map {

@@ -27,6 +27,7 @@ import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.model.TimeEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,6 +104,9 @@ public class ListDetailViewModel(
     public val move: MoveEvents = MoveEvents()
     public val postpone: PostponeEvents = PostponeEvents()
     public val household: HouseholdEvents = HouseholdEvents()
+
+    /** The chore time tracker (ADR-0053). */
+    public val time: TimeEvents = TimeEvents()
 
     /** Photos whose thumbnail was asked for, so each loads once (ADR-0052). */
     private val requestedPhotos = mutableSetOf<AttachmentId>()
@@ -255,6 +259,32 @@ public class ListDetailViewModel(
             rotation: Rotation?,
         ) {
             viewModelScope.launch { commands.household.setRotation(id, rotation?.takeIf { it.people.isNotEmpty() }) }
+        }
+    }
+
+    /** Start a timer on a row; fix or delete a timed stretch in the editor (ADR-0053). */
+    public inner class TimeEvents internal constructor() {
+        /** Starts my timer on [id]; a timer on another task stops (ADR-0053 rule 1). */
+        public fun onStart(id: TaskId) {
+            viewModelScope.launch { commands.time.start(id, clock.now()) }
+        }
+
+        /** Changes the times of a stretch; an end before the start is ignored (ADR-0053 rule 2). */
+        public fun onFix(
+            id: TaskId,
+            entry: TimeEntry,
+            start: Instant,
+            end: Instant?,
+        ) {
+            if (end != null && end < start) return
+            viewModelScope.launch { commands.time.fix(id, entry, start, end) }
+        }
+
+        public fun onDelete(
+            id: TaskId,
+            entry: TimeEntry,
+        ) {
+            viewModelScope.launch { commands.time.delete(id, entry) }
         }
     }
 

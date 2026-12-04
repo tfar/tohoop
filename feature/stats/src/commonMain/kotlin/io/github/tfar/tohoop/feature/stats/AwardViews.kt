@@ -31,6 +31,7 @@ import io.github.tfar.tohoop.core.model.EarnedAward
 import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.CelebrationBurst
 import io.github.tfar.tohoop.core.ui.TaskStatsBlock
+import io.github.tfar.tohoop.core.ui.durationText
 import io.github.tfar.tohoop.core.ui.formatMedium
 import io.github.tfar.tohoop.core.ui.label
 import io.github.tfar.tohoop.core.ui.resources.award_new
@@ -38,8 +39,12 @@ import io.github.tfar.tohoop.core.ui.resources.awards_none
 import io.github.tfar.tohoop.core.ui.resources.awards_title
 import io.github.tfar.tohoop.core.ui.resources.my_awards_hint
 import io.github.tfar.tohoop.core.ui.resources.my_awards_title
+import io.github.tfar.tohoop.feature.stats.resources.Res
+import io.github.tfar.tohoop.feature.stats.resources.stats_task_time
+import io.github.tfar.tohoop.feature.stats.resources.stats_task_time_average
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_close as uiClose
 
@@ -151,6 +156,21 @@ internal fun TaskDetailDialog(
                         plannedDays = plannedDays,
                         people = detail.people.map { it.person to it.count },
                         days = heatMap,
+                    )
+                }
+                // Tracked time of the chore (ADR-0053 rule 3).
+                if (detail.time > Duration.ZERO) {
+                    val time = durationText(detail.time)
+                    Text(
+                        detail.averageTime?.let {
+                            stringResource(
+                                Res.string.stats_task_time_average,
+                                time,
+                                durationText(it),
+                            )
+                        }
+                            ?: stringResource(Res.string.stats_task_time, time),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }

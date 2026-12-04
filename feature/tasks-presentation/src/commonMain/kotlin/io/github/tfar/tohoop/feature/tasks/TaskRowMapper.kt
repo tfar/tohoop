@@ -11,6 +11,7 @@ import io.github.tfar.tohoop.core.model.Task
 import io.github.tfar.tohoop.core.model.TaskHistory
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.TaskSchedule
+import io.github.tfar.tohoop.core.model.TimeTracking
 import io.github.tfar.tohoop.core.model.Turns
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
@@ -97,6 +98,8 @@ internal class TaskRowMapper(
                 effort = effort,
                 price = price,
                 photo = attachments.firstOrNull { it.hasThumbnail }?.let { thumbnails[it.id] },
+                timeable = !done && TimeTracking.canTime(this, view.lists),
+                timing = timeLog.any { it.user == me && it.end == null },
             )
         }
 
