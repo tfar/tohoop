@@ -210,6 +210,7 @@ private struct TaskRowView: View {
                             onCheck: { vm.tasks.onToggleDone(row: row) })
             Button { vm.tasks.onOpen(id: row.id) } label: { rowText }
                 .buttonStyle(.plain)
+            TimerRowButton(row: row) { vm.time.onStart(id: row.id) }
             RowPhoto(row: row)
                 .accessibilityHint(L10n.Tasks.editorTitle)
             if let progress = row.subTasks {

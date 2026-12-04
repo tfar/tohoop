@@ -41,6 +41,7 @@ struct StatsView: View {
                             .buttonStyle(.plain)
                     }
                 }
+                TimeStatsSection(time: state.time, events: model.viewModel.time)
                 AwardsSection(title: L10n.Ui.awardsTitle, hint: nil, awards: state.awards)
                 AwardsSection(title: L10n.Ui.myAwardsTitle, hint: L10n.Ui.myAwardsHint, awards: state.myAwards)
                 if let facts = state.facts {
@@ -124,6 +125,13 @@ private struct TaskDetailSheet: View {
                                averageDays: stats.averageDays?.doubleValue, plannedDays: stats.plannedDays,
                                people: detail.people.map { ($0.person, Int($0.count)) }, days: stats.heatMap)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                // Tracked time of the chore (ADR-0053 rule 3).
+                if detail.timeMinutes > 0 || detail.averageMinutes != nil {
+                    let time = Durations.text(minutes: detail.timeMinutes)
+                    Text(detail.averageMinutes.map { L10n.Stats.statsTaskTimeAverage(time, Durations.text(minutes: $0.int64Value)) }
+                        ?? L10n.Stats.statsTaskTime(time))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             HStack {
                 Spacer()
