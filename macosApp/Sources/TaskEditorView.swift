@@ -92,7 +92,9 @@ struct TaskEditorView: View {
                 TagSection(editor: editor, events: events)
                 if let lines = editor.subTasks { SubTaskSection(editor: editor, lines: lines, events: vm.tree) }
                 AttachmentSection(editor: editor, events: vm.attachments)
-                // Statistics, completions, tracked time and changes, closed at first (ADR-0020).
+                // Tracked time has its own section: fixing a forgotten timer is common (ADR-0053).
+                TimeLogSection(editor: editor, events: vm.time)
+                // Statistics, completions and changes, closed at first (ADR-0020).
                 ActivityToggle(details: editor.details, open: $activityOpen)
                 if activityOpen {
                     if let stats = editor.stats {
@@ -104,7 +106,6 @@ struct TaskEditorView: View {
                         }
                     }
                     HistorySection(history: editor.history, events: events)
-                    TimeLogSection(editor: editor, events: vm.time)
                     ChangeTimeline(details: editor.details, changes: editor.changes)
                 }
             }

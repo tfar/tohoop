@@ -198,6 +198,7 @@ private fun EditorContent(
             editor.subTasks?.let { SubTaskSection(editor, it, viewModel.tree) }
             AttachmentSection(editor, viewModel.attachments)
         }
+        TimeGroup(editor.id, editor.household.timeLog, viewModel.time)
         ActivityGroup(editor, today, viewModel)
     }
 }

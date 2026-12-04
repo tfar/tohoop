@@ -114,7 +114,8 @@ private fun PostponeDateDialog(
 
 /**
  * A date picker from [today] on, with [initial] chosen: for "Postpone" (ADR-0040) and the due
- * date of a one-time task (ADR-0041).
+ * date of a one-time task (ADR-0041). With [pastOnly], it offers [today] and the days before
+ * instead, for the day of a timed stretch (ADR-0053).
  */
 @Composable
 public fun DatePickDialog(
@@ -123,18 +124,26 @@ public fun DatePickDialog(
     today: LocalDate,
     initial: LocalDate,
     onDismiss: () -> Unit,
+    pastOnly: Boolean = false,
     onPick: (LocalDate) -> Unit,
 ) {
     // The picker counts in UTC midnights.
     val first = today.utcMillis()
     val state =
         rememberDatePickerState(
-            initialSelectedDateMillis = maxOf(initial, today).utcMillis(),
+            initialSelectedDateMillis = (if (pastOnly) minOf(initial, today) else maxOf(initial, today)).utcMillis(),
             selectableDates =
                 object : SelectableDates {
-                    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= first
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        if (pastOnly) utcTimeMillis <= first else utcTimeMillis >= first
 
-                    override fun isSelectableYear(year: Int): Boolean = year >= today.year
+                    override fun isSelectableYear(year: Int): Boolean =
+                        if (pastOnly) {
+                            year <= today.year
+                        } else {
+                            year >=
+                                today.year
+                        }
                 },
         )
     // An alert dialog is narrower than the 360 dp calendar, so this is a plain dialog of that
