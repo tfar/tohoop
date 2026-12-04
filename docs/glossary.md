@@ -94,3 +94,7 @@ One term per concept, in all three app languages (AGENTS.md §8.1, §12).
 | Folder description | description | Beschreibung | Beschrieven | ADR-0031, shared in tohoop.json |
 | All folders | All folders | Alle Ordner | All Ordners | ADR-0032, merged overview |
 | Folder mark (look) | mark | Markierung | Markeren | ADR-0032, color and pattern |
+| Timer (chore) | timer | Timer | Tiedmeter | ADR-0053, start, pause, resume, finish |
+| Tracked time | tracked time | erfasste Zeit | opschreven Tied | ADR-0053, timed stretches of a task |
+| Compare time | Compare time | Zeit vergleichen | Tied verglieken | ADR-0053, household setting |
+| High scores | high scores | Bestenliste | Bestenlist | ADR-0053, only with Compare time |
