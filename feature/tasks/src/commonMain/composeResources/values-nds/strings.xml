@@ -147,4 +147,15 @@
     <string name="repeat_start_change">Anfang ännern</string>
     <string name="repeat_unit">Eenheit</string>
     <string name="quick_price">Pries: %1$s</string>
+    <string name="editor_group_when">Wanneer</string>
+    <string name="editor_group_household">Huushoolt</string>
+    <string name="editor_group_organize">Ornen</string>
+    <string name="activity_title">Verloop</string>
+    <string name="activity_last_change">Toletzt ännert %1$s</string>
+    <string name="activity_show">Verloop wiesen</string>
+    <string name="activity_hide">Verloop utblennen</string>
+    <string name="activity_show_all">All wiesen (%1$d)</string>
+    <string name="activity_today">Hüüt</string>
+    <string name="activity_yesterday">Güstern</string>
+    <string name="editor_more">Opgaav-Optschonen</string>
 </resources>
