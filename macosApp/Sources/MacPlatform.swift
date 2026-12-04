@@ -63,8 +63,14 @@ final class DockSummaryNotifier: NSObject, SummaryNotifier {
     func show(summary: DueSummary, completionHandler: @escaping (Error?) -> Void) {
         let content = UNMutableNotificationContent()
         let count = summary.tasks.count
-        content.title = countText(count, one: L10n.App.summaryTitleOne, other: L10n.App.summaryTitleOther)
-        content.body = summary.taskNames()
+        if count == 0 {
+            content.title = L10n.App.summaryBehindTitle
+            content.body = L10n.App.summaryBehindText
+        } else {
+            content.title = countText(count, one: L10n.App.summaryTitleOne, other: L10n.App.summaryTitleOther)
+            // ADR-0053 rule 5: the "behind" line joins the due tasks.
+            content.body = summary.taskNames() + (summary.behind ? "\n" + L10n.App.summaryBehindTitle : "")
+        }
         let request = UNNotificationRequest(identifier: Self.id, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { completionHandler($0) }
     }

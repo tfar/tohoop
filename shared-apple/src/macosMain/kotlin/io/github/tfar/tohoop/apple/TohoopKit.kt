@@ -42,6 +42,8 @@ import io.github.tfar.tohoop.feature.tasks.ListDetailUiState
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
 import io.github.tfar.tohoop.feature.tasks.QuickAddUiState
 import io.github.tfar.tohoop.feature.tasks.QuickAddViewModel
+import io.github.tfar.tohoop.feature.tasks.TimerBarState
+import io.github.tfar.tohoop.feature.tasks.TimerViewModel
 import io.github.tfar.tohoop.feature.tasks.UndoUiState
 import io.github.tfar.tohoop.feature.tasks.tasksModule
 import kotlinx.coroutines.CoroutineDispatcher
@@ -104,6 +106,10 @@ public class TohoopKit(
 
     /** One [Screen] per call; Swift closes it when the view goes away. */
     public val screens: Screens = Screens(koin, main)
+
+    /** The timer bar of the chore time tracker (ADR-0053). */
+    public fun timer(session: SessionState.Connected): Screen<TimerViewModel, TimerBarState> =
+        Screen.of(main, { koin.get { parametersOf(session) } }) { it.state }
 
     /** Personal reminders of this person (ADR-0044); AppWork refreshes them every minute. */
     private val reminders: ReminderController by lazy {

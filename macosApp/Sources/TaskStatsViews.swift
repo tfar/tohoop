@@ -94,6 +94,13 @@ extension Award {
         case .own1000: L10n.Ui.awardOwn1000
         case .earlyBird: L10n.Ui.awardEarlyBird
         case .sevenDays: L10n.Ui.awardSevenDays
+        case .hours10: L10n.Ui.awardHours10
+        case .hours50: L10n.Ui.awardHours50
+        case .hours100: L10n.Ui.awardHours100
+        case .firstTimed: L10n.Ui.awardFirstTimed
+        case .ownHours10: L10n.Ui.awardOwnHours10
+        case .topWeek: L10n.Ui.awardTopWeek
+        case .topMonth: L10n.Ui.awardTopMonth
         default: name
         }
     }

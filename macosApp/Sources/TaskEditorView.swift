@@ -51,6 +51,7 @@ struct TaskEditorView: View {
                 if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, today: today, events: events) }
                 // "Skip this time" and "Postpone" for a repeating task (ADR-0040 rule 4).
                 if let today { HouseholdSection(editor: editor, today: today, events: vm.household) }
+                TimeLogSection(editor: editor, events: vm.time)
                 // The due date of a one-time task (ADR-0041 rule 2).
                 if editor.canSetDue, let today {
                     Section(L10n.Ui.dueDate) {

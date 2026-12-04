@@ -39,6 +39,8 @@ struct MainView: View {
                 .toolbar { ToolbarItem(placement: .navigation) { folderMenu } }
         } detail: {
             detail
+                // My timer below the content of every screen (ADR-0053); the sidebar keeps its sync line.
+                .safeAreaInset(edge: .bottom) { TimerBarView(kit: model.kit, session: session).id(session.account.localId) }
         }
         // Menu commands (ADR-0025): a place, the lists, or a new list.
         .onChange(of: model.command) { _, command in
