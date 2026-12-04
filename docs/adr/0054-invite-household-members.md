@@ -1,9 +1,9 @@
 # ADR-0054: Invite a household member with a QR code
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
-- **Deciders:** Maintainer (asked for this ADR in chat on 2026-12-04; the details are drafted
-  by the agent and wait for review)
+- **Deciders:** Maintainer (asked for this ADR and answered its open points in chat on
+  2026-12-04)
 
 ## Context
 
@@ -24,12 +24,15 @@ invite makes a new person in the household.
 
 1. **Invite code.** The People screen gets "Invite someone". It shows a QR code and the same
    link as text (to send by message, and for devices without a camera):
-   `tohoop://join?v=1&server=<url>&path=<path>&repo=<repoId>&name=<folder name>`.
+   `tohoop://join?v=1&server=<url>&path=<path>&repo=<repoId>&name=<folder name>&expires=<instant>`.
    - `server`: the server address the inviting device uses (WebDAV base URL for generic
      WebDAV, the Nextcloud address for Nextcloud).
    - `path`: the folder path of the inviting account, as a first guess.
    - `repo`: the `repoId` from `tohoop.json`, which identifies the folder for sure.
    - `name`: the folder name (ADR-0018), to show before joining.
+   - `expires`: 7 days after the code was made (ISO instant). A joining device refuses an
+     expired invite with "This invite has expired. Ask for a new one." The link holds no
+     secret, so the expiry is a check on the joining device, not a security boundary.
    - No password, token or one-time code (ADR-0004 trust model). The code reveals only where
      the folder lives; access still needs an account that the folder is shared with.
 2. **Joining.** The first onboarding screen gets "I have an invite": scan the QR code on
@@ -64,5 +67,6 @@ invite makes a new person in the household.
 - New onboarding and People screen parts in the Compose apps and the native macOS app, and
   strings in three languages.
 - Android reuses the camera permission and the scanner of ADR-0015.
-- Open points for the review: whether to search deeper than one level, and whether the invite
-  should expire (it carries no secret, so this draft says no).
+- The search covers the account's top level and its "Shared" folder, one level deep (decided
+  2026-12-04); a share moved deeper needs the folder list.
+- Old invite links stop working after 7 days; the inviter shows a new code.
