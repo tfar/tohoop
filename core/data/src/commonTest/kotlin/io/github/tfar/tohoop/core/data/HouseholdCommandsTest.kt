@@ -129,8 +129,9 @@ class HouseholdCommandsTest {
                 ReminderController(
                     { listOf(session) },
                     object : ReminderNotifier {
-                        override suspend fun show(reminder: DueReminder) {
+                        override suspend fun show(reminder: DueReminder): Boolean {
                             shown += reminder
+                            return true
                         }
                     },
                     ReminderLog.InMemory(),

@@ -20,7 +20,8 @@ public data class DueReminder(
 
 /** Shows personal reminders. Android and macOS add Done and Snooze actions (ADR-0044 rule 3). */
 public interface ReminderNotifier {
-    public suspend fun show(reminder: DueReminder)
+    /** Shows [reminder]; false if the system did not show it, for example without permission. */
+    public suspend fun show(reminder: DueReminder): Boolean
 }
 
 /** Plans the next [ReminderController.refresh]; null: nothing planned. */
@@ -95,8 +96,8 @@ public class ReminderController(
         alerts
             .filter { (alert, _) -> alert.at <= now && alert.key !in shown && alert.key !in snoozes }
             .forEach { (alert, reminder) ->
-                notifier.show(reminder)
-                log.markShown(alert.key)
+                // Not shown, for example without permission: it comes again once it can.
+                if (notifier.show(reminder)) log.markShown(alert.key)
             }
         snoozes.filterValues { it <= now }.keys.forEach { key ->
             alerts.firstOrNull { it.first.key == key }?.let { notifier.show(it.second) }

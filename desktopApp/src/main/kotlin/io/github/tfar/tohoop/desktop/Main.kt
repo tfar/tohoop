@@ -87,13 +87,15 @@ fun main() {
                     single<SummaryNotifier> { TraySummaryNotifier(tray, badge) }
                     // The app refreshes the summary every minute while it runs (ADR-0013, option E1).
                     single<SummaryScheduler> { SummaryScheduler { } }
-                    // Reminders show as tray notifications while the app runs; tray messages have no actions (ADR-0044).
+                    // Reminders show as tray notifications while the app runs (ADR-0044).
+                    // Tray messages carry no actions.
                     single<ReminderNotifier> {
                         object : ReminderNotifier {
-                            override suspend fun show(reminder: DueReminder) {
+                            override suspend fun show(reminder: DueReminder): Boolean {
                                 tray.sendNotification(
                                     Notification(reminder.title, reminder.listName, Notification.Type.Info),
                                 )
+                                return true
                             }
                         }
                     }
