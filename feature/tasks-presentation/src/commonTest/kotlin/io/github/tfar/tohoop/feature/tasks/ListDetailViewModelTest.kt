@@ -451,13 +451,12 @@ class ListDetailViewModelTest {
             val viewModel = viewModel(bath)
             viewModel.notifications.onOpen()
             advanceUntilIdle()
-            assertEquals(NotificationDialog(false, null, LocalTime(18, 0)), viewModel.state.value.notifications)
+            assertEquals(NotificationDialog(false, null), viewModel.state.value.notifications)
 
             viewModel.notifications.onSetShared(true)
             viewModel.notifications.onSetMine(false)
-            viewModel.notifications.onSetTime(LocalTime(7, 0))
             advanceUntilIdle()
-            assertEquals(NotificationDialog(true, false, LocalTime(7, 0)), viewModel.state.value.notifications)
+            assertEquals(NotificationDialog(true, false), viewModel.state.value.notifications)
 
             viewModel.notifications.onSetMine(null)
             viewModel.notifications.onClose()

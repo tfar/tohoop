@@ -1,13 +1,17 @@
 import SwiftUI
 import TohoopKit
+import UserNotifications
 
-/// Settings of this device (ADR-0014, ADR-0016), as `SettingsScreen` in Compose. macOS shows
+/// My notifications in each shared folder, then the settings of this device (ADR-0014, ADR-0016),
+/// as `SettingsScreen` in Compose. macOS shows
 /// them in the Settings window (⌘,), and About in its own window.
 struct SettingsView: View {
     @State private var model: ScreenModel<SettingsViewModel, SettingsUiState>
+    @State private var notifications: ScreenModel<NotificationSettingsViewModel, NotificationSettingsUi>
 
     init(kit: TohoopKit) {
         _model = State(initialValue: ScreenModel(kit.screens.settings()))
+        _notifications = State(initialValue: ScreenModel(kit.screens.notifications()))
     }
 
     private var vm: SettingsViewModel { model.viewModel }
@@ -15,6 +19,7 @@ struct SettingsView: View {
     var body: some View {
         let state = model.state.value
         Form {
+            NotificationSettingsSection(state: notifications.state.value, vm: notifications.viewModel)
             Section(L10n.Settings.sectionUpdates) {
                 SwitchRow(title: L10n.Settings.checkUpdates, detail: L10n.Settings.checkUpdatesDetail,
                           on: state.checkForUpdates, onChange: vm.onCheckForUpdates(enabled:))
@@ -60,6 +65,62 @@ struct SettingsView: View {
         .frame(width: 520)
         .frame(minHeight: 480)
         .navigationTitle(L10n.Settings.settingsTitle)
+    }
+}
+
+/// My notifications of each shared folder (ADR-0013, ADR-0053 rule 5), as `NotificationSection`
+/// in Compose. Turning something on asks for the permission in context.
+private struct NotificationSettingsSection: View {
+    let state: NotificationSettingsUi
+    let vm: NotificationSettingsViewModel
+    @State private var granted = true
+
+    var body: some View {
+        let named = state.folders.count > 1
+        ForEach(state.folders, id: \.folder) { folder in
+            Section(named ? "\(L10n.Settings.sectionNotifications): \(folder.name)" : L10n.Settings.sectionNotifications) {
+                DatePicker(selection: Binding(
+                    get: {
+                        Calendar.current.date(bySettingHour: Int(folder.summaryTime.hour), minute: Int(folder.summaryTime.minute),
+                                              second: 0, of: Date()) ?? Date()
+                    },
+                    set: { date in
+                        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                        vm.onSummaryTime(folder: folder.folder,
+                                         time: HouseholdHelpersKt.timeOf(hour: Int32(parts.hour ?? 18), minute: Int32(parts.minute ?? 0)))
+                    }), displayedComponents: .hourAndMinute) {
+                    VStack(alignment: .leading) {
+                        Text(L10n.Settings.notifyTime)
+                        Text(L10n.Settings.notifyTimeDetail).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                SwitchRow(title: L10n.Settings.notifyBehind, detail: L10n.Settings.notifyBehindDetail,
+                          on: folder.behindReminder) { on in askThen(on) { vm.onBehindReminder(folder: folder.folder, on: on) } }
+                if !folder.lists.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L10n.Settings.notifyLists)
+                        Text(L10n.Settings.notifyListsDetail).font(.caption).foregroundStyle(.secondary)
+                        ForEach(folder.lists, id: \.self) { list in
+                            Toggle(list.name, isOn: Binding(get: { list.on }, set: { on in
+                                askThen(on) { vm.onListNotify(folder: folder.folder, list: list.id, on: on) }
+                            }))
+                            .toggleStyle(.checkbox)
+                        }
+                    }
+                }
+                if !granted { Text(L10n.Settings.notifyBlocked).foregroundStyle(.red) }
+            }
+        }
+        .task { granted = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus != .denied }
+    }
+
+    /// The choice applies at once; the system question must not hold it back.
+    private func askThen(_ on: Bool, _ action: @escaping () -> Void) {
+        action()
+        guard on else { return }
+        _Concurrency.Task {
+            granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge])) ?? false
+        }
     }
 }
 

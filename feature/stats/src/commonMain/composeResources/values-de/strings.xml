@@ -44,7 +44,6 @@
     <string name="stats_rank">%1$d. %2$s</string>
     <string name="period_day">Heute</string>
     <string name="period_quarter">Dieses Quartal</string>
-    <string name="stats_behind_reminder">Erinnern, wenn ich zurückliege</string>
     <string name="stats_task_time">Erfasst: %1$s</string>
     <string name="stats_task_time_average">Erfasst: %1$s · im Schnitt %2$s</string>
 </resources>

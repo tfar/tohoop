@@ -67,7 +67,7 @@
     <string name="notify_follow">Wie für alle</string>
     <string name="notify_on">An</string>
     <string name="notify_off">Aus</string>
-    <string name="notify_time">Meine Uhrzeit für die Übersicht</string>
+    <string name="notify_settings_hint">Deine Uhrzeit für die Übersicht und die Listen in deiner eigenen Übersicht findest du in den Einstellungen unter Benachrichtigungen.</string>
     <string name="notify_blocked">Benachrichtigungen für Tohoop sind in den Systemeinstellungen aus.</string>
     <string name="action_close">Schließen</string>
     <string name="hide_done">Erledigte Aufgaben ausblenden</string>

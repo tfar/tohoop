@@ -260,8 +260,6 @@ struct TimeStatsSection: View {
                 ForEach(Array(time.highscores.enumerated()), id: \.element) { index, score in
                     TimeRow(entry: score, max: top, rank: index + 1)
                 }
-                Toggle(L10n.Stats.statsBehindReminder, isOn: Binding(get: { time.behindReminder }, set: events.onBehindReminder(on:)))
-                    .toggleStyle(.switch)
             }
         }
     }

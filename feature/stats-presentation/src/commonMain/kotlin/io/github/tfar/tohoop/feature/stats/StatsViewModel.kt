@@ -159,7 +159,6 @@ public class StatsViewModel(
                         view,
                         selected,
                         scores,
-                        view.notificationSettings[session.account.userId]?.behindReminder ?: true,
                         clock.now(),
                         zone,
                     ),
@@ -201,11 +200,6 @@ public class StatsViewModel(
         /** "Compare time" for the whole household (ADR-0053 rule 4). */
         public fun onCompareTime(on: Boolean) {
             viewModelScope.launch { session.commands.time.setCompareTime(on) }
-        }
-
-        /** My reminder when I am behind this week (ADR-0053 rule 5). */
-        public fun onBehindReminder(on: Boolean) {
-            viewModelScope.launch { session.commands.time.setBehindReminder(on) }
         }
     }
 

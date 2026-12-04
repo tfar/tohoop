@@ -52,4 +52,12 @@
     <string name="keep_in_tray_detail">Wenn du dat Finster dichtmaakst, synchroniseert Tohoop wieder un wiest fällige Opgaven. Maak dat över dat Symbol in'n Infobereich ut.</string>
     <string name="sync_smart">Klook</string>
     <string name="sync_smart_detail">Lehrt, wannehr in dien Huushoolt veel los is: denn bet to elk Minuut, in rohige Tieden bet to all 4 Stünnen</string>
+    <string name="section_notifications">Benarichtigungen</string>
+    <string name="notify_time">Mien Klocktiet för de dääglich Översicht</string>
+    <string name="notify_time_detail">Tohoop wiest eenmal an'n Dag en Översicht vun de fälligen Huushooltopgaven.</string>
+    <string name="notify_behind">Erinnern, wenn ik achter bün</string>
+    <string name="notify_behind_detail">De Översicht seggt di, wenn du disse Week weniger as dien Andeel vun de mäten Topgaven maakt hest. Blots, wenn de Huushoolt Tieden vergliekt.</string>
+    <string name="notify_lists">Listen in mien Översicht</string>
+    <string name="notify_lists_detail">Dien Wahl gellt blots för di. För all stellst du en List in ehrn egen Benarichtigungsdialog in.</string>
+    <string name="notify_blocked">Benarichtigungen för Tohoop sünd in de Systeeminstellungen ut.</string>
 </resources>

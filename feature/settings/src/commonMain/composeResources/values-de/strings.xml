@@ -52,4 +52,12 @@
     <string name="keep_in_tray_detail">Wenn du das Fenster schließt, synchronisiert Tohoop weiter und zeigt fällige Aufgaben. Beende es über das Symbol im Infobereich.</string>
     <string name="sync_smart">Smart</string>
     <string name="sync_smart_detail">Lernt, wann in deinem Haushalt viel los ist: dann bis zu jede Minute, in ruhigen Zeiten bis zu alle 4 Stunden</string>
+    <string name="section_notifications">Benachrichtigungen</string>
+    <string name="notify_time">Meine Uhrzeit für die tägliche Übersicht</string>
+    <string name="notify_time_detail">Tohoop zeigt einmal am Tag eine Übersicht der fälligen Haushaltsaufgaben.</string>
+    <string name="notify_behind">Erinnern, wenn ich zurückliege</string>
+    <string name="notify_behind_detail">Die Übersicht sagt dir, wenn du diese Woche weniger als deinen Anteil der gemessenen Aufgaben gemacht hast. Nur, wenn der Haushalt Zeiten vergleicht.</string>
+    <string name="notify_lists">Listen in meiner Übersicht</string>
+    <string name="notify_lists_detail">Deine Auswahl gilt nur für dich. Für alle stellst du eine Liste in ihrem eigenen Benachrichtigungsdialog ein.</string>
+    <string name="notify_blocked">Benachrichtigungen für Tohoop sind in den Systemeinstellungen aus.</string>
 </resources>

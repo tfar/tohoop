@@ -35,7 +35,6 @@ import io.github.tfar.tohoop.feature.stats.resources.period_day
 import io.github.tfar.tohoop.feature.stats.resources.period_month
 import io.github.tfar.tohoop.feature.stats.resources.period_quarter
 import io.github.tfar.tohoop.feature.stats.resources.period_week
-import io.github.tfar.tohoop.feature.stats.resources.stats_behind_reminder
 import io.github.tfar.tohoop.feature.stats.resources.stats_compare
 import io.github.tfar.tohoop.feature.stats.resources.stats_compare_text
 import io.github.tfar.tohoop.feature.stats.resources.stats_highscores
@@ -51,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Tracked time (ADR-0053): time per person by name and per chore for the chosen period, the
- * household's "Compare time" switch, and with it the high scores and my "behind" reminder.
+ * household's "Compare time" switch, and with it the high scores. My "behind" reminder is in the settings.
  */
 internal fun LazyListScope.timeSection(
     time: TimeStatsUi,
@@ -85,14 +84,6 @@ internal fun LazyListScope.timeSection(
         }
         items(time.highscores.withIndex().toList(), key = { "hs-" + it.value.person.id.value }) { (index, score) ->
             TimeRow(score, score.time / time.highscores.first().time, rank = index + 1)
-        }
-        item(key = "behind") {
-            SwitchRow(
-                stringResource(Res.string.stats_behind_reminder),
-                null,
-                time.behindReminder,
-                events::onBehindReminder,
-            )
         }
     }
 }

@@ -66,7 +66,7 @@
     <string name="notify_follow">As for everyone</string>
     <string name="notify_on">On</string>
     <string name="notify_off">Off</string>
-    <string name="notify_time">My summary time</string>
+    <string name="notify_settings_hint">Your summary time and the lists in your own summary are in Settings, under Notifications.</string>
     <string name="notify_blocked">Notifications for Tohoop are off in the system settings.</string>
     <string name="action_close">Close</string>
     <string name="hide_done">Hide done tasks</string>

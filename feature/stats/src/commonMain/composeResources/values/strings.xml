@@ -43,7 +43,6 @@
     <string name="stats_rank">%1$d. %2$s</string>
     <string name="period_day">Today</string>
     <string name="period_quarter">This quarter</string>
-    <string name="stats_behind_reminder">Remind me when I’m behind</string>
     <string name="stats_task_time">Tracked: %1$s</string>
     <string name="stats_task_time_average">Tracked: %1$s · on average %2$s</string>
 </resources>

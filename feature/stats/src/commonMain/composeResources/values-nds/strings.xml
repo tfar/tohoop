@@ -44,7 +44,6 @@
     <string name="stats_rank">%1$d. %2$s</string>
     <string name="period_day">Hüüt</string>
     <string name="period_quarter">Dit Quartaal</string>
-    <string name="stats_behind_reminder">Erinnern, wenn ik achter bün</string>
     <string name="stats_task_time">Opschreven: %1$s</string>
     <string name="stats_task_time_average">Opschreven: %1$s · in’n Schnitt %2$s</string>
 </resources>

@@ -261,7 +261,7 @@ internal fun notificationDialog(
 ): NotificationDialog? {
     if (!local.notificationsOpen) return null
     val settings = view.notificationSettings[me] ?: NotificationSettings()
-    return NotificationDialog(list.notify, settings.listOverrides[list.id], settings.summaryTime)
+    return NotificationDialog(list.notify, settings.listOverrides[list.id])
 }
 
 /** A repeating task that was done and is not due yet. Hidden with hideDone (ADR-0021). */

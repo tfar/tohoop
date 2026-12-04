@@ -51,4 +51,12 @@
     <string name="keep_in_tray_detail">When you close the window, Tohoop keeps syncing and shows due tasks. Quit it from the tray icon.</string>
     <string name="sync_smart">Smart</string>
     <string name="sync_smart_detail">Learns when your household is busy: up to every minute then, down to every 4 hours in quiet times</string>
+    <string name="section_notifications">Notifications</string>
+    <string name="notify_time">My daily summary time</string>
+    <string name="notify_time_detail">Tohoop shows one summary per day with the household tasks that are due.</string>
+    <string name="notify_behind">Remind me when I’m behind</string>
+    <string name="notify_behind_detail">The summary tells you when you did less than your share of the timed chores this week. Only where the household compares time.</string>
+    <string name="notify_lists">Lists in my summary</string>
+    <string name="notify_lists_detail">Your choice applies only to you. Set a list for everyone in its own notification dialog.</string>
+    <string name="notify_blocked">Notifications for Tohoop are off in the system settings.</string>
 </resources>

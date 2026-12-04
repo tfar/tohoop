@@ -222,7 +222,12 @@ private fun Screen(
         }
 
         Route.Settings -> {
-            SettingsScreen(koinViewModel(), onBack = onBack, onOpenAbout = { backStack.add(Route.About) })
+            SettingsScreen(
+                koinViewModel(),
+                onBack = onBack,
+                onOpenAbout = { backStack.add(Route.About) },
+                notifications = koinViewModel(),
+            )
         }
 
         Route.About -> {

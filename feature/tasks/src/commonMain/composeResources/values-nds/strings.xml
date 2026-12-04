@@ -67,7 +67,7 @@
     <string name="notify_follow">As för all</string>
     <string name="notify_on">An</string>
     <string name="notify_off">Ut</string>
-    <string name="notify_time">Mien Klocktiet för de Översicht</string>
+    <string name="notify_settings_hint">Dien Klocktiet för de Översicht un de Listen in dien egen Översicht finnst du in de Instellungen bi Benarichtigungen.</string>
     <string name="notify_blocked">Benarichtigungen för Tohoop sünd in de Systeeminstellungen ut.</string>
     <string name="action_close">Tomaken</string>
     <string name="hide_done">Daane Opgaven utblennen</string>
