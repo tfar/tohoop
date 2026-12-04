@@ -36,12 +36,12 @@ internal class AndroidReminderNotifier(
 ) : ReminderNotifier {
     private val manager = NotificationManagerCompat.from(context)
 
-    override suspend fun show(reminder: DueReminder) {
-        // Without the notification permission, show nothing; the summary works the same way.
+    override suspend fun show(reminder: DueReminder): Boolean {
+        // Without the notification permission, show nothing; the reminder comes again later.
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            return
+            return false
         }
         manager.createNotificationChannel(
             NotificationChannelCompat
@@ -66,6 +66,7 @@ internal class AndroidReminderNotifier(
                     action(ReminderActionReceiver.SNOOZE, reminder, id),
                 ).build()
         manager.notify(id, notification)
+        return true
     }
 
     private fun open(): PendingIntent =
