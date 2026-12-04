@@ -57,6 +57,8 @@ public data class TaskList(
     val sortReversed: Boolean = false,
     /** Shared: the household's chores are paused (ADR-0047). */
     val pause: Pause? = null,
+    /** Shared: high scores of tracked time between people are on (ADR-0053 rule 4). */
+    val compareTime: Boolean = false,
 )
 
 /** A pause of repeating chores from [from] up to the day before [until] (ADR-0047). */
@@ -109,6 +111,8 @@ public data class Task(
     val rotation: Rotation? = null,
     /** The pause of the task's list, copied here for the scheduler (ADR-0047). Not a task field. */
     val pause: Pause? = null,
+    /** Timed stretches of work on the task, oldest first (ADR-0053). */
+    val timeLog: List<TimeEntry> = emptyList(),
 )
 
 /** What happens to one occurrence of a repeating task instead of its due date (ADR-0040). */
@@ -150,6 +154,8 @@ public data class NotificationSettings(
     val summaryTime: LocalTime = DEFAULT_SUMMARY_TIME,
     val listOverrides: Map<ListId, Boolean> = emptyMap(),
     val summaryDismissedOn: LocalDate? = null,
+    /** "You're behind this week" in the summary, when the household compares time (ADR-0053 rule 5). */
+    val behindReminder: Boolean = true,
 ) {
     public companion object {
         public val DEFAULT_SUMMARY_TIME: LocalTime = LocalTime(18, 0)

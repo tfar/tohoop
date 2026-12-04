@@ -56,7 +56,16 @@ public class SummaryController(
             all.map { session ->
                 val view = session.coordinator.view.value
                 val settings = session.settings()
-                val summary = DueSummaries.build(view.lists, view.tasks.values, view.completions, settings, now, zone)
+                val summary =
+                    DueSummaries.build(
+                        view.lists,
+                        view.tasks.values,
+                        view.completions,
+                        settings,
+                        now,
+                        zone,
+                        session.account.userId,
+                    )
                 Triple(session, settings, summary)
             }
         // The badge counts the due tasks all day, also before the summary time and after a dismissal (ADR-0025).
@@ -73,7 +82,7 @@ public class SummaryController(
             notifier.cancel()
             shown = null
         } else {
-            val summary = DueSummary(parts.first().date, parts.flatMap { it.tasks })
+            val summary = DueSummary(parts.first().date, parts.flatMap { it.tasks }, parts.any { it.behind })
             if (summary != shown) notifier.show(summary)
             shown = summary
         }

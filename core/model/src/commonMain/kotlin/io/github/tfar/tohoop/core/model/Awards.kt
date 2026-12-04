@@ -42,6 +42,17 @@ public enum class Award(
 
     /** Completions on seven days in a row. */
     SEVEN_DAYS(AwardScope.PERSONAL),
+
+    /** Hours of chores tracked together (ADR-0053 rule 6). */
+    HOURS_10(AwardScope.HOUSEHOLD),
+    HOURS_50(AwardScope.HOUSEHOLD),
+    HOURS_100(AwardScope.HOUSEHOLD),
+    FIRST_TIMED(AwardScope.PERSONAL),
+    OWN_HOURS_10(AwardScope.PERSONAL),
+
+    /** The most tracked time in a week or month; only with "Compare time" on (ADR-0053 rule 6). */
+    TOP_WEEK(AwardScope.PERSONAL),
+    TOP_MONTH(AwardScope.PERSONAL),
 }
 
 /** An award and the day it was earned. The day follows from the history, the same on every device. */
@@ -80,7 +91,7 @@ public object Awards {
             perfectWeek(tasks, histories, input.completions, today, zone)?.let { EarnedAward(Award.PERFECT_WEEK, it) },
             streakReaching(histories, STREAK_10, zone)?.let { EarnedAward(Award.STREAK_10, it) },
             streakReaching(histories, STREAK_25, zone)?.let { EarnedAward(Award.STREAK_25, it) },
-        )
+        ) + TimeAwards.household(tasks, zone)
     }
 
     /** The personal awards of [user], in the order of [Award]. */
@@ -88,6 +99,10 @@ public object Awards {
         user: UserId,
         input: StatsInput,
         zone: TimeZone,
+        /** For the time awards (ADR-0053 rule 6). */
+        tasks: Collection<Task> = emptyList(),
+        today: LocalDate? = null,
+        compareTime: Boolean = false,
     ): List<EarnedAward> {
         val own = CompletionStats.occurrences(input.completions).filter { user in it.users }
         val days = own.map { it.at.toLocalDateTime(zone).date }
@@ -107,7 +122,7 @@ public object Awards {
             timeline.reaching(THOUSAND)?.let { EarnedAward(Award.OWN_1000, it) },
             early.sorted().getOrNull(EARLY_COUNT - 1)?.let { EarnedAward(Award.EARLY_BIRD, it) },
             daysInARow(days, DAYS_IN_A_ROW)?.let { EarnedAward(Award.SEVEN_DAYS, it) },
-        )
+        ) + TimeAwards.personal(user, tasks, zone, today, compareTime)
     }
 
     /** Counts by day, oldest first: a folded month counts on its first day. */

@@ -27,14 +27,21 @@ import io.github.tfar.tohoop.core.ui.resources.award_completions_1000
 import io.github.tfar.tohoop.core.ui.resources.award_completions_500
 import io.github.tfar.tohoop.core.ui.resources.award_early_bird
 import io.github.tfar.tohoop.core.ui.resources.award_first_completion
+import io.github.tfar.tohoop.core.ui.resources.award_first_timed
 import io.github.tfar.tohoop.core.ui.resources.award_first_together
+import io.github.tfar.tohoop.core.ui.resources.award_hours_10
+import io.github.tfar.tohoop.core.ui.resources.award_hours_100
+import io.github.tfar.tohoop.core.ui.resources.award_hours_50
 import io.github.tfar.tohoop.core.ui.resources.award_own_1000
 import io.github.tfar.tohoop.core.ui.resources.award_own_250
 import io.github.tfar.tohoop.core.ui.resources.award_own_50
+import io.github.tfar.tohoop.core.ui.resources.award_own_hours_10
 import io.github.tfar.tohoop.core.ui.resources.award_perfect_week
 import io.github.tfar.tohoop.core.ui.resources.award_seven_days
 import io.github.tfar.tohoop.core.ui.resources.award_streak_10
 import io.github.tfar.tohoop.core.ui.resources.award_streak_25
+import io.github.tfar.tohoop.core.ui.resources.award_top_month
+import io.github.tfar.tohoop.core.ui.resources.award_top_week
 import io.github.tfar.tohoop.core.ui.resources.streak_one
 import io.github.tfar.tohoop.core.ui.resources.streak_other
 import io.github.tfar.tohoop.core.ui.resources.task_stats_average
@@ -138,22 +145,31 @@ public fun ActivityGrid(days: List<HeatMapDay>) {
 }
 
 /** The name of an award in the current language (ADR-0038 rule 3). */
-public fun Award.label(): StringResource =
-    when (this) {
-        Award.FIRST_TOGETHER -> Res.string.award_first_together
-        Award.COMPLETIONS_100 -> Res.string.award_completions_100
-        Award.COMPLETIONS_500 -> Res.string.award_completions_500
-        Award.COMPLETIONS_1000 -> Res.string.award_completions_1000
-        Award.PERFECT_WEEK -> Res.string.award_perfect_week
-        Award.STREAK_10 -> Res.string.award_streak_10
-        Award.STREAK_25 -> Res.string.award_streak_25
-        Award.FIRST_COMPLETION -> Res.string.award_first_completion
-        Award.OWN_50 -> Res.string.award_own_50
-        Award.OWN_250 -> Res.string.award_own_250
-        Award.OWN_1000 -> Res.string.award_own_1000
-        Award.EARLY_BIRD -> Res.string.award_early_bird
-        Award.SEVEN_DAYS -> Res.string.award_seven_days
-    }
+public fun Award.label(): StringResource = checkNotNull(AWARD_LABELS[this]) { "No label for award $this" }
+
+private val AWARD_LABELS: Map<Award, StringResource> =
+    mapOf(
+        Award.FIRST_TOGETHER to Res.string.award_first_together,
+        Award.COMPLETIONS_100 to Res.string.award_completions_100,
+        Award.COMPLETIONS_500 to Res.string.award_completions_500,
+        Award.COMPLETIONS_1000 to Res.string.award_completions_1000,
+        Award.PERFECT_WEEK to Res.string.award_perfect_week,
+        Award.STREAK_10 to Res.string.award_streak_10,
+        Award.STREAK_25 to Res.string.award_streak_25,
+        Award.FIRST_COMPLETION to Res.string.award_first_completion,
+        Award.OWN_50 to Res.string.award_own_50,
+        Award.OWN_250 to Res.string.award_own_250,
+        Award.OWN_1000 to Res.string.award_own_1000,
+        Award.EARLY_BIRD to Res.string.award_early_bird,
+        Award.SEVEN_DAYS to Res.string.award_seven_days,
+        Award.HOURS_10 to Res.string.award_hours_10,
+        Award.HOURS_50 to Res.string.award_hours_50,
+        Award.HOURS_100 to Res.string.award_hours_100,
+        Award.FIRST_TIMED to Res.string.award_first_timed,
+        Award.OWN_HOURS_10 to Res.string.award_own_hours_10,
+        Award.TOP_WEEK to Res.string.award_top_week,
+        Award.TOP_MONTH to Res.string.award_top_month,
+    )
 
 private const val DAYS_PER_WEEK = 7
 private val CELL = 8.dp

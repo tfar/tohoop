@@ -22,6 +22,8 @@ public data class DueTask(
 public data class DueSummary(
     val date: LocalDate,
     val tasks: List<DueTask>,
+    /** "You're behind this week": less than 70 % of an even share of tracked time (ADR-0053 rule 5). */
+    val behind: Boolean = false,
 )
 
 /** Builds the daily summary and its timing (ADR-0013). Pure: callers pass time and data. */
@@ -38,6 +40,8 @@ public object DueSummaries {
         settings: NotificationSettings,
         now: Instant,
         timeZone: TimeZone,
+        /** The user, for the "behind" line; null leaves it out. */
+        me: UserId? = null,
     ): DueSummary {
         val today = now.toLocalDateTime(timeZone).date
         val byTask = completions.groupBy { it.taskId }
@@ -52,7 +56,12 @@ public object DueSummaries {
                     val overdue = dueAt.toLocalDateTime(timeZone).date.daysUntil(today)
                     if (overdue < 0) null else DueTask(task.id, task.title, list.name, overdue)
                 }.sortedWith(compareByDescending<DueTask> { it.overdueDays }.thenBy { it.title.lowercase() })
-        return DueSummary(today, due)
+        val behind =
+            me != null &&
+                settings.behindReminder &&
+                lists.values.any { it.compareTime } &&
+                TimeTracking.behind(tasks, me, now, timeZone)
+        return DueSummary(today, due, behind)
     }
 
     /** True if the summary should be visible now: time reached, tasks due, not dismissed today. */
@@ -64,7 +73,7 @@ public object DueSummaries {
     ): Boolean {
         val local = now.toLocalDateTime(timeZone)
         val dismissed = settings.summaryDismissedOn?.let { it >= summary.date } == true
-        return summary.tasks.isNotEmpty() && !dismissed && local.time >= settings.summaryTime
+        return (summary.tasks.isNotEmpty() || summary.behind) && !dismissed && local.time >= settings.summaryTime
     }
 
     /** The next moment the summary time is reached, after [now]. Handles daylight saving changes. */
