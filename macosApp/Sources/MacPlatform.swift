@@ -21,6 +21,7 @@ final class MacPlatform: NSObject, ApplePlatform {
     var updateCrypto: UpdateCrypto { CryptoKitUpdateCrypto() }
     var urlOpener: UrlOpener { WorkspaceUrlOpener() }
     var summaryNotifier: SummaryNotifier { DockSummaryNotifier() }
+    var reminderNotifier: ReminderNotifier { MacReminderNotifier() }
     var imageShrinker: ImageShrinker { ImageIOShrinker() }
     var updateInstaller: UpdateInstaller { OpenFileUpdateInstaller() }
 }
@@ -82,6 +83,42 @@ final class DockSummaryNotifier: NSObject, SummaryNotifier {
             DueCount.model?.dueCount = Int(count)
         }
         completionHandler(nil)
+    }
+}
+
+/// Personal reminders with Done and Snooze (ADR-0044). macOS shows them only if the user allowed
+/// notifications for Tohoop; the app delegate handles the actions.
+final class MacReminderNotifier: NSObject, ReminderNotifier {
+    static let category = "reminder"
+    static let done = "reminder-done"
+    static let snooze = "reminder-snooze"
+
+    func show(reminder: DueReminder, completionHandler: @escaping (KotlinBoolean?, Error?) -> Void) {
+        let content = UNMutableNotificationContent()
+        content.title = reminder.title
+        content.body = reminder.listName
+        content.sound = .default
+        content.categoryIdentifier = Self.category
+        content.userInfo = ["key": reminder.key, "folder": reminder.folder, "task": HouseholdHelpersKt.reminderTask(reminder: reminder)]
+        let request = UNNotificationRequest(identifier: reminder.key, content: content, trigger: nil)
+        // Not allowed: report "not shown", so the reminder comes again once allowed.
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+                completionHandler(KotlinBoolean(bool: false), nil)
+                return
+            }
+            UNUserNotificationCenter.current().add(request) { error in completionHandler(KotlinBoolean(bool: error == nil), nil) }
+        }
+    }
+
+    /// The Done and Snooze buttons; register once at launch.
+    static func registerCategory() {
+        let category = UNNotificationCategory(
+            identifier: category,
+            actions: [UNNotificationAction(identifier: done, title: L10n.Ui.planDone),
+                      UNNotificationAction(identifier: snooze, title: L10n.Ui.reminderSnooze)],
+            intentIdentifiers: [])
+        UNUserNotificationCenter.current().setNotificationCategories([category])
     }
 }
 

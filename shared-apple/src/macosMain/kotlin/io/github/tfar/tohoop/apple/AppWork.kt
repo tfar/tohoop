@@ -2,6 +2,7 @@ package io.github.tfar.tohoop.apple
 
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.ForegroundSync
+import io.github.tfar.tohoop.core.data.ReminderController
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SmartSync
@@ -32,6 +33,7 @@ internal class AppWork(
     private val scheduler: SummaryScheduler,
     private val updates: UpdateChecker,
     private val clock: Clock,
+    private val reminders: ReminderController,
 ) {
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -43,6 +45,13 @@ internal class AppWork(
             while (true) {
                 controller.refresh()
                 scheduler.schedule(controller.nextTrigger())
+                delay(SUMMARY_CHECK_INTERVAL)
+            }
+        }
+        // Personal reminders while the app runs (ADR-0044).
+        scope.launch {
+            while (true) {
+                reminders.refresh()
                 delay(SUMMARY_CHECK_INTERVAL)
             }
         }

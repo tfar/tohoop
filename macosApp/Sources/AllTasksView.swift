@@ -34,6 +34,11 @@ struct AllTasksView: View {
         }
         .navigationTitle(L10n.Lists.allTasksTitle)
         .toolbar {
+            // Low-energy days: only quick tasks, a setting of this Mac (ADR-0051).
+            Toggle(isOn: Binding(get: { state.quickOnly }, set: model.viewModel.onQuickOnly(quick:))) {
+                Label(L10n.Ui.quickOnly, systemImage: "hare")
+            }
+            .help(L10n.Ui.quickOnly)
             if state.canPlan {
                 Button { model.viewModel.onPlanStart() } label: { Label(L10n.Ui.planTheDay, systemImage: "calendar.day.timeline.left") }
                     .help(L10n.Ui.planTheDay)
@@ -130,6 +135,8 @@ private struct AllTaskItem: View {
                     Text([row.quantity, row.title].compactMap { $0 }.joined(separator: " "))
                     Text(row.due.map { L10n.Lists.allTasksListDue(list, Dates.medium($0)) } ?? list)
                         .font(.caption).foregroundStyle(.secondary)
+                    let extra = [row.turn.map { L10n.Ui.turnOf($0.text) }, row.effort?.label].compactMap { $0 }
+                    if !extra.isEmpty { Text(extra.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

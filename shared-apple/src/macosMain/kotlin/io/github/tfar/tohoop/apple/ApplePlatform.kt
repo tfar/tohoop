@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.apple
 
 import io.github.tfar.tohoop.core.data.ImageShrinker
+import io.github.tfar.tohoop.core.data.ReminderNotifier
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.UpdateCrypto
 import io.github.tfar.tohoop.core.data.UpdateInstaller
@@ -30,6 +31,9 @@ public interface ApplePlatform {
 
     /** The daily summary and the dock badge (ADR-0013, ADR-0025). */
     public val summaryNotifier: SummaryNotifier
+
+    /** Personal reminders as notifications with Done and Snooze (ADR-0044). */
+    public val reminderNotifier: ReminderNotifier
 
     /** Picture scaling for attachments (ADR-0029). */
     public val imageShrinker: ImageShrinker

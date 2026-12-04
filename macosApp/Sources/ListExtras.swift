@@ -26,11 +26,17 @@ struct NotificationsView: View {
                 Text(L10n.Tasks.notifyOff).tag(Override.off)
             }
             .pickerStyle(.segmented)
-            Picker(L10n.Tasks.notifyTime, selection: Binding(get: { Int(dialog.summaryTime.hour) },
-                                                             set: { events.onSetTime(time: EditorHelpersKt.localTime(hour: Int32($0))) })) {
-                ForEach(6...22, id: \.self) { hour in Text(Self.hourText(hour)).tag(hour) }
-            }
-            .fixedSize()
+            // The system time picker; hours and minutes as the user's locale shows them.
+            DatePicker(L10n.Tasks.notifyTime, selection: Binding(
+                get: {
+                    Calendar.current.date(bySettingHour: Int(dialog.summaryTime.hour), minute: Int(dialog.summaryTime.minute),
+                                          second: 0, of: Date()) ?? Date()
+                },
+                set: { date in
+                    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                    events.onSetTime(time: HouseholdHelpersKt.timeOf(hour: Int32(parts.hour ?? 8), minute: Int32(parts.minute ?? 0)))
+                }), displayedComponents: .hourAndMinute)
+                .fixedSize()
             if !granted { Text(L10n.Tasks.notifyBlocked).foregroundStyle(.red) }
             HStack {
                 Spacer()
@@ -58,12 +64,6 @@ struct NotificationsView: View {
     private static func isAllowed() async -> Bool {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         return settings.authorizationStatus != .denied
-    }
-
-    /// A full hour in the user's time format, for example "07:00" or "7 AM".
-    static func hourText(_ hour: Int) -> String {
-        let date = Calendar.current.date(from: DateComponents(hour: hour)) ?? .now
-        return date.formatted(date: .omitted, time: .shortened)
     }
 }
 

@@ -45,17 +45,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
+        MacReminderNotifier.registerCategory()
     }
 
-    /// A click on the daily summary opens "Plan the day" in All tasks (ADR-0040 rule 5).
+    /// A click on the daily summary opens "Plan the day" (ADR-0040 rule 5); Done and Snooze act on
+    /// a reminder (ADR-0044).
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
-        let isSummary = response.notification.request.identifier == DockSummaryNotifier.id
+        let request = response.notification.request
+        let action = response.actionIdentifier
+        let info = request.content.userInfo
+        let key = info["key"] as? String
+        let folder = info["folder"] as? String
+        let task = info["task"] as? String
+        let isSummary = request.identifier == DockSummaryNotifier.id
         completionHandler()
-        guard isSummary else { return }
         _Concurrency.Task { @MainActor in
-            NSApp.activate()
-            self.model.command = .planTheDay
+            switch action {
+            case MacReminderNotifier.done:
+                if let folder, let task { self.model.kit.reminderDone(folder: folder, task: task) }
+            case MacReminderNotifier.snooze:
+                if let key { self.model.kit.reminderSnooze(key: key) }
+            default:
+                guard isSummary else { return }
+                NSApp.activate()
+                self.model.command = .planTheDay
+            }
         }
     }
 
