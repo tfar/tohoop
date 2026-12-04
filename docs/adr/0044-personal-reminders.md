@@ -26,9 +26,9 @@ chose **personal** reminders: each person sets their own, and nobody else sees o
 4. Each device remembers locally which reminders it has shown, so each occurrence alerts once
    per device.
 5. Timing is **inexact**: Android uses `setAndAllowWhileIdle`, which needs no new permission
-   and may be some minutes late; the native macOS app schedules system notifications; the JVM
-   desktop app checks every minute while it runs and has no actions (tray notifications cannot
-   carry them).
+   and may be some minutes late. The native macOS app checks every minute while it runs (also
+   in the menu bar, ADR-0025) and shows system notifications with the two actions. The JVM
+   desktop app checks the same way and has no actions (tray notifications cannot carry them).
 
 ## Alternatives considered
 

@@ -7,11 +7,13 @@ struct ListsView: View {
     @Binding var selection: SidebarItem?
     /// File → New list (⌘N) sets it; the view opens the editor and clears it.
     @Binding var newList: Bool
+    let kit: TohoopKit
 
     init(kit: TohoopKit, sources: [FolderSource], selection: Binding<SidebarItem?>, newList: Binding<Bool>) {
         _newList = newList
         _model = State(initialValue: ScreenModel(kit.screens.lists(folders: sources)))
         _selection = selection
+        self.kit = kit
     }
 
     private var events: ListsViewModel.Events { model.viewModel.events }
@@ -44,6 +46,8 @@ struct ListsView: View {
             }
         }
         .listStyle(.sidebar)
+        // Household pause and sync status under the lists (ADR-0047, ADR-0050).
+        .safeAreaInset(edge: .bottom) { FolderStatusBar(kit: kit, viewModel: model.viewModel) }
         .refreshable { events.onSync() }
         .toolbar {
             ToolbarItemGroup {

@@ -5,6 +5,8 @@ import io.github.tfar.tohoop.core.data.AttachmentPlatform
 import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.FolderUploadScheduler
+import io.github.tfar.tohoop.core.data.ReminderController
+import io.github.tfar.tohoop.core.data.ReminderScheduler
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryScheduler
@@ -13,9 +15,11 @@ import io.github.tfar.tohoop.core.data.UpdateTarget
 import io.github.tfar.tohoop.core.data.dataModule
 import io.github.tfar.tohoop.core.data.macosDataModule
 import io.github.tfar.tohoop.core.model.LicenseCatalog
+import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.feature.lists.AllTasksUiState
 import io.github.tfar.tohoop.feature.lists.AllTasksViewModel
 import io.github.tfar.tohoop.feature.lists.FolderSource
+import io.github.tfar.tohoop.feature.lists.FolderStatusUiState
 import io.github.tfar.tohoop.feature.lists.ListsUiState
 import io.github.tfar.tohoop.feature.lists.ListsViewModel
 import io.github.tfar.tohoop.feature.lists.listsModule
@@ -101,11 +105,42 @@ public class TohoopKit(
     /** One [Screen] per call; Swift closes it when the view goes away. */
     public val screens: Screens = Screens(koin, main)
 
+    /** Personal reminders of this person (ADR-0044); AppWork refreshes them every minute. */
+    private val reminders: ReminderController by lazy {
+        ReminderController(sessions::allSessions, koin.get(), koin.get(), koin.get(), koin.get())
+    }
+
     /** Loads the stored folders and starts the work of the running app. Call once at start. */
     public fun start() {
         background.launch { sessions.open() }
-        AppWork(sessions, settings, koin.get(), koin.get(), koin.get(), koin.get(), koin.get()).start(background)
+        AppWork(
+            sessions,
+            settings,
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            reminders,
+        ).start(background)
     }
+
+    /** "Done" from a reminder notification (ADR-0044). */
+    public fun reminderDone(
+        folder: String,
+        task: String,
+    ) {
+        background.launch { reminders.done(folder, TaskId(task)) }
+    }
+
+    /** "Snooze" from a reminder notification: again in an hour (ADR-0044). */
+    public fun reminderSnooze(key: String) {
+        background.launch { reminders.snooze(key) }
+    }
+
+    /** Household pause and sync details of the overview (ADR-0047, ADR-0050). */
+    public fun folderStatus(screen: ListsViewModel): FlowWatcher<FolderStatusUiState> =
+        FlowWatcher(screen.status.state, main)
 
     /** Shows the active folder alone and switches to [localId] (ADR-0017). */
     public fun switchFolder(localId: String) {
@@ -208,6 +243,9 @@ private fun appleModules(
         module {
             single { platform.urlOpener }
             single { platform.summaryNotifier }
+            single { platform.reminderNotifier }
+            // Reminders show while the app runs, as on desktop (ADR-0044).
+            single { ReminderScheduler { } }
             // The app refreshes the summary while it runs, as on desktop (ADR-0013, option E1).
             single { SummaryScheduler { } }
             // The native app is the macOS DMG of each release (ADR-0014, ADR-0033).

@@ -70,7 +70,7 @@ private struct ListToolbar: ToolbarContent {
             .help(state.flat ? L10n.Tasks.viewTree : L10n.Tasks.viewFlat)
             Menu {
                 Picker(L10n.Tasks.actionSort, selection: Binding(get: { state.sortMode }, set: events.onSortMode(mode:))) {
-                    ForEach(ListDetailStateKt.OFFERED_SORT_MODES, id: \.self) { Text($0.label).tag($0) }
+                    ForEach(state.sortModes, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.inline)
                 // Shared, as the sort mode (ADR-0039).
@@ -97,6 +97,7 @@ extension SortMode {
         case .alphabetical: L10n.Tasks.sortAlphabetical
         case .tag: L10n.Tasks.sortTag
         case .mostOverdue: L10n.Tasks.sortMostOverdue
+        case .section: L10n.Ui.sortSection
         default: L10n.Tasks.sortManual
         }
     }
@@ -159,6 +160,10 @@ private struct TaskList: View {
             if state.sections.isEmpty && state.subLists.isEmpty {
                 Text(L10n.Tasks.emptyList).foregroundStyle(.secondary)
             }
+            // The total of the open items with a price (ADR-0052).
+            if let total = state.openTotal?.int64Value {
+                Text(L10n.Ui.openTotal(Prices.format(total))).font(.headline)
+            }
             ForEach(state.sections, id: \.self) { section in
                 Section(section.title.label) {
                     ForEach(section.tasks, id: \.self) { row in
@@ -182,6 +187,7 @@ extension SectionTitle {
         case let tag as SectionTitleTag: tag.name
         case is SectionTitleNoTag: L10n.Tasks.sectionNoTag
         case is SectionTitleDone: L10n.Tasks.sectionDone
+        case let grocery as SectionTitleGrocery: grocery.section.label
         default: ""
         }
     }
@@ -204,6 +210,7 @@ private struct TaskRowView: View {
                             onCheck: { vm.tasks.onToggleDone(row: row) })
             Button { vm.tasks.onOpen(id: row.id) } label: { rowText }
                 .buttonStyle(.plain)
+            RowPhoto(row: row)
                 .accessibilityHint(L10n.Tasks.editorTitle)
             if let progress = row.subTasks {
                 Button { vm.tree.onToggleSubTasks(id: row.id) } label: {
@@ -268,6 +275,7 @@ private struct TaskRowView: View {
             }
             if let schedule = row.schedule { ScheduleLines(schedule: schedule) }
             if let days = row.dueInDays?.intValue { DueLine(days: days) }
+            ChoreExtras(row: row)
             StreakBadge(streak: Int(row.streak))
             if row.attachmentCount > 0 {
                 Label(countText(Int(row.attachmentCount), one: L10n.Tasks.attachmentsCountOne, other: L10n.Tasks.attachmentsCountOther),
