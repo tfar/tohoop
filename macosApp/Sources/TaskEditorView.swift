@@ -3,14 +3,15 @@ import SwiftUI
 import TohoopKit
 import UniformTypeIdentifiers
 
-/// The task editor, as `TaskEditorDialog` in Compose: fields, move, attachments, sub-tasks,
-/// repeat, history, activity and tags. Save writes one change; Delete deletes with undo.
+/// The task editor, as `TaskEditorDialog` in Compose: the fields, then when (repeat, due date,
+/// postpone, reminder), the household fields, tags, sub-tasks and files, and a closed activity. Save writes one change; Delete deletes with undo.
 struct TaskEditorView: View {
     let editor: TaskEditor
     let vm: ListDetailViewModel
     var today: Kotlinx_datetimeLocalDate?
     @State private var pickingDate = false
     @State private var pickingDue = false
+    @State private var activityOpen = false
 
     private var events: ListDetailViewModel.EditorEvents { vm.editor }
 
@@ -39,19 +40,14 @@ struct TaskEditorView: View {
                         Label(L10n.Tasks.actionMoveTo, systemImage: "folder")
                     }
                 }
-                AttachmentSection(editor: editor, events: vm.attachments)
                 if let parent = editor.parentTitle {
                     Section {
                         Text(L10n.Tasks.subTaskOf(parent)).font(.headline)
                         Text(L10n.Tasks.subTaskNoRepeat).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if let lines = editor.subTasks { SubTaskSection(editor: editor, lines: lines, events: vm.tree) }
                 // Sub-tasks do not repeat; their parent resets them (ADR-0022).
                 if editor.parentTitle == nil { RecurrenceSection(draft: editor.recurrence, today: today, events: events) }
-                // "Skip this time" and "Postpone" for a repeating task (ADR-0040 rule 4).
-                if let today { HouseholdSection(editor: editor, today: today, events: vm.household) }
-                TimeLogSection(editor: editor, events: vm.time)
                 // The due date of a one-time task (ADR-0041 rule 2).
                 if editor.canSetDue, let today {
                     Section(L10n.Ui.dueDate) {
@@ -91,17 +87,26 @@ struct TaskEditorView: View {
                         }, onCancel: { pickingDate = false })
                     }
                 }
-                if let stats = editor.stats {
-                    Section(L10n.Ui.taskStatsTitle) {
-                        TaskStatsBlock(total: Int(stats.total), currentStreak: Int(stats.currentStreak), bestStreak: Int(stats.bestStreak),
-                                       recentOnTime: Int(stats.recentOnTime), recentDue: Int(stats.recentDue),
-                                       averageDays: stats.averageDays?.doubleValue, plannedDays: stats.plannedDays,
-                                       people: stats.people.map { ($0.person, Int($0.count)) }, days: stats.heatMap)
-                    }
-                }
-                HistorySection(history: editor.history, events: events)
-                ActivitySection(details: editor.details, changes: editor.changes)
+                // The reminder ends the "When" part; the household fields follow (ADR-0044 to ADR-0052).
+                if let today { HouseholdSection(editor: editor, today: today, events: vm.household) }
                 TagSection(editor: editor, events: events)
+                if let lines = editor.subTasks { SubTaskSection(editor: editor, lines: lines, events: vm.tree) }
+                AttachmentSection(editor: editor, events: vm.attachments)
+                // Statistics, completions, tracked time and changes, closed at first (ADR-0020).
+                ActivityToggle(details: editor.details, open: $activityOpen)
+                if activityOpen {
+                    if let stats = editor.stats {
+                        Section(L10n.Ui.taskStatsTitle) {
+                            TaskStatsBlock(total: Int(stats.total), currentStreak: Int(stats.currentStreak), bestStreak: Int(stats.bestStreak),
+                                           recentOnTime: Int(stats.recentOnTime), recentDue: Int(stats.recentDue),
+                                           averageDays: stats.averageDays?.doubleValue, plannedDays: stats.plannedDays,
+                                           people: stats.people.map { ($0.person, Int($0.count)) }, days: stats.heatMap)
+                        }
+                    }
+                    HistorySection(history: editor.history, events: events)
+                    TimeLogSection(editor: editor, events: vm.time)
+                    ChangeTimeline(details: editor.details, changes: editor.changes)
+                }
             }
             .formStyle(.grouped)
             Divider()
@@ -348,26 +353,98 @@ private struct HistorySection: View {
     }
 }
 
-/// Created, changed and done, then the change history, newest first (ADR-0020).
-private struct ActivitySection: View {
+/// "Activity" with the last change; it opens and closes the activity sections below it.
+private struct ActivityToggle: View {
     let details: TaskDetails?
-    let changes: [ChangeUi]
+    @Binding var open: Bool
 
     var body: some View {
-        if let details {
-            Section {
-                StampLine(stamp: details.created, label: L10n.Tasks.detailCreated)
-                StampLine(stamp: details.changed, label: L10n.Tasks.detailChanged)
-                if let done = details.done { StampLine(stamp: done, label: L10n.Tasks.detailDone) }
+        Section {
+            Button { open.toggle() } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L10n.Tasks.activityTitle).font(.headline).accessibilityAddTraits(.isHeader)
+                        if let stamp = details?.changed {
+                            Text(L10n.Tasks.activityLastChange(stamp.whenText)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: open ? "chevron.up" : "chevron.down").foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(open ? L10n.Tasks.activityHide : L10n.Tasks.activityShow)
         }
-        if !changes.isEmpty {
+    }
+}
+
+/// The changes as a timeline grouped by day, newest first: the text uses the full width and
+/// wraps, with person and time below it (ADR-0020). The newest five, then "Show all".
+private struct ChangeTimeline: View {
+    let details: TaskDetails?
+    let changes: [ChangeUi]
+    @State private var showAll = false
+
+    private struct Entry: Hashable {
+        let stamp: StampUi
+        let text: String
+    }
+
+    private var entries: [Entry] {
+        let list = changes.map { change in
+            Entry(stamp: change.stamp, text: change.kinds.map { $0.text(title: change.title) }.joined(separator: " · "))
+        }
+        guard list.isEmpty, let details else { return list }
+        // Without a change history: created and done from the details.
+        return [details.done.map { Entry(stamp: $0, text: L10n.Tasks.changeDone) },
+                Entry(stamp: details.created, text: L10n.Tasks.changeCreated)].compactMap { $0 }
+    }
+
+    var body: some View {
+        let list = entries
+        let shown = showAll ? list : Array(list.prefix(5))
+        if !list.isEmpty {
             Section(L10n.Tasks.changesTitle) {
-                ForEach(changes, id: \.self) { change in
-                    StampLine(stamp: change.stamp, label: change.kinds.map { $0.text(title: change.title) }.joined(separator: " · "))
+                ForEach(days(shown), id: \.0) { day, items in
+                    Text(day).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(items, id: \.self) { entry in
+                        HStack(alignment: .top, spacing: 10) {
+                            Avatar(emoji: entry.stamp.person?.emoji,
+                                   colorName: entry.stamp.person.flatMap { TimeHelpersKt.personColorName(person: $0) }, size: 26)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.text).fixedSize(horizontal: false, vertical: true)
+                                Text(meta(entry.stamp)).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                if !showAll && list.count > 5 {
+                    Button(L10n.Tasks.activityShowAll(list.count)) { showAll = true }
                 }
             }
         }
+    }
+
+    private func date(_ stamp: StampUi) -> Date { Date(timeIntervalSince1970: TimeInterval(stamp.epochSeconds())) }
+
+    private func meta(_ stamp: StampUi) -> String {
+        [stamp.person?.text, date(stamp).formatted(date: .omitted, time: .shortened)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The entries by day, in their order: "Today", "Yesterday" or the date.
+    private func days(_ list: [Entry]) -> [(String, [Entry])] {
+        var result: [(String, [Entry])] = []
+        for entry in list {
+            let day = date(entry.stamp)
+            let label = Calendar.current.isDateInToday(day) ? L10n.Tasks.activityToday
+                : Calendar.current.isDateInYesterday(day) ? L10n.Tasks.activityYesterday
+                : day.formatted(date: .abbreviated, time: .omitted)
+            if result.last?.0 == label { result[result.count - 1].1.append(entry) } else { result.append((label, [entry])) }
+        }
+        return result
     }
 }
 
@@ -388,22 +465,6 @@ extension TaskChangeKind {
         case .deleted: L10n.Tasks.changeDeleted
         default: L10n.Tasks.changeOther
         }
-    }
-}
-
-/// Label, avatar and time, read as one item by VoiceOver. "14:20" today, else date and time.
-struct StampLine: View {
-    let stamp: StampUi
-    let label: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(label)
-            if let person = stamp.person { PersonInline(person: person) }
-            Text(stamp.whenText).foregroundStyle(.secondary)
-        }
-        .font(.callout)
-        .accessibilityElement(children: .combine)
     }
 }
 
