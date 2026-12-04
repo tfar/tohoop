@@ -120,7 +120,6 @@ internal fun ActivityGroup(
     val any =
         editor.stats != null ||
             editor.history.isNotEmpty() ||
-            editor.household.timeLog.isNotEmpty() ||
             editor.changes.isNotEmpty() ||
             editor.details != null
     if (!any) return
@@ -135,7 +134,6 @@ internal fun ActivityGroup(
             if (open) {
                 editor.stats?.let { TaskStatsSection(it) }
                 HistorySection(editor.history, viewModel.editor::onUndo)
-                TimeLogPart(editor.id, editor.household.timeLog, viewModel.time)
                 ChangeTimeline(timeline(editor), today)
             }
         }

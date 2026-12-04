@@ -125,8 +125,8 @@ struct TimerRowButton: View {
     }
 }
 
-/// The timed stretches of a task in the editor, newest first (ADR-0053 rule 2). Each opens a
-/// sheet to change its start and end, or to delete it.
+/// The timed stretches of a task in their own section (ADR-0053 rule 2), as `TimeGroup` in
+/// Compose. Each row opens a sheet to change the day, start and end, or to delete the stretch.
 struct TimeLogSection: View {
     let editor: TaskEditor
     let events: ListDetailViewModel.TimeEvents
@@ -137,7 +137,7 @@ struct TimeLogSection: View {
         if !log.isEmpty {
             Section(L10n.Ui.timeLogTitle) {
                 ForEach(log, id: \.self) { item in
-                    Button { editing = item } label: { Text(line(item)) }
+                    Button { editing = item } label: { row(item) }
                         .buttonStyle(.plain)
                         .accessibilityHint(L10n.Ui.timeEditTitle)
                 }
@@ -154,11 +154,24 @@ struct TimeLogSection: View {
         }
     }
 
-    private func line(_ item: TimeEntryUi) -> String {
-        let start = Durations.date(item.entry.start).formatted(date: .omitted, time: .shortened)
-        guard let end = item.entry.end else { return L10n.Ui.timeEntryRunning(item.person.text, start) }
-        return L10n.Ui.timeEntry(item.person.text, start, Durations.date(end).formatted(date: .omitted, time: .shortened),
-                                 Durations.text(minutes: TimeHelpersKt.timeEntryMinutes(entry: item.entry)))
+    /// Who, from and to, then the day and the length, as the Compose row.
+    private func row(_ item: TimeEntryUi) -> some View {
+        let start = Durations.date(item.entry.start)
+        let from = start.formatted(date: .omitted, time: .shortened)
+        let span = item.entry.end.map { L10n.Ui.timeSpan(from, Durations.date($0).formatted(date: .omitted, time: .shortened)) }
+            ?? L10n.Ui.timeSince(from)
+        let meta = L10n.Ui.timeMeta(item.person.text, start.formatted(date: .abbreviated, time: .omitted),
+                                    Durations.text(minutes: TimeHelpersKt.timeEntryMinutes(entry: item.entry)))
+        return HStack(spacing: 10) {
+            Avatar(emoji: item.person.emoji, colorName: TimeHelpersKt.personColorName(person: item.person), size: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(span)
+                Text(meta).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -168,12 +181,15 @@ private struct Identified<T: Hashable>: Identifiable {
     var id: T { value }
 }
 
-/// Start and end of one stretch with the system time picker (ADR-0053 rule 2).
+/// Day, start and end of one stretch with the system pickers (ADR-0053 rule 2), as
+/// `TimeEntryDialog` in Compose. An end before the start ends on the next day, as
+/// `TimeEntryDraft` in the shared code.
 private struct TimeEntrySheet: View {
     let entry: TimeEntry
     let onClose: () -> Void
     let onDelete: () -> Void
     let onSave: (KotlinInstant, KotlinInstant?) -> Void
+    @State private var day: Date
     @State private var start: Date
     @State private var end: Date?
 
@@ -183,28 +199,53 @@ private struct TimeEntrySheet: View {
         self.onClose = onClose
         self.onDelete = onDelete
         self.onSave = onSave
-        _start = State(initialValue: Durations.date(entry.start))
+        let first = Durations.date(entry.start)
+        _day = State(initialValue: first)
+        _start = State(initialValue: first)
         _end = State(initialValue: entry.end.map(Durations.date))
     }
 
+    /// [time]'s hour and minute on [day].
+    private func on(_ day: Date, _ time: Date) -> Date {
+        let calendar = Calendar.current
+        let parts = calendar.dateComponents([.hour, .minute], from: time)
+        return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0, second: 0, of: day) ?? day
+    }
+
+    private var startAt: Date { on(day, start) }
+
+    private var endsNextDay: Bool { end.map { on(day, $0) < startAt } ?? false }
+
+    private var endAt: Date? {
+        end.map { time in
+            let same = on(day, time)
+            return same < startAt ? Calendar.current.date(byAdding: .day, value: 1, to: same) ?? same : same
+        }
+    }
+
     var body: some View {
-        let ordered = end.map { $0 >= start } ?? true
-        let past = (end ?? start) <= Date()
+        let past = (endAt ?? startAt) <= Date()
+        let minutes = Int64(((endAt ?? Date()).timeIntervalSince(startAt)) / 60)
         VStack(alignment: .leading, spacing: 12) {
             Text(L10n.Ui.timeEditTitle).font(.headline).accessibilityAddTraits(.isHeader)
+            DatePicker(L10n.Ui.timePickDay, selection: $day, in: ...Date(), displayedComponents: .date)
             DatePicker(L10n.Ui.timePickStart, selection: $start, displayedComponents: .hourAndMinute)
             if let current = end {
                 DatePicker(L10n.Ui.timePickEnd, selection: Binding(get: { current }, set: { end = $0 }), displayedComponents: .hourAndMinute)
+                if endsNextDay {
+                    Text(L10n.Ui.timeEndNextDay(on(day, current).formatted(date: .omitted, time: .shortened)))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
-            if !ordered { Text(L10n.Ui.timeEndBeforeStart).foregroundStyle(.red) }
+            Text(L10n.Ui.timeLength(Durations.text(minutes: max(minutes, 0))))
             if !past { Text(L10n.Ui.timeEndInFuture).foregroundStyle(.red) }
             HStack {
                 Button(L10n.Ui.timeDelete, role: .destructive, action: onDelete)
                 Spacer()
                 Button(L10n.Ui.actionCancel, action: onClose).keyboardShortcut(.cancelAction)
-                Button(L10n.Ui.timeSave) { onSave(Durations.instant(start), end.map(Durations.instant)) }
+                Button(L10n.Ui.timeSave) { onSave(Durations.instant(startAt), endAt.map(Durations.instant)) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!(ordered && past))
+                    .disabled(!past)
             }
         }
         .padding(20)

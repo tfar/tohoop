@@ -167,17 +167,21 @@
     <string name="time_hours">%1$d Std. %2$d Min.</string>
     <string name="time_under_minute">unter 1 Min.</string>
     <string name="time_log_title">Erfasste Zeit</string>
-    <string name="time_entry">%1$s · %2$s – %3$s · %4$s</string>
-    <string name="time_entry_running">%1$s · seit %2$s</string>
     <string name="time_edit_title">Erfasste Zeit ändern</string>
     <string name="time_start">Beginn: %1$s</string>
     <string name="time_end">Ende: %1$s</string>
     <string name="time_delete">Löschen</string>
     <string name="time_save">Speichern</string>
-    <string name="time_end_before_start">Das Ende muss nach dem Beginn liegen.</string>
     <string name="time_pick_start">Beginn</string>
     <string name="time_pick_end">Ende</string>
     <string name="timer_running">Timer läuft</string>
     <string name="timer_channel">Timer</string>
     <string name="time_end_in_future">Das Ende darf nicht in der Zukunft liegen.</string>
+    <string name="time_day">Tag: %1$s</string>
+    <string name="time_end_next_day">Ende: %1$s, am nächsten Tag</string>
+    <string name="time_length">Dauer: %1$s</string>
+    <string name="time_pick_day">Tag</string>
+    <string name="time_span">%1$s – %2$s</string>
+    <string name="time_meta">%1$s · %2$s · %3$s</string>
+    <string name="time_since">seit %1$s</string>
 </resources>

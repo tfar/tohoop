@@ -167,17 +167,21 @@
     <string name="time_hours">%1$d Std. %2$d Min.</string>
     <string name="time_under_minute">ünner 1 Min.</string>
     <string name="time_log_title">Opschreven Tied</string>
-    <string name="time_entry">%1$s · %2$s – %3$s · %4$s</string>
-    <string name="time_entry_running">%1$s · siet %2$s</string>
     <string name="time_edit_title">Opschreven Tied ännern</string>
     <string name="time_start">Anfang: %1$s</string>
     <string name="time_end">Enn: %1$s</string>
     <string name="time_delete">Wegdoon</string>
     <string name="time_save">Spiekern</string>
-    <string name="time_end_before_start">Dat Enn mutt na den Anfang liggen.</string>
     <string name="time_pick_start">Anfang</string>
     <string name="time_pick_end">Enn</string>
     <string name="timer_running">Tiedmeter löppt</string>
     <string name="timer_channel">Tiedmeter</string>
     <string name="time_end_in_future">Dat Enn dörv nich in de Tokunft liggen.</string>
+    <string name="time_day">Dag: %1$s</string>
+    <string name="time_end_next_day">Enn: %1$s, an'n neegsten Dag</string>
+    <string name="time_length">Duer: %1$s</string>
+    <string name="time_pick_day">Dag</string>
+    <string name="time_span">%1$s – %2$s</string>
+    <string name="time_meta">%1$s · %2$s · %3$s</string>
+    <string name="time_since">siet %1$s</string>
 </resources>

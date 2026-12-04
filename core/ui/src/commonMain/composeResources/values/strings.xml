@@ -166,17 +166,21 @@
     <string name="time_hours">%1$d h %2$d min</string>
     <string name="time_under_minute">under 1 min</string>
     <string name="time_log_title">Tracked time</string>
-    <string name="time_entry">%1$s · %2$s – %3$s · %4$s</string>
-    <string name="time_entry_running">%1$s · since %2$s</string>
     <string name="time_edit_title">Change tracked time</string>
     <string name="time_start">Start: %1$s</string>
     <string name="time_end">End: %1$s</string>
     <string name="time_delete">Delete</string>
     <string name="time_save">Save</string>
-    <string name="time_end_before_start">The end must be after the start.</string>
     <string name="time_pick_start">Start time</string>
     <string name="time_pick_end">End time</string>
     <string name="timer_running">Timer running</string>
     <string name="timer_channel">Timer</string>
     <string name="time_end_in_future">The end cannot be in the future.</string>
+    <string name="time_day">Day: %1$s</string>
+    <string name="time_end_next_day">End: %1$s, next day</string>
+    <string name="time_length">Length: %1$s</string>
+    <string name="time_pick_day">Day</string>
+    <string name="time_span">%1$s – %2$s</string>
+    <string name="time_meta">%1$s · %2$s · %3$s</string>
+    <string name="time_since">since %1$s</string>
 </resources>

@@ -3,6 +3,7 @@ package io.github.tfar.tohoop
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -33,6 +34,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Main interactions with real screens and in-memory data. Experimental APIs, approved for test
@@ -133,6 +135,32 @@ class MainFlowUiTest {
             onNodeWithText("Delete").performClick()
             waitForIdle()
             assertEquals(0, onAllNodes(hasText("Spüle putzen")).fetchSemanticsNodes().size, "the task is deleted")
+        }
+
+    @Test
+    fun trackedTimeHasItsOwnGroupAndItsDialogShowsTheLength() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            runBlocking {
+                data.fill()
+                val sink =
+                    data.session.coordinator.view.value.tasks.values
+                        .single { it.title == "Spüle putzen" }
+                        .id
+                data.session.commands.time
+                    .start(sink, data.clock.now - 25.minutes)
+                data.session.commands.time
+                    .pause(data.clock.now)
+            }
+            setContent { TohoopTheme { ListDetailScreen(detail(data, data.household), onBack = {}, onOpenList = {}) } }
+            onNodeWithText("Spüle putzen").performClick()
+            // Shown without opening "Activity".
+            onNodeWithText("Tracked time").performScrollTo().assertIsDisplayed()
+            onNode(
+                hasContentDescription("25 min", substring = true) and hasClickAction(),
+            ).performScrollTo().performClick()
+            onNodeWithText("Length: 25 min").assertIsDisplayed()
+            onNodeWithText("Day: ", substring = true).assertIsDisplayed()
         }
 
     @Test
