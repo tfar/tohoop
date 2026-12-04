@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.tfar.tohoop.core.data.ListDraft
@@ -108,10 +109,30 @@ class MainFlowUiTest {
             setContent { TohoopTheme { ListDetailScreen(detail(data, data.household), onBack = {}, onOpenList = {}) } }
             onNodeWithText("Spüle putzen").performClick()
             onNodeWithText("Edit task").assertIsDisplayed()
-            onNodeWithText("Cancel").performClick()
+            // The close button of the editor's header cancels.
+            onNodeWithContentDescription("Cancel").performClick()
             waitForIdle()
             assertEquals(0, onAllNodes(hasText("Edit task")).fetchSemanticsNodes().size, "the editor is closed")
             onNodeWithText("Spüle putzen").assertIsDisplayed()
+        }
+
+    @Test
+    fun theEditorMenuDeletesAndTheActivityOpensAsATimeline() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            runBlocking { data.fill() }
+            setContent { TohoopTheme { ListDetailScreen(detail(data, data.household), onBack = {}, onOpenList = {}) } }
+            onNodeWithText("Spüle putzen").performClick()
+            // The activity is closed at first: its changes are not shown.
+            onNodeWithText("Activity").performScrollTo().assertIsDisplayed()
+            assertEquals(0, onAllNodes(hasText("Changes")).fetchSemanticsNodes().size)
+            onNodeWithText("Activity").performClick()
+            onNodeWithText("Changes").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Today").assertExists()
+            onNodeWithContentDescription("Task options").performClick()
+            onNodeWithText("Delete").performClick()
+            waitForIdle()
+            assertEquals(0, onAllNodes(hasText("Spüle putzen")).fetchSemanticsNodes().size, "the task is deleted")
         }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.tfar.tohoop.feature.tasks
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,10 +31,11 @@ internal fun HistorySection(
     Text(stringResource(Res.string.history_title), style = MaterialTheme.typography.titleSmall)
     history.forEach { entry ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
+            // Wraps at large font scales instead of squeezing the text.
+            FlowRow(
                 Modifier.weight(1f).semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 PersonName(entry.by)
                 Text(

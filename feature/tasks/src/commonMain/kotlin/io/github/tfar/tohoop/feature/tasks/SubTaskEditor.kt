@@ -1,15 +1,11 @@
 package io.github.tfar.tohoop.feature.tasks
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,17 +18,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.resources.ic_add
-import io.github.tfar.tohoop.core.ui.resources.ic_drive_file_move
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.action_add_sub_task
-import io.github.tfar.tohoop.feature.tasks.resources.action_move_to
 import io.github.tfar.tohoop.feature.tasks.resources.editor_sub_tasks
 import io.github.tfar.tohoop.feature.tasks.resources.new_sub_task
 import io.github.tfar.tohoop.feature.tasks.resources.sub_task_no_repeat
 import io.github.tfar.tohoop.feature.tasks.resources.sub_task_of
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_done
 import io.github.tfar.tohoop.feature.tasks.resources.task_mark_open
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 
@@ -88,14 +81,4 @@ internal fun ParentNote(parentTitle: String) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-/** Opens "Move to…" for the task in the editor. */
-@Composable
-internal fun MoveButton(onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick) {
-        Icon(painterResource(UiRes.drawable.ic_drive_file_move), contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(Res.string.action_move_to))
-    }
 }

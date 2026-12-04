@@ -147,4 +147,15 @@
     <string name="repeat_start_change">Beginn ändern</string>
     <string name="repeat_unit">Einheit</string>
     <string name="quick_price">Preis: %1$s</string>
+    <string name="editor_group_when">Wann</string>
+    <string name="editor_group_household">Haushalt</string>
+    <string name="editor_group_organize">Ordnen</string>
+    <string name="activity_title">Verlauf</string>
+    <string name="activity_last_change">Zuletzt geändert %1$s</string>
+    <string name="activity_show">Verlauf anzeigen</string>
+    <string name="activity_hide">Verlauf ausblenden</string>
+    <string name="activity_show_all">Alle anzeigen (%1$d)</string>
+    <string name="activity_today">Heute</string>
+    <string name="activity_yesterday">Gestern</string>
+    <string name="editor_more">Aufgabenoptionen</string>
 </resources>
