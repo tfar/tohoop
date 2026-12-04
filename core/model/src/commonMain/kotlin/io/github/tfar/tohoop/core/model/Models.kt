@@ -7,7 +7,15 @@ import kotlin.time.Instant
 public enum class ListKind { PLAIN, SHOPPING, HOUSEHOLD }
 
 /** Shared default order of a list (ADR-0011). */
-public enum class SortMode { MANUAL, MOST_OVERDUE, ALPHABETICAL, TAG }
+public enum class SortMode {
+    MANUAL,
+    MOST_OVERDUE,
+    ALPHABETICAL,
+    TAG,
+
+    /** Shopping lists: by grocery section in walking order (ADR-0045). */
+    SECTION,
+}
 
 public enum class TagKind { GENERAL, SHOP }
 
@@ -47,7 +55,21 @@ public data class TaskList(
     val hideDone: Boolean = false,
     /** Shared: [defaultSort] runs the other way inside each section (ADR-0039). */
     val sortReversed: Boolean = false,
+    /** Shared: the household's chores are paused (ADR-0047). */
+    val pause: Pause? = null,
 )
+
+/** A pause of repeating chores from [from] up to the day before [until] (ADR-0047). */
+public data class Pause(
+    val from: LocalDate,
+    val until: LocalDate,
+) {
+    /** True if [date] lies in the pause. */
+    public operator fun contains(date: LocalDate): Boolean = date >= from && date < until
+}
+
+/** How much work a task is (ADR-0051). No value means normal. */
+public enum class Effort { QUICK, BIG }
 
 /** The order of the list overview, a setting of this device (ADR-0039). */
 public enum class OverviewSort { MANUAL, NAME, MOST_OPEN, MOST_OVERDUE }
@@ -78,6 +100,15 @@ public data class Task(
     val postponed: Map<LocalDate, Postponement> = emptyMap(),
     /** The due date of a one-time task (ADR-0041); repeating tasks ignore it. */
     val due: LocalDate? = null,
+    /** The store section of a shopping item (ADR-0045). */
+    val section: GrocerySection? = null,
+    val effort: Effort? = null,
+    /** The price of the row in hundredths, for example 129 for 1.29 (ADR-0052). */
+    val price: Long? = null,
+    /** Whose turn a repeating chore is (ADR-0048). */
+    val rotation: Rotation? = null,
+    /** The pause of the task's list, copied here for the scheduler (ADR-0047). Not a task field. */
+    val pause: Pause? = null,
 )
 
 /** What happens to one occurrence of a repeating task instead of its due date (ADR-0040). */

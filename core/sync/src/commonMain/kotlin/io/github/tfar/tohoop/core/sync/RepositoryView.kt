@@ -11,6 +11,7 @@ import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.NotificationSettings
 import io.github.tfar.tohoop.core.model.PastTitle
 import io.github.tfar.tohoop.core.model.Postponement
+import io.github.tfar.tohoop.core.model.Reminder
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.Tag
@@ -48,6 +49,8 @@ public data class RepositoryView(
     val taskHistory: Map<TaskId, List<TaskChange>> = emptyMap(),
     /** Titles of all tasks, also done and deleted ones, for input suggestions. */
     val pastTitles: List<PastTitle> = emptyList(),
+    /** Personal reminders per user (ADR-0044); each person's devices read only their own. */
+    val reminders: Map<UserId, Map<TaskId, Reminder>> = emptyMap(),
 )
 
 /**
@@ -72,6 +75,8 @@ public fun CrdtState.materialize(): RepositoryView {
     val tasks =
         live(EntityType.TASK)
             .mapNotNull { (id, r) -> r.toTask(TaskId(id))?.takeIf { it.listId in lists } }
+            // The scheduler reads the household pause of the task's list (ADR-0047).
+            .map { task -> lists[task.listId]?.pause?.let { task.copy(pause = it) } ?: task }
             // Deleted or unknown tags stay in the set field but are not shown.
             .map { task -> task.copy(tags = task.tags.filterTo(mutableSetOf()) { it in tags }) }
             .associateBy { it.id }
@@ -96,6 +101,7 @@ public fun CrdtState.materialize(): RepositoryView {
         taskTimes(tasks.keys),
         taskHistory(tasks.keys),
         pastTitles(),
+        members.reminders.mapValues { (_, own) -> own.filterKeys { it in tasks } },
     )
 }
 
@@ -151,6 +157,15 @@ private fun EntityRecord.toTask(id: TaskId): Task? {
                 .sortedBy { it.id.value },
         postponed = postponements(),
         due = string(Fields.DUE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        section = FeatureReader.readSection(fields[Fields.SECTION]?.value),
+        effort = FeatureReader.readEffort(fields[Fields.EFFORT]?.value),
+        price = FeatureReader.readPrice(fields[Fields.PRICE]?.value),
+        rotation =
+            FeatureReader.readRotation(
+                fields[Fields.ROTATION]?.value,
+                fields[Fields.ROTATION_MODE]?.value,
+                fields[Fields.ROTATION_START]?.value,
+            ),
     )
 }
 
@@ -193,6 +208,11 @@ private fun resolveTree(records: Map<String, EntityRecord>): Map<ListId, TaskLis
                     notify = FieldReader.readBool(r.fields[Fields.NOTIFY]?.value) ?: false,
                     hideDone = FieldReader.readBool(r.fields[Fields.HIDE_DONE]?.value) ?: false,
                     sortReversed = FieldReader.readBool(r.fields[Fields.SORT_REVERSED]?.value) ?: false,
+                    pause =
+                        FeatureReader.readPause(
+                            r.fields[Fields.PAUSE_FROM]?.value,
+                            r.fields[Fields.PAUSE_UNTIL]?.value,
+                        ),
                 )
         }.toMap()
 }

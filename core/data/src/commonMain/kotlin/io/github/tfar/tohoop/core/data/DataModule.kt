@@ -36,6 +36,10 @@ public fun dataModule(): Module =
             )
         }
         single<RepositoryConnector> { get<SessionManager>() }
+        single<ReminderLog> {
+            (get<ViewPreferences>() as? DataStoreViewPreferences)?.reminderLog
+                ?: ReminderLog.InMemory()
+        }
         single { get<SessionManager>().let { s -> ListTargets(s::allSessions) { s.folderList.value } } }
         single { UpdateChecker(get(), get(), get(), get(), get(), get()) }
         single { SmartSync({ get<SessionManager>().allSessions() }, get(), get()) }

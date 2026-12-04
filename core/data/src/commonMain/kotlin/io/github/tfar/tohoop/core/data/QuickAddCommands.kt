@@ -1,5 +1,7 @@
 package io.github.tfar.tohoop.core.data
 
+import io.github.tfar.tohoop.core.model.GrocerySection
+import io.github.tfar.tohoop.core.model.GrocerySections
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.QuickAddResult
@@ -9,6 +11,7 @@ import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.sync.EntityRef
 import io.github.tfar.tohoop.core.sync.EntityType
+import io.github.tfar.tohoop.core.sync.FeatureValues
 import io.github.tfar.tohoop.core.sync.FieldValues
 import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.Replica
@@ -44,6 +47,7 @@ public class QuickAddCommands internal constructor(
                     .mapValues { it.value.id }
                     .toMutableMap()
             val lastShops = lastShops(view, kind)
+            val lastSections = lastSections(view, kind)
             var keys =
                 view.tasks.values
                     .filter { it.listId == list && it.parentId == null }
@@ -63,6 +67,12 @@ public class QuickAddCommands internal constructor(
                     )
                 item.recurrence?.let { fields[Fields.RECURRENCE] = FieldValues.recurrence(it) }
                 item.due?.let { fields[Fields.DUE] = FieldValues.string(it.toString()) }
+                item.price?.let { fields[Fields.PRICE] = FeatureValues.price(it) }
+                // A shopping item goes to its learned section, else the built-in guess (ADR-0045).
+                if (kind == ListKind.SHOPPING) {
+                    val section = lastSections[item.title.trim().lowercase()] ?: GrocerySections.guess(item.title)
+                    section?.let { fields[Fields.SECTION] = FeatureValues.section(it) }
+                }
                 setFields(EntityRef(EntityType.TASK, id.value), fields)
                 val title = item.title.trim().lowercase()
                 val remembered = if (item.tags.isEmpty()) lastShops[title].orEmpty() else emptyList()
@@ -91,6 +101,18 @@ public class QuickAddCommands internal constructor(
             .mapValues { (_, same) ->
                 same.maxBy { it.createdAt }.tags.filter { view.tags[it]?.kind == TagKind.SHOP }
             }.filterValues { it.isNotEmpty() }
+    }
+
+    /** The section of the newest shopping item with each title, by lowercase title (ADR-0045). */
+    private fun lastSections(
+        view: RepositoryView,
+        kind: ListKind,
+    ): Map<String, GrocerySection> {
+        if (kind != ListKind.SHOPPING) return emptyMap()
+        return view.tasks.values
+            .filter { view.lists[it.listId]?.kind == ListKind.SHOPPING && it.section != null }
+            .groupBy { it.title.trim().lowercase() }
+            .mapValues { (_, same) -> checkNotNull(same.maxBy { it.createdAt }.section) { "filtered above" } }
     }
 
     /** A new tag: a shop in shopping lists, a general tag elsewhere. */

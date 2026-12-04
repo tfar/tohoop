@@ -137,6 +137,29 @@ public object Fields {
 
     public const val POSTPONE_PREFIX: String = "postpone."
 
+    /** Task: store section of a shopping item (ADR-0045, format 1.x). */
+    public const val SECTION: String = "section"
+
+    /** Task: "quick" or "big" (ADR-0051, format 1.x). */
+    public const val EFFORT: String = "effort"
+
+    /** Task: price of the row as decimal text with a dot, "1.29" (ADR-0052, format 1.x). */
+    public const val PRICE: String = "price"
+
+    /** Task: rotation people (JSON array of user ids), mode and first week (ADR-0048, format 1.x). */
+    public const val ROTATION: String = "rotation"
+    public const val ROTATION_MODE: String = "rotationMode"
+    public const val ROTATION_START: String = "rotationStart"
+
+    /** List: household pause of chores, ISO dates (ADR-0047, format 1.x). */
+    public const val PAUSE_FROM: String = "pauseFrom"
+    public const val PAUSE_UNTIL: String = "pauseUntil"
+
+    /** User: personal reminder of a task, "HH:MM" or "YYYY-MM-DDTHH:MM" (ADR-0044, format 1.x). */
+    public fun remind(task: String): String = REMIND_PREFIX + task
+
+    public const val REMIND_PREFIX: String = "remind."
+
     /** Task: due date of a one-time task, ISO "YYYY-MM-DD" (ADR-0041, added in format 1.x). */
     public const val DUE: String = "due"
 

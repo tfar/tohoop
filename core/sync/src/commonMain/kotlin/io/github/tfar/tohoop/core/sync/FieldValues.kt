@@ -168,6 +168,7 @@ private object WireNames {
             SortMode.MOST_OVERDUE to "mostOverdue",
             SortMode.ALPHABETICAL to "alphabetical",
             SortMode.TAG to "tag",
+            SortMode.SECTION to "section",
         )
     val TAG_KINDS = mapOf(TagKind.GENERAL to "general", TagKind.SHOP to "shop")
 

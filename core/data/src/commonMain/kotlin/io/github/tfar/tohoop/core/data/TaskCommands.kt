@@ -207,4 +207,7 @@ public class RepositoryCommands internal constructor(
     public val members: MemberCommands = MemberCommands(coordinator)
     public val completions: CompletionCommands = CompletionCommands(coordinator)
     public val notifications: NotificationCommands = NotificationCommands(coordinator, me)
+
+    /** Reminders, sections, effort, prices, rotation and the pause (ADR-0044 to ADR-0052). */
+    public val household: HouseholdCommands = HouseholdCommands(coordinator, me)
 }

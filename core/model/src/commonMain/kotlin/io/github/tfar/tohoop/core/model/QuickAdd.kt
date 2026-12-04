@@ -11,6 +11,9 @@ public enum class QuickAddPart {
 
     /** A due date of a one-time task (ADR-0041). */
     DUE,
+
+    /** A price with a currency sign, in shopping lists (ADR-0052). */
+    PRICE,
 }
 
 /**
@@ -25,6 +28,8 @@ public data class QuickAddResult(
     val found: Map<QuickAddPart, String> = emptyMap(),
     /** The due date of a one-time task (ADR-0041); never set together with [recurrence]. */
     val due: LocalDate? = null,
+    /** The price in hundredths (ADR-0052). */
+    val price: Long? = null,
 )
 
 /**
@@ -46,20 +51,17 @@ public object QuickAdd {
         var text = input.trim().replace(SPACES, " ")
         val found = mutableMapOf<QuickAddPart, String>()
 
-        val tags =
-            if (QuickAddPart.TAGS in
-                ignore
-            ) {
-                emptyList()
-            } else {
-                TAG.findAll(text).map { it.groupValues[1] }.toList()
-            }
-        if (tags.isNotEmpty()) {
-            val rest = TAG.replace(text, "").replace(SPACES, " ").trim()
-            if (rest.isNotEmpty()) {
-                found[QuickAddPart.TAGS] = tags.joinToString(" ") { "#$it" }
-                text = rest
-            }
+        val tags = if (QuickAddPart.TAGS in ignore) null else tagsOf(text)
+        tags?.let { (names, rest) ->
+            found[QuickAddPart.TAGS] = names.joinToString(" ") { "#$it" }
+            text = rest
+        }
+
+        // A price at the very end, as on a receipt: "Milch 1,29 €" (ADR-0052).
+        val price = if (quantities && QuickAddPart.PRICE !in ignore) Prices.match(text) else null
+        price?.let { (phrase, _, rest) ->
+            found[QuickAddPart.PRICE] = phrase
+            text = rest
         }
 
         var recurrence: Recurrence? = null
@@ -87,11 +89,19 @@ public object QuickAdd {
         return QuickAddResult(
             text,
             quantity?.first,
-            found[QuickAddPart.TAGS]?.let { tags }.orEmpty(),
+            tags?.first.orEmpty(),
             recurrence,
             found,
             due?.second,
+            price?.second,
         )
+    }
+
+    /** The "#tags" anywhere and the text without them; null if none, or if nothing else is left. */
+    private fun tagsOf(text: String): Pair<List<String>, String>? {
+        val names = TAG.findAll(text).map { it.groupValues[1] }.toList()
+        val rest = TAG.replace(text, "").replace(SPACES, " ").trim()
+        return if (names.isNotEmpty() && rest.isNotEmpty()) names to rest else null
     }
 
     /** The quantity at the start: its value, the text as typed, and the rest. */
