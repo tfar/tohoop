@@ -57,4 +57,5 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0051](0051-effort-and-quick-tasks.md) | Effort and a "quick tasks" filter | Accepted |
 | [0052](0052-prices-and-item-photos.md) | Prices and item photos in shopping lists | Accepted |
 | [0053](0053-chore-time-tracker.md) | A shared chore time tracker with optional high scores | Accepted |
+| [0054](0054-invite-household-members.md) | Invite a household member with a QR code | Proposed |
 
