@@ -57,7 +57,19 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.feature.tasks.resources.Res as TasksRes
 
-/** Reminder, section, effort, price and rotation in the task editor (ADR-0044 to ADR-0052). */
+/** My own reminder of the task in the task editor (ADR-0044). */
+@Composable
+internal fun ReminderEditor(
+    editor: TaskEditor,
+    today: LocalDate,
+    events: ListDetailViewModel.HouseholdEvents,
+) {
+    // A task with a due date reminds on that day; any other task once on a chosen date (ADR-0044).
+    val onDueDate = editor.canPostpone || editor.due != null
+    ReminderPart(editor.household.reminder, onDueDate, today) { events.onReminder(editor.id, it) }
+}
+
+/** Section, effort, price and rotation in the task editor (ADR-0045 to ADR-0052). */
 @Composable
 internal fun HouseholdEditor(
     editor: TaskEditor,
@@ -65,9 +77,6 @@ internal fun HouseholdEditor(
     events: ListDetailViewModel.HouseholdEvents,
 ) {
     val household = editor.household
-    // A task with a due date reminds on that day; any other task once on a chosen date (ADR-0044).
-    val onDueDate = editor.canPostpone || editor.due != null
-    ReminderPart(household.reminder, onDueDate, today) { events.onReminder(editor.id, it) }
     if (household.shopping) {
         SectionPart(household.section) { events.onSection(editor.id, it) }
         PricePart(household.price) { events.onPrice(editor.id, it) }
