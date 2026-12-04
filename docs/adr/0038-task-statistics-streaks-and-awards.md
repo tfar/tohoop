@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-03
+- **Amended by:** ADR-0053 (rule 3: rankings as a household opt-in)
 - **Deciders:** Maintainer (decided in chat on 2026-12-03; issues #51, #52, #53)
 
 ## Context
