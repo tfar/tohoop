@@ -31,6 +31,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Check that Compose and macOS offer the same actions
+        run: python3 scripts/check-ui-parity.py
+
       - name: Check formatting, static analysis, lint and tests
         run: ./gradlew check --continue
 
