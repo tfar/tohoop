@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -77,13 +79,16 @@ public fun Avatar(
     ) {
         Text(
             person.emoji ?: person.text.take(1).uppercase(),
+            // The emoji is a picture in a circle of fixed size: it follows the circle, not the font
+            // scale, or a large font scale would cut it off. The name scales where it is shown.
             style =
-                if (size <
-                    AVATAR_LARGE
-                ) {
-                    MaterialTheme.typography.bodyMedium
-                } else {
-                    MaterialTheme.typography.titleMedium
+                with(LocalDensity.current) {
+                    val glyph = (size * EMOJI_SHARE).toSp()
+                    TextStyle(
+                        fontSize = glyph,
+                        lineHeight = glyph,
+                        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                    )
                 },
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -128,7 +133,6 @@ public fun PersonName(
     }
 }
 
-private val AVATAR_LARGE = 36.dp
 private val PRESS_LABEL_TIME = 2.seconds
 
 /**
@@ -153,3 +157,5 @@ private class AboveOrBelow(
 }
 
 private val LABEL_GAP = 4.dp
+
+private const val EMOJI_SHARE = 0.55f
