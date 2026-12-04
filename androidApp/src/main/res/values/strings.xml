@@ -13,4 +13,7 @@
     <string name="widget_choose">Choose a list for the widget</string>
     <string name="widget_no_lists">There are no lists yet. Open Tohoop and make a list.</string>
     <string name="shortcut_add_to">Add to %1$s</string>
+    <string name="tile_quick_add">Quick add</string>
+    <string name="shortcut_quick_add">Quick add</string>
+    <string name="shortcut_add_by_voice">Add by voice</string>
 </resources>

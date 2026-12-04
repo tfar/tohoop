@@ -116,7 +116,7 @@ public data class FolderSource(
 public class ListsViewModel(
     private val sources: List<FolderSource>,
     private val preferences: ViewPreferences,
-    clock: Clock,
+    private val clock: Clock,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     /** The time for the open counts: a repeating task counts once it is due (#23). */
     ticker: Flow<Instant> = minuteTicker(clock),
@@ -141,6 +141,9 @@ public class ListsViewModel(
         } else {
             emptyList()
         }
+
+    /** Household pause and sync details (ADR-0047, ADR-0050). */
+    public val status: FolderStatus = FolderStatus(sources, viewModelScope, clock, timeZone)
 
     private val collapsed = MutableStateFlow<Set<ListId>>(emptySet())
     private val dialog = MutableStateFlow<ListsDialog?>(null)

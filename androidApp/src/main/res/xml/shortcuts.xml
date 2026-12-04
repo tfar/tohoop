@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts on a long press of the app icon (ADR-0049). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutId="quick_add"
+        android:shortcutShortLabel="@string/shortcut_quick_add">
+        <intent
+            android:action="io.github.tfar.tohoop.QUICK_ADD"
+            android:targetClass="io.github.tfar.tohoop.android.ShareActivity"
+            android:targetPackage="io.github.tfar.tohoop" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutId="add_by_voice"
+        android:shortcutShortLabel="@string/shortcut_add_by_voice">
+        <intent
+            android:action="io.github.tfar.tohoop.ADD_BY_VOICE"
+            android:targetClass="io.github.tfar.tohoop.android.ShareActivity"
+            android:targetPackage="io.github.tfar.tohoop" />
+    </shortcut>
+</shortcuts>

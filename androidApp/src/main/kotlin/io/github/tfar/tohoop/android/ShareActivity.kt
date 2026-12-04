@@ -18,11 +18,19 @@ class ShareActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val text = sharedText(intent)
+        // The "Add by voice" shortcut (ADR-0049).
+        val voice = intent.action == ACTION_ADD_BY_VOICE
         setContent {
             CompositionLocalProvider(LocalSpeechInput provides AndroidSpeechInput) {
-                QuickAddApp(text, onClose = ::finish)
+                QuickAddApp(text, onClose = ::finish, startVoice = voice)
             }
         }
+    }
+
+    companion object {
+        /** Quick add from the tile and the shortcut (ADR-0049). */
+        const val ACTION_QUICK_ADD = "io.github.tfar.tohoop.QUICK_ADD"
+        const val ACTION_ADD_BY_VOICE = "io.github.tfar.tohoop.ADD_BY_VOICE"
     }
 }
 

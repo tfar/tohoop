@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.feature.tasks
 
+import io.github.tfar.tohoop.core.model.GrocerySection
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.SubTasks
 import io.github.tfar.tohoop.core.model.TagId
@@ -107,7 +108,13 @@ internal class TaskSections(
         // "Most overdue" includes one-time tasks with a due date (ADR-0041 rule 4).
         val schedules = open.filter { it.recurrence != null || it.due != null }.associate { it.id to schedule(it) }
         val sorted = TaskOrdering.sort(open, mode, schedules, tagNames)
-        if (mode != SortMode.TAG) return listOf(Section(SectionTitle.None, sorted.inOrder().map(::Entry)))
+        if (mode != SortMode.TAG) {
+            return if (mode == SortMode.SECTION) {
+                bySection(sorted) { it.inOrder() }
+            } else {
+                listOf(Section(SectionTitle.None, sorted.inOrder().map(::Entry)))
+            }
+        }
         // Group by the first tag name, the same key the sort uses. Untagged tasks go last.
         return sorted
             .groupBy { task -> task.tags.mapNotNull { tagNames[it] }.minWithOrNull(String.CASE_INSENSITIVE_ORDER) }
@@ -119,6 +126,17 @@ internal class TaskSections(
                 )
             }
     }
+
+    /** Store sections in walking order (ADR-0045); items without one go under "Other". */
+    private fun bySection(
+        sorted: List<Task>,
+        inOrder: (List<Task>) -> List<Task>,
+    ): List<Section> =
+        sorted
+            .groupBy { it.section ?: GrocerySection.OTHER }
+            .entries
+            .sortedBy { it.key.ordinal }
+            .map { (section, tasks) -> Section(SectionTitle.Grocery(section), inOrder(tasks).map(::Entry)) }
 
     private fun doneSection(done: List<Task>): Section? =
         done

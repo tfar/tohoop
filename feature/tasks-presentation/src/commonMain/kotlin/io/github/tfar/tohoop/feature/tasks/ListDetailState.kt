@@ -4,12 +4,16 @@ import io.github.tfar.tohoop.core.data.TaskDraft
 import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.ColorToken
 import io.github.tfar.tohoop.core.model.CompletionId
+import io.github.tfar.tohoop.core.model.Effort
+import io.github.tfar.tohoop.core.model.GrocerySection
 import io.github.tfar.tohoop.core.model.HeatMapDay
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.MoveTarget
 import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.QuickAddResult
+import io.github.tfar.tohoop.core.model.Reminder
+import io.github.tfar.tohoop.core.model.Rotation
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
@@ -60,6 +64,15 @@ public data class TaskRow(
     val streak: Int = 0,
     /** Days until an open one-time task is due: 0 today, negative when overdue (ADR-0041). */
     val dueInDays: Int? = null,
+    /** How due a repeating chore is, 0 (just done) to 1 (due or overdue), for the bar (ADR-0046). */
+    val dueFill: Float? = null,
+    /** Whose turn the chore is (ADR-0048). */
+    val turn: PersonLabel? = null,
+    val effort: Effort? = null,
+    /** The price of the row in hundredths (ADR-0052). */
+    val price: Long? = null,
+    /** The first photo of the task, once its thumbnail is loaded (ADR-0052). */
+    val photo: Thumbnail? = null,
 ) {
     /** Shown indented under its parent. */
     val indented: Boolean get() = parentId != null && parentTitle == null
@@ -101,6 +114,11 @@ public sealed interface SectionTitle {
     ) : SectionTitle
 
     public data object NoTag : SectionTitle
+
+    /** Sorted by store section (ADR-0045); items without a section go under "Other". */
+    public data class Grocery(
+        val section: GrocerySection,
+    ) : SectionTitle
 
     public data object Done : SectionTitle
 }
@@ -206,6 +224,8 @@ public data class TaskEditor(
     /** A one-time task can have a due date (ADR-0041); [due] is the date, if any. */
     val canSetDue: Boolean = false,
     val due: LocalDate? = null,
+    /** The household features of the task (ADR-0044 to ADR-0052). */
+    val household: HouseholdUi = HouseholdUi(),
 )
 
 /** Statistics of one repeating task, with people named (ADR-0038 rule 1, issue #51). */
@@ -289,6 +309,8 @@ public data class ListDetailUiState(
     /** The shared default of the flat view; [flat] may differ by a local override. */
     val sharedFlat: Boolean = false,
     val sortMode: SortMode = SortMode.MANUAL,
+    /** The orders this list offers: shopping lists add "By section" (ADR-0045). */
+    val sortModes: List<SortMode> = OFFERED_SORT_MODES,
     /** Shared: the order runs the other way inside each section (ADR-0039). */
     val sortReversed: Boolean = false,
     val filterTags: List<TagChip> = emptyList(),
@@ -310,10 +332,26 @@ public data class ListDetailUiState(
     val celebration: CelebrationUi? = null,
     /** A file the screen should open with the platform viewer (ADR-0029). */
     val openFile: OpenFileRequest? = null,
+    /** A shopping list: the total of its open items with a price, in hundredths (ADR-0052). */
+    val openTotal: Long? = null,
 ) {
     /** Drag and "Move up/down" work only where the manual order is shown as it is stored. */
     val canReorder: Boolean get() = sortMode == SortMode.MANUAL && !sortReversed && !flat && tagFilter == null
 }
+
+/** Reminder, section, effort, price and rotation in the task editor (ADR-0044 to ADR-0052). */
+public data class HouseholdUi(
+    /** My own reminder of the task; nobody else sees it (ADR-0044). */
+    val reminder: Reminder? = null,
+    /** A shopping item: its section can be set (ADR-0045). */
+    val section: GrocerySection? = null,
+    val shopping: Boolean = false,
+    val effort: Effort? = null,
+    val price: Long? = null,
+    /** A repeating task can have a rotation; [people] are the members to choose from (ADR-0048). */
+    val rotation: Rotation? = null,
+    val people: List<PersonLabel> = emptyList(),
+)
 
 /** The open notification dialog of this list (ADR-0013). */
 public data class NotificationDialog(

@@ -39,6 +39,11 @@ public interface ViewPreferences {
 
     public suspend fun setOverviewSort(sort: OverviewSort)
 
+    /** All tasks and Plan the day show only quick tasks on this device (ADR-0051). */
+    public val quickOnly: Flow<Boolean>
+
+    public suspend fun setQuickOnly(quick: Boolean)
+
     /**
      * Awards this device has shown for [folder], with the day earned (ADR-0038 rule 3). They
      * stay after the history that earned them is compacted (ADR-0003).
@@ -65,6 +70,11 @@ public interface ViewPreferences {
         }
 
         override val overviewSort: MutableStateFlow<OverviewSort> = MutableStateFlow(OverviewSort.MANUAL)
+        override val quickOnly: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+        override suspend fun setQuickOnly(quick: Boolean) {
+            quickOnly.value = quick
+        }
 
         override suspend fun setOverviewSort(sort: OverviewSort) {
             overviewSort.value = sort
@@ -132,6 +142,12 @@ internal class DataStoreViewPreferences(
         store.edit { prefs -> prefs[OVERVIEW_SORT_KEY] = sort.name }
     }
 
+    override val quickOnly: Flow<Boolean> = store.data.map { it[QUICK_ONLY_KEY] ?: false }
+
+    override suspend fun setQuickOnly(quick: Boolean) {
+        store.edit { prefs -> prefs[QUICK_ONLY_KEY] = quick }
+    }
+
     override fun awards(folder: String): Flow<Map<Award, LocalDate>> =
         store.data.map { prefs ->
             val prefix = "$AWARD_PREFIX$folder."
@@ -182,5 +198,6 @@ internal class DataStoreViewPreferences(
         const val SEPARATOR = ","
         val RECENT_KEY = stringPreferencesKey("recent_move_targets")
         val OVERVIEW_SORT_KEY = stringPreferencesKey("overview_sort")
+        val QUICK_ONLY_KEY = booleanPreferencesKey("quick_only")
     }
 }

@@ -146,4 +146,5 @@
     <string name="repeat_start">Fangt an'n %1$s an</string>
     <string name="repeat_start_change">Anfang ännern</string>
     <string name="repeat_unit">Eenheit</string>
+    <string name="quick_price">Pries: %1$s</string>
 </resources>

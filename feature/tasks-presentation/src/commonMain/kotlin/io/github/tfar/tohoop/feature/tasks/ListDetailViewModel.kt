@@ -13,11 +13,16 @@ import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.minuteTicker
 import io.github.tfar.tohoop.core.model.Attachment
 import io.github.tfar.tohoop.core.model.AttachmentId
+import io.github.tfar.tohoop.core.model.Effort
+import io.github.tfar.tohoop.core.model.GrocerySection
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.PickedFile
+import io.github.tfar.tohoop.core.model.PriceInput
 import io.github.tfar.tohoop.core.model.QuickAddPart
 import io.github.tfar.tohoop.core.model.QuickAddResult
 import io.github.tfar.tohoop.core.model.Recurrence
+import io.github.tfar.tohoop.core.model.Reminder
+import io.github.tfar.tohoop.core.model.Rotation
 import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
@@ -97,6 +102,23 @@ public class ListDetailViewModel(
     public val tree: TreeEvents = TreeEvents()
     public val move: MoveEvents = MoveEvents()
     public val postpone: PostponeEvents = PostponeEvents()
+    public val household: HouseholdEvents = HouseholdEvents()
+
+    /** Photos whose thumbnail was asked for, so each loads once (ADR-0052). */
+    private val requestedPhotos = mutableSetOf<AttachmentId>()
+
+    init {
+        // Rows show the first photo of a task as a small thumbnail (ADR-0052).
+        viewModelScope.launch {
+            session.coordinator.view.collect { view ->
+                view.tasks.values
+                    .filter { it.listId == listId }
+                    .mapNotNull { task -> task.attachments.firstOrNull { it.hasThumbnail }?.let { task.id to it.id } }
+                    .filter { (_, photo) -> requestedPhotos.add(photo) }
+                    .forEach { (task, _) -> attachments.loadThumbnails(task) }
+            }
+        }
+    }
 
     private val commands get() = session.commands
 
@@ -192,6 +214,47 @@ public class ListDetailViewModel(
         public fun onRemoveDone() {
             val lists = if (state.value.flat) subtreeOf(session.coordinator.view.value, listId) else setOf(listId)
             viewModelScope.launch { commands.tasks.deleteDone(lists) }
+        }
+    }
+
+    /** Reminder, section, effort, price and rotation of a task (ADR-0044 to ADR-0052). */
+    public inner class HouseholdEvents internal constructor() {
+        /** My own reminder; null removes it (ADR-0044). */
+        public fun onReminder(
+            id: TaskId,
+            reminder: Reminder?,
+        ) {
+            viewModelScope.launch { commands.household.setReminder(id, reminder) }
+        }
+
+        public fun onSection(
+            id: TaskId,
+            section: GrocerySection?,
+        ) {
+            viewModelScope.launch { commands.household.setSection(id, section) }
+        }
+
+        public fun onEffort(
+            id: TaskId,
+            effort: Effort?,
+        ) {
+            viewModelScope.launch { commands.household.setEffort(id, effort) }
+        }
+
+        /** The typed price; empty removes it, anything that is no price is ignored (ADR-0052). */
+        public fun onPrice(
+            id: TaskId,
+            text: String,
+        ) {
+            val price = if (text.isBlank()) null else PriceInput.parse(text) ?: return
+            viewModelScope.launch { commands.household.setPrice(id, price) }
+        }
+
+        public fun onRotation(
+            id: TaskId,
+            rotation: Rotation?,
+        ) {
+            viewModelScope.launch { commands.household.setRotation(id, rotation?.takeIf { it.people.isNotEmpty() }) }
         }
     }
 

@@ -30,6 +30,8 @@ class SummaryWorker(
         val controller = SummaryController(sessions::allSessions, notifier, clock)
         controller.refresh()
         scheduler.schedule(controller.nextTrigger())
+        // Alarms end with a reboot; this daily run plans the next reminder again (ADR-0044).
+        reminderController().refresh()
         return Result.success()
     }
 }

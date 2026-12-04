@@ -1,5 +1,6 @@
 package io.github.tfar.tohoop.feature.tasks
 
+import io.github.tfar.tohoop.core.model.AttachmentId
 import io.github.tfar.tohoop.core.model.Completion
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.PersonLabel
@@ -10,6 +11,7 @@ import io.github.tfar.tohoop.core.model.Task
 import io.github.tfar.tohoop.core.model.TaskHistory
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.TaskSchedule
+import io.github.tfar.tohoop.core.model.Turns
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.datetime.TimeZone
@@ -24,6 +26,8 @@ internal class TaskRowMapper(
     private val now: Instant,
     private val timeZone: TimeZone,
     private val me: UserId,
+    /** Loaded thumbnails, for the photo of a row (ADR-0052). */
+    private val thumbnails: Map<AttachmentId, Thumbnail> = emptyMap(),
 ) {
     private val today = now.toLocalDateTime(timeZone).date
     private val completionsByTask = view.completions.groupBy { it.taskId }
@@ -88,8 +92,16 @@ internal class TaskRowMapper(
                 attachmentCount = attachments.size,
                 streak = if (recurrence != null) streak(this) else 0,
                 dueInDays = due?.takeIf { recurrence == null && !done }?.let { today.daysUntil(it) },
+                dueFill = recurrence?.let { fill(this) },
+                turn = Turns.of(this, completions(id), now, timeZone)?.let(::person),
+                effort = effort,
+                price = price,
+                photo = attachments.firstOrNull { it.hasThumbnail }?.let { thumbnails[it.id] },
             )
         }
+
+    /** 0 just after a completion, 1 from the due moment on (ADR-0046). */
+    private fun fill(task: Task): Float? = schedule(task).overdueRatio?.let { (1 + it).toFloat().coerceIn(0f, 1f) }
 
     /** The current on-time streak of a repeating task (ADR-0038 rule 2). */
     private fun streak(task: Task): Int =

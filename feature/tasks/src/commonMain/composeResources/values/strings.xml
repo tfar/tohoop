@@ -145,4 +145,5 @@
     <string name="repeat_start">Starts %1$s</string>
     <string name="repeat_start_change">Change start</string>
     <string name="repeat_unit">Unit</string>
+    <string name="quick_price">Price: %1$s</string>
 </resources>

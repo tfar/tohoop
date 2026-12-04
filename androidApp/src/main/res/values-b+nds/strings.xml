@@ -13,4 +13,7 @@
     <string name="widget_choose">List för dat Widget wählen</string>
     <string name="widget_no_lists">Noch keen Listen. Maak Tohoop op un maak en List.</string>
     <string name="shortcut_add_to">To %1$s tofögen</string>
+    <string name="tile_quick_add">Gau tofögen</string>
+    <string name="shortcut_quick_add">Gau tofögen</string>
+    <string name="shortcut_add_by_voice">Mit Spraak tofögen</string>
 </resources>

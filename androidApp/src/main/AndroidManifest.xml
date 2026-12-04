@@ -47,6 +47,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Quick add" and "Add by voice" on a long press of the icon (ADR-0049). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Shared text from other apps becomes items (ADR-0030). Its own task, so the app's
@@ -103,6 +107,28 @@
         <!-- Swipe-away of the daily summary. Only our own PendingIntent reaches it. -->
         <receiver
             android:name=".SummaryDismissReceiver"
+            android:exported="false" />
+
+        <!-- The Quick Settings tile "Quick add" (ADR-0049). The system binds it; BIND_QUICK_SETTINGS_TILE
+             is the permission every tile service must require of its caller, not one the app asks for. -->
+        <service
+            android:name=".QuickAddTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_add"
+            android:label="@string/tile_quick_add"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Personal reminders (ADR-0044): the inexact alarm, and Done or Snooze from the
+             notification. Only our own PendingIntents reach them. -->
+        <receiver
+            android:name=".ReminderAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".ReminderActionReceiver"
             android:exported="false" />
 
         <!-- Result of an update install. Only our own PendingIntent reaches it. -->

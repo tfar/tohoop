@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.data.ListTarget
 import io.github.tfar.tohoop.core.ui.ListBadge
+import io.github.tfar.tohoop.core.ui.LocalSpeechInput
 import io.github.tfar.tohoop.core.ui.SpeechButton
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.core.ui.resources.action_cancel
@@ -60,9 +61,13 @@ import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 public fun QuickAddScreen(
     viewModel: QuickAddViewModel,
     onClose: () -> Unit,
+    /** "Add by voice" (ADR-0049): speech input starts at once. */
+    startVoice: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.added) { if (state.added != null) onClose() }
+    val speak = LocalSpeechInput.current?.rememberStart(viewModel::onSpoken)
+    LaunchedEffect(Unit) { if (startVoice) speak?.invoke() }
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier

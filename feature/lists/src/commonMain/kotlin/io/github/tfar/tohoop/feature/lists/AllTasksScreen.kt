@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,10 +31,13 @@ import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ScreenHeader
 import io.github.tfar.tohoop.core.ui.formatMedium
 import io.github.tfar.tohoop.core.ui.itemMotion
+import io.github.tfar.tohoop.core.ui.label
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
 import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_schedule
 import io.github.tfar.tohoop.core.ui.resources.plan_the_day
+import io.github.tfar.tohoop.core.ui.resources.quick_only
+import io.github.tfar.tohoop.core.ui.resources.turn_of
 import io.github.tfar.tohoop.feature.lists.resources.Res
 import io.github.tfar.tohoop.feature.lists.resources.all_tasks_empty
 import io.github.tfar.tohoop.feature.lists.resources.all_tasks_list_due
@@ -82,40 +86,75 @@ public fun AllTasksScreen(
         },
     ) { padding ->
         state.plan?.let { plan -> state.today?.let { PlanTheDayDialog(plan, it, viewModel) } }
-        if (state.groups.isEmpty()) {
-            Text(
-                stringResource(Res.string.all_tasks_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(padding).padding(24.dp),
+        Column(Modifier.padding(padding)) {
+            // Low-energy days: only quick tasks, a setting of this device (ADR-0051).
+            FilterChip(
+                selected = state.quickOnly,
+                onClick = { viewModel.onQuickOnly(!state.quickOnly) },
+                label = { Text(stringResource(UiRes.string.quick_only)) },
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
-        } else {
-            LazyColumn(
-                modifier = Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 8.dp),
-            ) {
-                state.groups.forEach { group ->
-                    item(key = "h-" + group.group.name) {
-                        Text(
-                            stringResource(group.group.title()),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier =
-                                Modifier
-                                    .padding(
-                                        start = 16.dp,
-                                        top = 16.dp,
-                                        bottom = 4.dp,
-                                    ).semantics { heading() }
-                                    .itemMotion(this),
-                        )
-                    }
-                    // Tasks move between groups when they are done or become due (ADR-0023).
-                    items(group.rows, key = { "t-" + it.folder + "/" + it.id.value }) { row ->
-                        AllTaskItem(row, viewModel::onCheck, onOpenList, Modifier.itemMotion(this))
-                    }
+            AllTasksList(state, viewModel, onOpenList)
+        }
+    }
+}
+
+@Composable
+private fun AllTasksList(
+    state: AllTasksUiState,
+    viewModel: AllTasksViewModel,
+    onOpenList: (folder: String, ListId) -> Unit,
+) {
+    if (state.groups.isEmpty()) {
+        Text(
+            stringResource(Res.string.all_tasks_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(24.dp),
+        )
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 8.dp),
+        ) {
+            state.groups.forEach { group ->
+                item(key = "h-" + group.group.name) {
+                    Text(
+                        stringResource(group.group.title()),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier =
+                            Modifier
+                                .padding(
+                                    start = 16.dp,
+                                    top = 16.dp,
+                                    bottom = 4.dp,
+                                ).semantics { heading() }
+                                .itemMotion(this),
+                    )
+                }
+                // Tasks move between groups when they are done or become due (ADR-0023).
+                items(group.rows, key = { "t-" + it.folder + "/" + it.id.value }) { row ->
+                    AllTaskItem(row, viewModel::onCheck, onOpenList, Modifier.itemMotion(this))
                 }
             }
         }
+    }
+}
+
+/** Whose turn and the effort, as text (ADR-0048, ADR-0051). */
+@Composable
+private fun HouseholdLine(row: AllTaskRow) {
+    val parts =
+        listOfNotNull(
+            row.turn?.let { stringResource(UiRes.string.turn_of, it.text) },
+            row.effort?.let { stringResource(it.label()) },
+        )
+    if (parts.isNotEmpty()) {
+        Text(
+            parts.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -167,6 +206,7 @@ private fun AllTaskItem(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            HouseholdLine(row)
         }
         row.mark?.let { FolderSwatch(it.look, Modifier.size(width = 6.dp, height = 24.dp)) }
     }

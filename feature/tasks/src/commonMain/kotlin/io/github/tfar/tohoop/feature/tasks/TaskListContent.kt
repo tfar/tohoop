@@ -45,6 +45,7 @@ import io.github.tfar.tohoop.core.ui.StreakBadge
 import io.github.tfar.tohoop.core.ui.StrikeText
 import io.github.tfar.tohoop.core.ui.countText
 import io.github.tfar.tohoop.core.ui.itemMotion
+import io.github.tfar.tohoop.core.ui.label
 import io.github.tfar.tohoop.core.ui.popScale
 import io.github.tfar.tohoop.core.ui.resources.ic_attach_file
 import io.github.tfar.tohoop.core.ui.resources.ic_check
@@ -101,6 +102,9 @@ internal fun TaskListContent(
                     state.subLists,
                     key = { "sub-" + it.id.value },
                 ) { SubListItem(it, onOpenList, Modifier.itemMotion(this)) }
+            }
+            state.openTotal?.let { total ->
+                item(key = "open-total") { OpenTotal(total, Modifier.itemMotion(this)) }
             }
             taskSections(state, viewModel, listState, reorder)
             footer(state)
@@ -177,6 +181,7 @@ private fun SectionTitle.text(): String? =
         SectionTitle.None -> null
         is SectionTitle.Tag -> name
         SectionTitle.NoTag -> stringResource(Res.string.section_no_tag)
+        is SectionTitle.Grocery -> stringResource(section.label())
         SectionTitle.Done -> stringResource(Res.string.section_done)
     }
 
@@ -311,6 +316,7 @@ private fun TaskItem(
             )
             row.schedule?.let { ScheduleLines(it) }
             row.dueInDays?.let { DueLine(it) }
+            ChoreExtras(row)
             StreakBadge(row.streak)
             if (row.attachmentCount > 0) AttachmentCount(row.attachmentCount)
             row.doneStamp?.let { StampLine(it) }
@@ -328,6 +334,7 @@ private fun TaskItem(
             }
         }
         row.subTasks?.let { SubTaskToggle(row, it, viewModel.tree::onToggleSubTasks) }
+        RowPhoto(row)
         RowPostponeMenu(row, today, viewModel.postpone)
     }
 }
