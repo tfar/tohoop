@@ -41,7 +41,7 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0035](0035-all-open-tasks-view.md) | All open tasks in one view | Accepted |
 | [0036](0036-undo-and-redo.md) | Undo and redo | Accepted |
 | [0037](0037-adaptive-navigation.md) | Adaptive navigation with a bar or a rail | Accepted |
-| [0038](0038-task-statistics-streaks-and-awards.md) | Per-task statistics, streaks and awards | Accepted |
+| [0038](0038-task-statistics-streaks-and-awards.md) | Per-task statistics, streaks and awards | Accepted (rule 3 amended by ADR-0053) |
 | [0039](0039-sort-direction-and-overview-order.md) | Sort direction, and the order of the list overview | Accepted |
 | [0040](0040-skip-postpone-and-plan-the-day.md) | Skip or postpone a repeating task, and plan the day | Accepted (skip amended by ADR-0043) |
 | [0041](0041-due-dates-for-one-time-tasks.md) | Due dates for one-time tasks | Accepted |
@@ -56,4 +56,5 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0050](0050-sync-status.md) | A visible sync status | Accepted |
 | [0051](0051-effort-and-quick-tasks.md) | Effort and a "quick tasks" filter | Accepted |
 | [0052](0052-prices-and-item-photos.md) | Prices and item photos in shopping lists | Accepted |
+| [0053](0053-chore-time-tracker.md) | A shared chore time tracker with optional high scores | Accepted |
 
