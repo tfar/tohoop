@@ -63,6 +63,7 @@ Module structure: ADR-0001 and ADR-0010.
 ├── macosApp/                 # native macOS app: SwiftUI views, XcodeGen project.yml (ADR-0033)
 ├── desktopApp/icons/         # desktop icons, drawn by scripts/desktop-icons.py (also tray and window icons)
 ├── docs/research/            # research notes that lead to ADRs
+├── docs/releasing.md         # runtime checks of the release builds before a tag
 └── scripts/                  # developer scripts, for example the Nextcloud integration test
 ```
 
@@ -86,6 +87,7 @@ Always use the Gradle wrapper (`./gradlew`), never a global `gradle`.
 | Run Android unit tests | `./gradlew testDebugUnitTest` |
 | Run instrumented tests (needs a device) | `./gradlew connectedDebugAndroidTest` |
 | Run the sync against a real Nextcloud (needs Docker) | `scripts/nextcloud-integration-test.sh` |
+| Check that Compose and the macOS app offer the same actions (ADR-0033) | `python3 scripts/check-ui-parity.py` |
 | Static analysis | `./gradlew detekt` |
 | Formatting check / fix | `./gradlew ktlintCheck` / `./gradlew ktlintFormat` |
 | Android Lint | `./gradlew lintDebug` |
