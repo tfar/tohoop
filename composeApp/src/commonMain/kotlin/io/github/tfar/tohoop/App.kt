@@ -79,13 +79,15 @@ public fun App() {
 public fun QuickAddApp(
     text: String,
     onClose: () -> Unit,
+    /** "Add by voice" (ADR-0049). */
+    startVoice: Boolean = false,
 ) {
     TohoopTheme {
         val deviceSettings = koinInject<DeviceSettings>()
         val reduceMotion by deviceSettings.reduceMotion.collectAsStateWithLifecycle(initialValue = false)
         val key = remember { Uuid.random().toString() }
         ProvideMotion(reduceMotion) {
-            QuickAddScreen(koinViewModel(key = key) { parametersOf(text) }, onClose)
+            QuickAddScreen(koinViewModel(key = key) { parametersOf(text) }, onClose, startVoice)
         }
     }
 }

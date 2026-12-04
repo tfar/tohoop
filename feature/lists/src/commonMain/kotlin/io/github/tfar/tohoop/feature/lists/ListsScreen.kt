@@ -90,6 +90,7 @@ public fun ListsScreen(
             OverviewSortMenu(state.sort, viewModel::onSort)
         },
         ListsTitle(title, onTitleClick, titleClickLabel, titleMenu, notice),
+        viewModel.status,
     )
     ListsDialogs(state.dialog, viewModel.events, state.folders)
 }
@@ -102,6 +103,7 @@ private fun ListsContent(
     modifier: Modifier,
     headerActions: @Composable RowScope.() -> Unit,
     title: ListsTitle,
+    status: FolderStatus? = null,
 ) {
     Scaffold(
         modifier = modifier,
@@ -135,6 +137,7 @@ private fun ListsContent(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             title.notice()
+            status?.let { FolderStatusBar(it) }
             ListsBody(state, events, onOpenList, Modifier.weight(1f))
         }
     }

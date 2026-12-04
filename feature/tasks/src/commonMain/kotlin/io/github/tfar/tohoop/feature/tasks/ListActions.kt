@@ -21,6 +21,7 @@ import io.github.tfar.tohoop.core.ui.resources.ic_check
 import io.github.tfar.tohoop.core.ui.resources.ic_more_vert
 import io.github.tfar.tohoop.core.ui.resources.ic_sort
 import io.github.tfar.tohoop.core.ui.resources.ic_view_agenda
+import io.github.tfar.tohoop.core.ui.resources.sort_section
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.action_notifications
 import io.github.tfar.tohoop.feature.tasks.resources.action_sort
@@ -56,12 +57,13 @@ internal fun ListActions(
         label = stringResource(if (state.flat) Res.string.view_tree else Res.string.view_flat),
         onClick = view::onToggleFlat,
     )
-    SortMenu(state.sortMode, state.sortReversed, view::onSortMode, view::onSortReversed)
+    SortMenu(state.sortModes, state.sortMode, state.sortReversed, view::onSortMode, view::onSortReversed)
     MoreMenu(state, view, tasks, notifications)
 }
 
 @Composable
 private fun SortMenu(
+    modes: List<SortMode>,
     current: SortMode,
     reversed: Boolean,
     onSelect: (SortMode) -> Unit,
@@ -71,7 +73,7 @@ private fun SortMenu(
     Box {
         IconAction(UiRes.drawable.ic_sort, stringResource(Res.string.action_sort), { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            OFFERED_SORT_MODES.forEach { mode ->
+            modes.forEach { mode ->
                 DropdownMenuItem(
                     text = { Text(stringResource(mode.label())) },
                     // A check mark, not color, shows the selected mode (AGENTS.md §8.2).
@@ -155,4 +157,5 @@ private fun SortMode.label(): StringResource =
         SortMode.ALPHABETICAL -> Res.string.sort_alphabetical
         SortMode.TAG -> Res.string.sort_tag
         SortMode.MANUAL -> Res.string.sort_manual
+        SortMode.SECTION -> UiRes.string.sort_section
     }

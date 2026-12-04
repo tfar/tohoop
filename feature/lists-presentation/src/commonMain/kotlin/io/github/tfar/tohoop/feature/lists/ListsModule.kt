@@ -9,5 +9,5 @@ public fun listsModule(): Module =
     module {
         viewModel { params -> ListsViewModel(params.get<List<FolderSource>>(), get(), get()) }
         // All open tasks of the shown folders (ADR-0035).
-        viewModel { params -> AllTasksViewModel(params.get<List<FolderSource>>(), get()) }
+        viewModel { params -> AllTasksViewModel(params.get<List<FolderSource>>(), get(), preferences = get()) }
     }

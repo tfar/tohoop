@@ -13,6 +13,10 @@ import io.github.tfar.tohoop.AppRequest
 import io.github.tfar.tohoop.AppRequests
 import io.github.tfar.tohoop.core.data.DeviceSettings
 import io.github.tfar.tohoop.core.data.ForegroundSync
+import io.github.tfar.tohoop.core.data.ReminderController
+import io.github.tfar.tohoop.core.data.ReminderLog
+import io.github.tfar.tohoop.core.data.ReminderNotifier
+import io.github.tfar.tohoop.core.data.ReminderScheduler
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SmartSync
@@ -111,6 +115,7 @@ private fun ForegroundWork(session: SessionState.Connected) {
         ForegroundSync({ sessions.allSessions().map { it.coordinator } }, settings, smart).runWhileVisible()
     }
     SummaryLoop()
+    ReminderLoop()
     LocalNetworkCheck(session)
     val updates = koinInject<UpdateChecker>()
     // At most once a day and only if the setting is on (UpdateChecker.check).
@@ -132,6 +137,23 @@ private fun SummaryLoop() {
         while (true) {
             controller.refresh()
             scheduler.schedule(controller.nextTrigger())
+            delay(SUMMARY_CHECK_INTERVAL)
+        }
+    }
+}
+
+/** While the app runs: show due personal reminders and plan the next one (ADR-0044). */
+@Composable
+internal fun ReminderLoop() {
+    val notifier = koinInject<ReminderNotifier>()
+    val scheduler = koinInject<ReminderScheduler>()
+    val log = koinInject<ReminderLog>()
+    val clock = koinInject<Clock>()
+    val sessions = koinInject<SessionManager>()
+    val controller = remember(sessions) { ReminderController(sessions::allSessions, notifier, log, scheduler, clock) }
+    LaunchedEffect(controller) {
+        while (true) {
+            controller.refresh()
             delay(SUMMARY_CHECK_INTERVAL)
         }
     }

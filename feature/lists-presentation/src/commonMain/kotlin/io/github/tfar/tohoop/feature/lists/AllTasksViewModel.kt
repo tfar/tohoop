@@ -2,10 +2,14 @@ package io.github.tfar.tohoop.feature.lists
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tfar.tohoop.core.data.ViewPreferences
 import io.github.tfar.tohoop.core.data.minuteTicker
+import io.github.tfar.tohoop.core.model.Effort
 import io.github.tfar.tohoop.core.model.ListId
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Scheduler
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.model.Turns
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +50,9 @@ public data class AllTaskRow(
     val due: LocalDate?,
     /** The folder mark in the merged overview (ADR-0032); null with one folder. */
     val mark: FolderChoice? = null,
+    val effort: Effort? = null,
+    /** Whose turn the chore is (ADR-0048). */
+    val turn: PersonLabel? = null,
 )
 
 public data class TaskGroup(
@@ -61,6 +68,8 @@ public data class AllTasksUiState(
     val canPlan: Boolean = false,
     /** "Plan the day" is open; null when closed. */
     val plan: PlanUi? = null,
+    /** Only quick tasks are shown, a setting of this device (ADR-0051). */
+    val quickOnly: Boolean = false,
 )
 
 /**
@@ -81,6 +90,7 @@ public class AllTasksViewModel(
     private val clock: Clock,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     ticker: Flow<Instant> = minuteTicker(clock),
+    private val preferences: ViewPreferences = ViewPreferences.InMemory(),
 ) : ViewModel() {
     init {
         require(sources.isNotEmpty()) { "The view needs at least one folder" }
@@ -104,29 +114,32 @@ public class AllTasksViewModel(
     private val planning = MutableStateFlow<Set<Pair<String, TaskId>>?>(null)
 
     public val state: StateFlow<AllTasksUiState> =
-        combine(
-            combine(sources.map { it.session.coordinator.view }) { it.toList() },
-            ticker,
-            planning,
-        ) { views, now, later ->
+        combine(allViews(), ticker, planning, preferences.quickOnly) { views, now, later, quick ->
             val zone = timeZone()
             val today = now.toLocalDateTime(zone).date
             val rows =
-                sources.zip(views).flatMap { (source, view) ->
-                    openRows(view, source.folder, marks[source.folder], now, zone)
-                }
+                sources
+                    .zip(views)
+                    .flatMap { (source, view) -> openRows(view, source.folder, marks[source.folder], now, zone) }
+                    .filter { !quick || it.effort == Effort.QUICK }
             val due = planRows(rows, today)
             AllTasksUiState(
                 groups = groupRows(rows, today),
                 today = today,
                 canPlan = due.isNotEmpty(),
                 plan = later?.let { set -> due.filterNot { (it.folder to it.id) in set }.toPlan() },
+                quickOnly = quick,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AllTasksUiState())
 
     private fun allViews() = combine(sources.map { it.session.coordinator.view }) { it.toList() }
 
     private fun List<AllTaskRow>.toPlan() = PlanUi(firstOrNull(), size)
+
+    /** "Quick tasks only" on this device (ADR-0051). */
+    public fun onQuickOnly(quick: Boolean) {
+        viewModelScope.launch { preferences.setQuickOnly(quick) }
+    }
 
     /** Opens "Plan the day", for example from the daily summary notification (ADR-0040 rule 5). */
     public fun onPlanStart() {
@@ -204,6 +217,8 @@ internal fun openRows(
                 repeating = task.recurrence != null,
                 due = due,
                 mark = mark,
+                effort = task.effort,
+                turn = Turns.of(task, view.completions, now, zone)?.let { PersonLabel.of(it, view.users[it]) },
             )
         }
 

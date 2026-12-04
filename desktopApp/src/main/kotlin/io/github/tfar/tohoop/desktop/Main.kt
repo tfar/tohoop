@@ -37,7 +37,10 @@ import io.github.tfar.tohoop.QuickAddApp
 import io.github.tfar.tohoop.core.data.AttachmentPlatform
 import io.github.tfar.tohoop.core.data.CoroutineFolderUploadScheduler
 import io.github.tfar.tohoop.core.data.DeviceSettings
+import io.github.tfar.tohoop.core.data.DueReminder
 import io.github.tfar.tohoop.core.data.FolderUploadScheduler
+import io.github.tfar.tohoop.core.data.ReminderNotifier
+import io.github.tfar.tohoop.core.data.ReminderScheduler
 import io.github.tfar.tohoop.core.data.SessionManager
 import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryNotifier
@@ -84,6 +87,17 @@ fun main() {
                     single<SummaryNotifier> { TraySummaryNotifier(tray, badge) }
                     // The app refreshes the summary every minute while it runs (ADR-0013, option E1).
                     single<SummaryScheduler> { SummaryScheduler { } }
+                    // Reminders show as tray notifications while the app runs; tray messages have no actions (ADR-0044).
+                    single<ReminderNotifier> {
+                        object : ReminderNotifier {
+                            override suspend fun show(reminder: DueReminder) {
+                                tray.sendNotification(
+                                    Notification(reminder.title, reminder.listName, Notification.Type.Info),
+                                )
+                            }
+                        }
+                    }
+                    single<ReminderScheduler> { ReminderScheduler { } }
                     single { desktopUpdateTarget() }
                     // The libraries of this build, generated from the POMs (ADR-0026).
                     single { LicenseCatalog { GENERATED_LICENSES } }

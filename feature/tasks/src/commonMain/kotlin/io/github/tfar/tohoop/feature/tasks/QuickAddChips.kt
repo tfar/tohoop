@@ -21,6 +21,7 @@ import io.github.tfar.tohoop.core.ui.resources.ic_close
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.quick_due
 import io.github.tfar.tohoop.feature.tasks.resources.quick_keep_text
+import io.github.tfar.tohoop.feature.tasks.resources.quick_price
 import io.github.tfar.tohoop.feature.tasks.resources.quick_quantity
 import io.github.tfar.tohoop.feature.tasks.resources.quick_repeat
 import io.github.tfar.tohoop.feature.tasks.resources.quick_tags
@@ -68,4 +69,5 @@ private fun QuickAddPart.label(): StringResource =
         QuickAddPart.TAGS -> Res.string.quick_tags
         QuickAddPart.REPEAT -> Res.string.quick_repeat
         QuickAddPart.DUE -> Res.string.quick_due
+        QuickAddPart.PRICE -> Res.string.quick_price
     }

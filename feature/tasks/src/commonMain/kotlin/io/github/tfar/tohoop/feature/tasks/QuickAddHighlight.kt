@@ -27,9 +27,17 @@ internal class QuickAddHighlight(
         val ranges =
             found.flatMap { (part, phrase) ->
                 when (part) {
-                    QuickAddPart.QUANTITY -> listOfNotNull(rangeOf(plain, phrase, fromEnd = false))
-                    QuickAddPart.TAGS -> phrase.split(' ').mapNotNull { rangeOf(plain, it, fromEnd = false) }
-                    QuickAddPart.REPEAT, QuickAddPart.DUE -> listOfNotNull(rangeOf(plain, phrase, fromEnd = true))
+                    QuickAddPart.QUANTITY -> {
+                        listOfNotNull(rangeOf(plain, phrase, fromEnd = false))
+                    }
+
+                    QuickAddPart.TAGS -> {
+                        phrase.split(' ').mapNotNull { rangeOf(plain, it, fromEnd = false) }
+                    }
+
+                    QuickAddPart.REPEAT, QuickAddPart.DUE, QuickAddPart.PRICE -> {
+                        listOfNotNull(rangeOf(plain, phrase, fromEnd = true))
+                    }
                 }
             }
         val styled =

@@ -6,6 +6,7 @@ import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.ListKind
 import io.github.tfar.tohoop.core.model.MoveTarget
 import io.github.tfar.tohoop.core.model.NotificationSettings
+import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.QuickAdd
 import io.github.tfar.tohoop.core.model.QuickAddResult
 import io.github.tfar.tohoop.core.model.Recurrence
@@ -38,7 +39,7 @@ internal class ListDetailBuilder(
     private val list: TaskList? = view.lists[listId]
     private val tagNames = view.tags.mapValues { it.value.name }
     private val today = now.toLocalDateTime(timeZone).date
-    private val rows = TaskRowMapper(view, listId, now, timeZone, me)
+    private val rows = TaskRowMapper(view, listId, now, timeZone, me, local.thumbnails)
     private val activity = TaskActivityMapper(view, timeZone, today)
 
     fun build(): ListDetailUiState {
@@ -49,7 +50,8 @@ internal class ListDetailBuilder(
         val filtered = scopeTasks.filter { task -> local.tagFilter == null || local.tagFilter in task.tags }
         val allDone = filtered.filter { it.done && it.recurrence == null }
         val allOpen = filtered - allDone.toSet()
-        val mode = list.defaultSort.takeIf { it in OFFERED_SORT_MODES } ?: SortMode.MANUAL
+        val modes = if (list.kind == ListKind.SHOPPING) OFFERED_SORT_MODES + SortMode.SECTION else OFFERED_SORT_MODES
+        val mode = list.defaultSort.takeIf { it in modes } ?: SortMode.MANUAL
         val sections =
             TaskSections(
                 rows,
@@ -60,6 +62,11 @@ internal class ListDetailBuilder(
                 schedule = rows::schedule,
             ).build(scopeTasks, local.tagFilter, list.hideDone, mode, list.sortReversed)
         return ListDetailUiState(
+            openTotal =
+                scopeTasks
+                    .filter { !it.done && it.price != null }
+                    .takeIf { list.kind == ListKind.SHOPPING && it.isNotEmpty() }
+                    ?.sumOf { checkNotNull(it.price) { "filtered above" } },
             header = ListHeader(list.id, list.name, list.emoji, list.color, list.kind),
             today = today,
             subLists = if (flat) emptyList() else subLists(),
@@ -67,6 +74,7 @@ internal class ListDetailBuilder(
             flat = flat,
             sharedFlat = list.showFlat,
             sortMode = mode,
+            sortModes = modes,
             sortReversed = list.sortReversed,
             filterTags =
                 scopeTasks
@@ -134,8 +142,31 @@ internal class ListDetailBuilder(
             canPostpone = task.recurrence != null,
             canSetDue = task.recurrence == null,
             due = task.due,
+            household =
+                HouseholdUi(
+                    reminder = view.reminders[me]?.get(task.id),
+                    section = task.section,
+                    shopping = view.lists[task.listId]?.kind == ListKind.SHOPPING,
+                    effort = task.effort,
+                    price = task.price,
+                    rotation = task.rotation,
+                    people =
+                        view.users.keys
+                            .map {
+                                PersonLabel.of(
+                                    it,
+                                    view.users[it],
+                                )
+                            }.sortedBy { it.text.lowercase() },
+                ),
         )
     }
+
+    /** The members of the folder, by name: the people a rotation can include (ADR-0048). */
+    private fun members(): List<PersonLabel> =
+        view.users.keys
+            .map { PersonLabel.of(it, view.users[it]) }
+            .sortedBy { it.text.lowercase() }
 
     /** "Move to…" for a task: all lists in tree order; the task's list is the current place. */
     private fun move(): TaskMove? {

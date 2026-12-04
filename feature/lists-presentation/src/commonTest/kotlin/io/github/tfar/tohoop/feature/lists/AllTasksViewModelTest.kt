@@ -241,4 +241,32 @@ class AllTasksViewModelTest {
                     .due,
             )
         }
+
+    @Test
+    fun quickTasksOnlyHidesTheRest() =
+        runTest(dispatcher) {
+            val home = session.commands.lists.create(ListDraft("Home"))
+            val tasks = session.commands.tasks
+            val call = tasks.create(home, TaskDraft("Call Oma"))
+            session.commands.household.setEffort(call, io.github.tfar.tohoop.core.model.Effort.QUICK)
+            tasks.create(home, TaskDraft("Clean the attic"))
+            val preferences =
+                io.github.tfar.tohoop.core.data.ViewPreferences
+                    .InMemory()
+            val model = AllTasksViewModel(listOf(FolderSource(session)), clock, { TimeZone.UTC }, ticker, preferences)
+            advanceUntilIdle()
+            assertEquals(
+                2,
+                model.state.value.groups
+                    .sumOf { it.rows.size },
+            )
+            model.onQuickOnly(true)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Call Oma"),
+                model.state.value.groups
+                    .flatMap { g -> g.rows.map { it.title } },
+            )
+            assertTrue(model.state.value.quickOnly)
+        }
 }

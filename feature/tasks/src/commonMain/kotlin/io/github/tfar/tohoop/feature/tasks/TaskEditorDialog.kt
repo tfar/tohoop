@@ -64,6 +64,7 @@ internal fun TaskEditorDialog(
                 if (editor.parentTitle == null) RecurrenceSection(editor.recurrence, today, events::onRecurrenceChange)
                 today?.takeIf { editor.canPostpone }?.let { PostponeButtons(editor.id, it, viewModel.postpone) }
                 today?.takeIf { editor.canSetDue }?.let { DueDateSection(editor, it, viewModel.postpone) }
+                today?.let { HouseholdEditor(editor, it, viewModel.household) }
                 editor.stats?.let { TaskStatsSection(it) }
                 HistorySection(editor.history, events::onUndo)
                 ActivitySection(editor.details, editor.changes)

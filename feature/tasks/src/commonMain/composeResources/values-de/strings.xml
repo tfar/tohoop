@@ -146,4 +146,5 @@
     <string name="repeat_start">Beginnt am %1$s</string>
     <string name="repeat_start_change">Beginn ändern</string>
     <string name="repeat_unit">Einheit</string>
+    <string name="quick_price">Preis: %1$s</string>
 </resources>
