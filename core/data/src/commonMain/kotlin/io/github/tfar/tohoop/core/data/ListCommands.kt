@@ -9,6 +9,7 @@ import io.github.tfar.tohoop.core.model.TaskList
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.EntityRef
 import io.github.tfar.tohoop.core.sync.EntityType
+import io.github.tfar.tohoop.core.sync.FeatureValues
 import io.github.tfar.tohoop.core.sync.FieldValues
 import io.github.tfar.tohoop.core.sync.Fields
 import io.github.tfar.tohoop.core.sync.materialize
@@ -42,11 +43,10 @@ public class ListCommands internal constructor(
     ): ListId {
         val id = ListId(ids.next())
         coordinator.change {
-            val siblings =
-                state
-                    .materialize()
-                    .lists.values
-                    .filter { it.parentId == parent }
+            val lists = state.materialize().lists.values
+            val siblings = lists.filter { it.parentId == parent }
+            // A list made during a household pause pauses too (ADR-0047).
+            val pause = lists.firstNotNullOfOrNull { it.pause }
             val defaultSort =
                 when (draft.kind) {
                     ListKind.SHOPPING -> SortMode.TAG
@@ -63,7 +63,7 @@ public class ListCommands internal constructor(
                         Fields.PARENT_ID to FieldValues.string(parent?.value),
                         Fields.SORT_KEY to FieldValues.string(SortKeys.afterAll(siblings.map { it.sortKey })),
                         Fields.DEFAULT_SORT to FieldValues.sortMode(defaultSort),
-                    ),
+                    ) + (pause?.let { FeatureValues.pause(it) } ?: emptyMap()),
             )
         }
         return id

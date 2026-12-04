@@ -55,6 +55,7 @@ public object Scheduler {
                 task.postponed,
                 dueAfter(recurrence, lastDone, task.createdAt, timeZone),
                 timeZone,
+                task.pause,
             )
         val ratio = (now - due) / interval(recurrence)
         return TaskSchedule(lastDone, due, ratio, occurrence)
@@ -118,10 +119,17 @@ public object Scheduler {
         postponed: Map<LocalDate, Postponement>,
         due: Instant,
         timeZone: TimeZone,
+        pause: Pause? = null,
     ): Pair<LocalDate, Instant> {
         var current = due
+
+        // A skipped occurrence, or one due in a household pause (ADR-0047), passes on to the next.
+        fun skipped(): Boolean {
+            val day = current.toLocalDateTime(timeZone).date
+            return postponed[day] == Postponement.Skip || (pause != null && day in pause)
+        }
         var skips = 0
-        while (postponed[current.toLocalDateTime(timeZone).date] == Postponement.Skip && skips < MAX_SKIPS) {
+        while (skipped() && skips < MAX_SKIPS) {
             current = nextDue(recurrence, current, timeZone)
             skips++
         }
@@ -318,6 +326,13 @@ public object TaskOrdering {
                     compareBy<Task> { schedules[it.id]?.overdueRatio == null }
                         .thenByDescending { schedules[it.id]?.overdueRatio }
                         .then(byTitle),
+                )
+            }
+
+            SortMode.SECTION -> {
+                // Walking order; items without a section last, then the manual order (ADR-0045).
+                tasks.sortedWith(
+                    compareBy<Task>({ it.section?.ordinal ?: Int.MAX_VALUE }, { it.sortKey }, { it.id.value }),
                 )
             }
 

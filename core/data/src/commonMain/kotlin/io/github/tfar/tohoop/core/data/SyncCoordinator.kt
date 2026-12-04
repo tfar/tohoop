@@ -112,6 +112,16 @@ public class SyncCoordinator internal constructor(
 
     public val lastOutcome: StateFlow<SyncOutcome?> = lastOutcomeState.asStateFlow()
 
+    private val waitingState = MutableStateFlow(0)
+
+    /** Local changes in the outbox, not uploaded yet (ADR-0050). */
+    public val waiting: StateFlow<Int> = waitingState.asStateFlow()
+
+    private val lastSuccessState = MutableStateFlow<Instant?>(null)
+
+    /** When the last sync succeeded in this session, or null (ADR-0050). */
+    public val lastSuccess: StateFlow<Instant?> = lastSuccessState.asStateFlow()
+
     /**
      * Applies a local change and plans its upload after the [SendDelay] setting. The change
      * can be undone (ADR-0019) unless [kind] is null, for example the registration of this
@@ -215,6 +225,7 @@ public class SyncCoordinator internal constructor(
 
     private fun publish() {
         viewState.value = replica.state.materialize().without(history.pending)
+        waitingState.value = replica.pendingOps.size
         undoState.value = history.latest
         redoState.value = history.canRedo
     }
@@ -229,6 +240,7 @@ public class SyncCoordinator internal constructor(
                     }
             publish()
             lastOutcomeState.value = outcome
+            if ((outcome as? SyncOutcome.Completed)?.result is SyncResult.Success) lastSuccessState.value = outcome.at
             outcome
         }
 

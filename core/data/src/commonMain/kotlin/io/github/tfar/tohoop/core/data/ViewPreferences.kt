@@ -99,6 +99,9 @@ internal fun withRecent(
 internal class DataStoreViewPreferences(
     private val store: DataStore<Preferences>,
 ) : ViewPreferences {
+    /** The reminder log shares this file: one DataStore per file (ADR-0044). */
+    val reminderLog: ReminderLog = DataStoreReminderLog(store)
+
     override val flatOverrides: Flow<Map<ListId, Boolean>> =
         store.data.map { prefs ->
             prefs

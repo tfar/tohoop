@@ -4,6 +4,8 @@ import io.github.tfar.tohoop.core.model.LinkCodes
 import io.github.tfar.tohoop.core.model.LinkOffer
 import io.github.tfar.tohoop.core.model.ListId
 import io.github.tfar.tohoop.core.model.NotificationSettings
+import io.github.tfar.tohoop.core.model.Reminder
+import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.User
 import io.github.tfar.tohoop.core.model.UserId
 import kotlinx.datetime.LocalDate
@@ -45,6 +47,21 @@ internal class UserRecords(
     val notificationSettings: Map<UserId, NotificationSettings> =
         records
             .map { (id, record) -> UserId(id) to record.notificationSettings() }
+            .toMap()
+
+    /** Personal reminders per user (ADR-0044). Malformed values are left out. */
+    val reminders: Map<UserId, Map<TaskId, Reminder>> =
+        records
+            .map { (id, record) ->
+                UserId(id) to
+                    record.fields.keys
+                        .filter { it.startsWith(Fields.REMIND_PREFIX) }
+                        .mapNotNull { name ->
+                            FeatureReader.readReminder(record.fields[name]?.value)?.let {
+                                TaskId(name.removePrefix(Fields.REMIND_PREFIX)) to it
+                            }
+                        }.toMap()
+            }.filter { it.second.isNotEmpty() }
             .toMap()
 
     /** Active and expired link codes per user (ADR-0015). Callers check the expiry. */

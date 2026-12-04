@@ -64,7 +64,7 @@ public object TaskHistory {
             val planned = Scheduler.dueAfter(recurrence, lastDone, task.createdAt, zone)
             val due =
                 Scheduler
-                    .resolve(recurrence, task.postponed, planned, zone)
+                    .resolve(recurrence, task.postponed, planned, zone, task.pause)
                     .second
                     .toLocalDateTime(zone)
                     .date
