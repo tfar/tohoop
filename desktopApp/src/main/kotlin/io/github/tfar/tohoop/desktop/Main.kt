@@ -46,6 +46,7 @@ import io.github.tfar.tohoop.core.data.SessionState
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
 import io.github.tfar.tohoop.core.data.SyncTrigger
+import io.github.tfar.tohoop.core.data.TimerNotifier
 import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.desktopDataModule
 import io.github.tfar.tohoop.core.model.LicenseCatalog
@@ -100,6 +101,8 @@ fun main() {
                         }
                     }
                     single<ReminderScheduler> { ReminderScheduler { } }
+                    // The desktop shows the timer in the app's timer bar only (ADR-0053).
+                    single<TimerNotifier> { TimerNotifier { } }
                     single { desktopUpdateTarget() }
                     // The libraries of this build, generated from the POMs (ADR-0026).
                     single { LicenseCatalog { GENERATED_LICENSES } }

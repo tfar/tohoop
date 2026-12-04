@@ -53,4 +53,6 @@
     <!-- All open tasks (ADR-0035, issue #22) -->
     <string name="all_tasks_action">All Opgaven</string>
     <string name="menu_all_tasks">All Opgaven</string>
+    <string name="summary_behind_title">Du büst disse Week achter</string>
+    <string name="summary_behind_text">Du hest minner Huushooltied opschreven as de annern. Villicht fangst du hüüt een Opgaav an?</string>
 </resources>

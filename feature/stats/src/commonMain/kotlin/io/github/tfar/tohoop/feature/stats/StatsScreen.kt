@@ -101,6 +101,7 @@ private fun StatsList(
             section("tasks", Res.string.section_tasks)
             items(state.tasks, key = { "t-" + it.id.value }) { TaskCountRow(it) { viewModel.onOpenTask(it.id) } }
         }
+        timeSection(state.time, viewModel.time)
         awards(state)
         state.facts?.let { facts ->
             section("folder", Res.string.section_folder)

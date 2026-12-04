@@ -23,6 +23,8 @@ import io.github.tfar.tohoop.core.data.SmartSync
 import io.github.tfar.tohoop.core.data.SummaryController
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
+import io.github.tfar.tohoop.core.data.TimerController
+import io.github.tfar.tohoop.core.data.TimerNotifier
 import io.github.tfar.tohoop.core.data.UpdateChecker
 import io.github.tfar.tohoop.core.model.ListId
 import kotlinx.coroutines.delay
@@ -116,6 +118,7 @@ private fun ForegroundWork(session: SessionState.Connected) {
     }
     SummaryLoop()
     ReminderLoop()
+    TimerLoop(session)
     LocalNetworkCheck(session)
     val updates = koinInject<UpdateChecker>()
     // At most once a day and only if the setting is on (UpdateChecker.check).
@@ -155,6 +158,25 @@ internal fun ReminderLoop() {
         while (true) {
             controller.refresh()
             delay(SUMMARY_CHECK_INTERVAL)
+        }
+    }
+}
+
+/**
+ * While the app runs: keep the timer notification in step (ADR-0053). It follows each change of
+ * the shown folder and checks all folders every minute.
+ */
+@Composable
+private fun TimerLoop(session: SessionState.Connected) {
+    val notifier = koinInject<TimerNotifier>()
+    val clock = koinInject<Clock>()
+    val sessions = koinInject<SessionManager>()
+    val controller = remember(sessions) { TimerController(sessions::allSessions, notifier, clock) }
+    LaunchedEffect(controller, session) { session.coordinator.view.collect { controller.refresh() } }
+    LaunchedEffect(controller) {
+        while (true) {
+            delay(SUMMARY_CHECK_INTERVAL)
+            controller.refresh()
         }
     }
 }

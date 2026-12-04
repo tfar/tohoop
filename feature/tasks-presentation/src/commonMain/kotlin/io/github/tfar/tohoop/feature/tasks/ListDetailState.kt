@@ -18,6 +18,7 @@ import io.github.tfar.tohoop.core.model.SortMode
 import io.github.tfar.tohoop.core.model.TagId
 import io.github.tfar.tohoop.core.model.TagKind
 import io.github.tfar.tohoop.core.model.TaskId
+import io.github.tfar.tohoop.core.model.TimeEntry
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -73,6 +74,10 @@ public data class TaskRow(
     val price: Long? = null,
     /** The first photo of the task, once its thumbnail is loaded (ADR-0052). */
     val photo: Thumbnail? = null,
+    /** An open task outside shopping lists: the row has Start (ADR-0053). */
+    val timeable: Boolean = false,
+    /** My timer runs on this task. */
+    val timing: Boolean = false,
 ) {
     /** Shown indented under its parent. */
     val indented: Boolean get() = parentId != null && parentTitle == null
@@ -351,6 +356,14 @@ public data class HouseholdUi(
     /** A repeating task can have a rotation; [people] are the members to choose from (ADR-0048). */
     val rotation: Rotation? = null,
     val people: List<PersonLabel> = emptyList(),
+    /** Timed stretches of the task, newest first; each can be fixed or deleted (ADR-0053 rule 2). */
+    val timeLog: List<TimeEntryUi> = emptyList(),
+)
+
+/** A timed stretch with the person who timed it (ADR-0053). */
+public data class TimeEntryUi(
+    val entry: TimeEntry,
+    val person: PersonLabel,
 )
 
 /** The open notification dialog of this list (ADR-0013). */

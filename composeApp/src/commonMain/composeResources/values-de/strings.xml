@@ -52,4 +52,6 @@
     <!-- All open tasks (ADR-0035, issue #22) -->
     <string name="all_tasks_action">Alle Aufgaben</string>
     <string name="menu_all_tasks">Alle Aufgaben</string>
+    <string name="summary_behind_title">Du liegst diese Woche zurück</string>
+    <string name="summary_behind_text">Du hast weniger Haushaltszeit erfasst als die anderen. Vielleicht startest du heute eine Aufgabe?</string>
 </resources>

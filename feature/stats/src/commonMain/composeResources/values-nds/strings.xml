@@ -32,4 +32,19 @@
     <string name="folder_fact_storage">Spieker op den Server</string>
     <string name="folder_files_loading">Warrt laadt …</string>
     <string name="folder_files_unknown">Nich bekannt (offline)</string>
+    <string name="stats_time_title">Tied</string>
+    <string name="stats_time_people">Tied per Person</string>
+    <string name="stats_time_tasks">Tied per Opgaav</string>
+    <string name="stats_time_average">%1$s · in’n Schnitt %2$s</string>
+    <string name="stats_time_empty">Start een Tiedmeter bi een Opgaav, denn sühst du hier Tieden.</string>
+    <string name="stats_compare">Tied verglieken</string>
+    <string name="stats_compare_text">Wiest all in dissen Order Bestenlisten vun de opschreven Tied.</string>
+    <string name="stats_highscores">Bestenlist</string>
+    <string name="stats_highscores_empty">In disse Tied is noch keen Tied opschreven.</string>
+    <string name="stats_rank">%1$d. %2$s</string>
+    <string name="period_day">Hüüt</string>
+    <string name="period_quarter">Dit Quartaal</string>
+    <string name="stats_behind_reminder">Erinnern, wenn ik achter bün</string>
+    <string name="stats_task_time">Opschreven: %1$s</string>
+    <string name="stats_task_time_average">Opschreven: %1$s · in’n Schnitt %2$s</string>
 </resources>

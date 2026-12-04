@@ -20,6 +20,7 @@ import io.github.tfar.tohoop.core.model.StatsPeriod
 import io.github.tfar.tohoop.core.model.TaskHistory
 import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.TaskStats
+import io.github.tfar.tohoop.core.model.TimePeriod
 import io.github.tfar.tohoop.core.model.UserId
 import io.github.tfar.tohoop.core.sync.RepositoryView
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration
 
 /**
  * One bar: a person or a list with its count. A person's bar has [person]; [name] is then
@@ -93,6 +95,8 @@ public data class StatsUiState(
     val newAward: Award? = null,
     /** The opened task of "Per task" with its statistics (ADR-0038 rule 1, issue #51). */
     val task: TaskDetail? = null,
+    /** Tracked time (ADR-0053). */
+    val time: TimeStatsUi = TimeStatsUi(),
 )
 
 /** One repeating task's statistics, opened from "Per task" (ADR-0038 rule 1). */
@@ -102,7 +106,14 @@ public data class TaskDetail(
     val stats: TaskStats,
     /** Who did it how often, most first; no ranking words in the UI. */
     val people: List<PersonTimes>,
-)
+    /** Tracked time of the task and its average per occurrence (ADR-0053 rule 3). */
+    val time: Duration = Duration.ZERO,
+    val averageTime: Duration? = null,
+) {
+    /** For the native app, which cannot read a Kotlin [Duration]. */
+    val timeMinutes: Long get() = time.inWholeMinutes
+    val averageMinutes: Long? get() = averageTime?.inWholeMinutes
+}
 
 /** A person and how often they did a task. */
 public data class PersonTimes(
@@ -123,15 +134,16 @@ public class StatsViewModel(
     private val opened = MutableStateFlow<TaskId?>(null)
     private val celebrated = MutableStateFlow<Set<Award>>(emptySet())
     private val seenAtStart = MutableStateFlow<Set<Award>?>(null)
+    private val highscorePeriod = MutableStateFlow(TimePeriod.WEEK)
 
     public val state: StateFlow<StatsUiState> =
         combine(
             session.coordinator.view,
-            combine(period, files, ::Pair),
+            combine(period, files, highscorePeriod, ::Triple),
             preferences.awards(folder),
             opened,
             combine(celebrated, seenAtStart, ::Pair),
-        ) { view, (selected, server), remembered, task, (shown, seen) ->
+        ) { view, (selected, server, scores), remembered, task, (shown, seen) ->
             val earned = earned(view)
             val all = remembered + earned.filterKeys { it !in remembered }
             val fresh = seen?.let { known -> earned.keys.filter { it !in known && it !in shown } }.orEmpty()
@@ -142,6 +154,15 @@ public class StatsViewModel(
                 myAwards = all.awards(AwardScope.PERSONAL),
                 newAward = fresh.minOrNull(),
                 task = task?.let { detail(view, it) },
+                time =
+                    TimeStatsBuilder.build(
+                        view,
+                        selected,
+                        scores,
+                        view.notificationSettings[session.account.userId]?.behindReminder ?: true,
+                        clock.now(),
+                        zone,
+                    ),
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, StatsUiState())
 
@@ -168,6 +189,26 @@ public class StatsViewModel(
         opened.value = null
     }
 
+    /** The "Time" section (ADR-0053). */
+    public val time: TimeEvents = TimeEvents()
+
+    public inner class TimeEvents internal constructor() {
+        /** The period of the high scores: day, week, month or quarter (ADR-0053 rule 4). */
+        public fun onHighscorePeriod(selected: TimePeriod) {
+            highscorePeriod.value = selected
+        }
+
+        /** "Compare time" for the whole household (ADR-0053 rule 4). */
+        public fun onCompareTime(on: Boolean) {
+            viewModelScope.launch { session.commands.time.setCompareTime(on) }
+        }
+
+        /** My reminder when I am behind this week (ADR-0053 rule 5). */
+        public fun onBehindReminder(on: Boolean) {
+            viewModelScope.launch { session.commands.time.setBehindReminder(on) }
+        }
+    }
+
     /** The burst for [award] has played; the next new award gets its own. */
     public fun onCelebrated(award: Award) {
         celebrated.update { it + award }
@@ -177,9 +218,10 @@ public class StatsViewModel(
     private fun earned(view: RepositoryView): Map<Award, LocalDate> {
         val input = StatsInput(view.completions, view.folded)
         val today = clock.now().toLocalDateTime(zone).date
+        val compare = view.lists.values.any { it.compareTime }
         return (
             Awards.household(view.tasks.values, input, today, zone) +
-                Awards.personal(session.account.userId, input, zone)
+                Awards.personal(session.account.userId, input, zone, view.tasks.values, today, compare)
         ).associate { it.award to it.on }
     }
 
@@ -200,7 +242,8 @@ public class StatsViewModel(
                 stats.byUser
                     .map { (user, count) -> PersonTimes(PersonLabel.of(user, view.users[user]), count) }
                     .sortedWith(compareByDescending<PersonTimes> { it.count }.thenBy { it.person.text.lowercase() })
-            TaskDetail(task.id, task.title, stats, people)
+            val time = task.timeLog.fold(Duration.ZERO) { sum, entry -> sum + entry.length(clock.now()) }
+            TaskDetail(task.id, task.title, stats, people, time, TimeStatsBuilder.average(view, id, clock.now()))
         }
     }
 

@@ -32,4 +32,19 @@
     <string name="folder_fact_storage">Speicher auf dem Server</string>
     <string name="folder_files_loading">Wird geladen …</string>
     <string name="folder_files_unknown">Unbekannt (offline)</string>
+    <string name="stats_time_title">Zeit</string>
+    <string name="stats_time_people">Zeit pro Person</string>
+    <string name="stats_time_tasks">Zeit pro Aufgabe</string>
+    <string name="stats_time_average">%1$s · im Schnitt %2$s</string>
+    <string name="stats_time_empty">Starte einen Timer bei einer Aufgabe, um hier Zeiten zu sehen.</string>
+    <string name="stats_compare">Zeit vergleichen</string>
+    <string name="stats_compare_text">Zeigt allen in diesem Ordner Bestenlisten der erfassten Zeit.</string>
+    <string name="stats_highscores">Bestenliste</string>
+    <string name="stats_highscores_empty">In diesem Zeitraum wurde noch keine Zeit erfasst.</string>
+    <string name="stats_rank">%1$d. %2$s</string>
+    <string name="period_day">Heute</string>
+    <string name="period_quarter">Dieses Quartal</string>
+    <string name="stats_behind_reminder">Erinnern, wenn ich zurückliege</string>
+    <string name="stats_task_time">Erfasst: %1$s</string>
+    <string name="stats_task_time_average">Erfasst: %1$s · im Schnitt %2$s</string>
 </resources>

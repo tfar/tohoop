@@ -11,6 +11,7 @@ import io.github.tfar.tohoop.core.data.ReminderNotifier
 import io.github.tfar.tohoop.core.data.ReminderScheduler
 import io.github.tfar.tohoop.core.data.SummaryNotifier
 import io.github.tfar.tohoop.core.data.SummaryScheduler
+import io.github.tfar.tohoop.core.data.TimerNotifier
 import io.github.tfar.tohoop.core.data.UpdateInstaller
 import io.github.tfar.tohoop.core.data.androidDataModule
 import io.github.tfar.tohoop.core.model.LicenseCatalog
@@ -64,6 +65,7 @@ private val androidAppModule =
         single<SummaryScheduler> { WorkManagerSummaryScheduler(get(), get()) }
         single<ReminderNotifier> { AndroidReminderNotifier(get()) }
         single<ReminderScheduler> { AlarmReminderScheduler(get()) }
+        single<TimerNotifier> { AndroidTimerNotifier(get()) }
         // Short background work from broadcast receivers. Lives as long as the process.
         single(named(APP_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
         single { androidUpdateTarget(get()) }

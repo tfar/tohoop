@@ -334,8 +334,7 @@ private fun TaskItem(
             }
         }
         row.subTasks?.let { SubTaskToggle(row, it, viewModel.tree::onToggleSubTasks) }
-        RowPhoto(row)
-        RowPostponeMenu(row, today, viewModel.postpone)
+        RowTrailing(row, viewModel, today)
     }
 }
 

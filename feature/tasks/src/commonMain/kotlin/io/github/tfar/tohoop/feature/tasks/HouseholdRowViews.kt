@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,12 +20,19 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.formatPrice
 import io.github.tfar.tohoop.core.ui.label
 import io.github.tfar.tohoop.core.ui.resources.Res
+import io.github.tfar.tohoop.core.ui.resources.ic_play_arrow
+import io.github.tfar.tohoop.core.ui.resources.ic_timer
 import io.github.tfar.tohoop.core.ui.resources.open_total
+import io.github.tfar.tohoop.core.ui.resources.timer_running
+import io.github.tfar.tohoop.core.ui.resources.timer_start
 import io.github.tfar.tohoop.core.ui.resources.turn_of
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -113,3 +121,37 @@ internal fun OpenTotal(
 
 private const val BAR_WIDTH = 0.6f
 private val PHOTO = 40.dp
+
+/** Start on a timeable row; a running timer shows its icon instead (ADR-0053). */
+@Composable
+internal fun TimerAction(
+    row: TaskRow,
+    onStart: () -> Unit,
+) {
+    when {
+        row.timing -> {
+            Icon(
+                painterResource(Res.drawable.ic_timer),
+                contentDescription = stringResource(Res.string.timer_running),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(12.dp),
+            )
+        }
+
+        row.timeable -> {
+            IconAction(Res.drawable.ic_play_arrow, stringResource(Res.string.timer_start, row.title), onStart)
+        }
+    }
+}
+
+/** Start (ADR-0053), the photo (ADR-0052) and Postpone (ADR-0040) at the row's end. */
+@Composable
+internal fun RowTrailing(
+    row: TaskRow,
+    viewModel: ListDetailViewModel,
+    today: LocalDate?,
+) {
+    TimerAction(row) { viewModel.time.onStart(row.id) }
+    RowPhoto(row)
+    RowPostponeMenu(row, today, viewModel.postpone)
+}

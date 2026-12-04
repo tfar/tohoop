@@ -14,4 +14,6 @@ public fun tasksModule(): Module =
         viewModel { params ->
             ListDetailViewModel(params.get<SessionState.Connected>(), ListId(params.get<String>()), get(), get())
         }
+        // The timer bar (ADR-0053): the parameter is the connected session.
+        viewModel { params -> TimerViewModel(params.get<SessionState.Connected>(), get()) }
     }

@@ -10,9 +10,14 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -34,6 +39,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -54,6 +60,8 @@ import io.github.tfar.tohoop.feature.settings.SettingsScreen
 import io.github.tfar.tohoop.feature.stats.StatsScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailScreen
 import io.github.tfar.tohoop.feature.tasks.ListDetailViewModel
+import io.github.tfar.tohoop.feature.tasks.TimerBar
+import io.github.tfar.tohoop.feature.tasks.TimerViewModel
 import io.github.tfar.tohoop.resources.Res
 import io.github.tfar.tohoop.resources.choose_list
 import io.github.tfar.tohoop.resources.folders_action
@@ -114,15 +122,35 @@ internal fun Panes(
         },
         navigationSuiteType = type,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (maxWidth >= TWO_PANE_WIDTH && current == Destination.LISTS) {
-                TwoPanes(session, backStack, open, back)
-            } else {
-                Pane(backStack, back) { route ->
-                    // A destination's first screen has no back button: the bar or rail leads away.
-                    Screen(session, route, backStack, open, onBack = back.takeUnless { route == current.route })
+        // The timer bar sits below every screen while I time a chore (ADR-0053).
+        val timer = koinViewModel<TimerViewModel>(key = "timer-${session.account.localId}") { parametersOf(session) }
+        val timing by timer.state.collectAsStateWithLifecycle()
+        Column(Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    // The bar takes the system navigation bar's space below it.
+                    .then(
+                        if (timing.timer !=
+                            null
+                        ) {
+                            Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                if (maxWidth >= TWO_PANE_WIDTH && current == Destination.LISTS) {
+                    TwoPanes(session, backStack, open, back)
+                } else {
+                    Pane(backStack, back) { route ->
+                        // A destination's first screen has no back button: the bar or rail leads away.
+                        Screen(session, route, backStack, open, onBack = back.takeUnless { route == current.route })
+                    }
                 }
             }
+            TimerBar(timer)
         }
     }
     asking?.let { destination -> FolderAsk(session, destination, onDone = { asking = null }, backStack::select) }

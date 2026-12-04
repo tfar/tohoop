@@ -31,4 +31,19 @@
     <string name="folder_fact_storage">Storage on the server</string>
     <string name="folder_files_loading">Loading…</string>
     <string name="folder_files_unknown">Unknown (offline)</string>
+    <string name="stats_time_title">Time</string>
+    <string name="stats_time_people">Time per person</string>
+    <string name="stats_time_tasks">Time per chore</string>
+    <string name="stats_time_average">%1$s · on average %2$s</string>
+    <string name="stats_time_empty">Start a timer on a chore to see time here.</string>
+    <string name="stats_compare">Compare time</string>
+    <string name="stats_compare_text">Shows high scores of tracked time for everyone in this folder.</string>
+    <string name="stats_highscores">High scores</string>
+    <string name="stats_highscores_empty">No time tracked in this period yet.</string>
+    <string name="stats_rank">%1$d. %2$s</string>
+    <string name="period_day">Today</string>
+    <string name="period_quarter">This quarter</string>
+    <string name="stats_behind_reminder">Remind me when I’m behind</string>
+    <string name="stats_task_time">Tracked: %1$s</string>
+    <string name="stats_task_time_average">Tracked: %1$s · on average %2$s</string>
 </resources>
