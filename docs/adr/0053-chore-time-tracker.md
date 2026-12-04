@@ -40,6 +40,15 @@ allow rankings **as an opt-in** for the household.
    personal — first timed chore, 10 hours tracked. With "Compare time" on: "Top of the week"
    and "Top of the month" per person. Streaks (ADR-0038 rule 2) stay per chore and unchanged.
 
+## Decision outcome (2026-12-04)
+
+The maintainer chose, before the build:
+
+- **Where:** every row of a timeable task has a Start button. A running or paused timer shows in
+  a bar at the bottom of the app with Pause or Resume and Finish; Android also shows an ongoing
+  notification with the same actions while the timer runs.
+- **Which tasks:** repeating chores and one-time tasks, in all lists except shopping lists.
+
 ## Alternatives considered
 
 | Option | Pros | Cons |
