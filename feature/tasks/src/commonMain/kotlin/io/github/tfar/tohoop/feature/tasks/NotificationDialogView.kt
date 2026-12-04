@@ -1,15 +1,12 @@
 package io.github.tfar.tohoop.feature.tasks
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
+import io.github.tfar.tohoop.core.ui.TimePickDialog
 import io.github.tfar.tohoop.core.ui.formatShort
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.action_close
@@ -125,24 +123,16 @@ private fun SummaryTime(
     onChange: (LocalTime) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    Text(stringResource(Res.string.notify_time), style = MaterialTheme.typography.titleSmall)
-    Box {
-        OutlinedButton(onClick = { open = true }) { Text(time.formatShort()) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            SUMMARY_HOURS.map { LocalTime(it, 0) }.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.formatShort()) },
-                    onClick = {
-                        open = false
-                        onChange(option)
-                    },
-                )
-            }
+    val title = stringResource(Res.string.notify_time)
+    Text(title, style = MaterialTheme.typography.titleSmall)
+    OutlinedButton(onClick = { open = true }) { Text(time.formatShort()) }
+    if (open) {
+        TimePickDialog(title, title, time, onDismiss = { open = false }) {
+            open = false
+            onChange(it)
         }
     }
 }
-
-private val SUMMARY_HOURS = 6..22
 
 private val OVERRIDE_CHOICES =
     listOf(

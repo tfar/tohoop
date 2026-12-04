@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -31,6 +32,7 @@ import io.github.tfar.tohoop.core.model.PersonLabel
 import io.github.tfar.tohoop.core.model.Reminder
 import io.github.tfar.tohoop.core.model.Rotation
 import io.github.tfar.tohoop.core.model.RotationMode
+import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
 import io.github.tfar.tohoop.core.ui.formatMedium
 import io.github.tfar.tohoop.core.ui.formatShort
 import io.github.tfar.tohoop.core.ui.label
@@ -49,8 +51,11 @@ import io.github.tfar.tohoop.core.ui.resources.rotation_after_done
 import io.github.tfar.tohoop.core.ui.resources.rotation_label
 import io.github.tfar.tohoop.core.ui.resources.rotation_weekly
 import io.github.tfar.tohoop.core.ui.resources.section_label
+import io.github.tfar.tohoop.feature.tasks.resources.notify_blocked
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
+import io.github.tfar.tohoop.feature.tasks.resources.Res as TasksRes
 
 /** Reminder, section, effort, price and rotation in the task editor (ADR-0044 to ADR-0052). */
 @Composable
@@ -90,6 +95,9 @@ private fun ReminderPart(
     onChange: (Reminder?) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
+    val permission = LocalNotificationPermission.current
+    val scope = rememberCoroutineScope()
+    var granted by remember { mutableStateOf(true) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Heading(stringResource(Res.string.reminder_label))
         Text(
@@ -120,10 +128,15 @@ private fun ReminderPart(
             }
         }
     }
+    if (!granted) Text(stringResource(TasksRes.string.notify_blocked), color = MaterialTheme.colorScheme.error)
     if (picking) {
         ReminderDialog(reminder, onDueDate, today, onDismiss = { picking = false }) {
             picking = false
-            onChange(it)
+            // Ask in context, when the user sets a reminder (AGENTS.md §7.4).
+            scope.launch {
+                granted = permission.request()
+                onChange(it)
+            }
         }
     }
 }
