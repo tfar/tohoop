@@ -47,4 +47,13 @@ Format and rules: `AGENTS.md` §5. Do not build on a `Proposed` ADR.
 | [0041](0041-due-dates-for-one-time-tasks.md) | Due dates for one-time tasks | Accepted |
 | [0042](0042-week-and-month-repeats.md) | Repeats in weeks and calendar months | Accepted |
 | [0043](0043-skip-passes-over-past-occurrences.md) | One skip passes over all past occurrences | Accepted |
+| [0044](0044-personal-reminders.md) | Personal reminders at a set time | Accepted |
+| [0045](0045-grocery-sections.md) | Grocery sections that learn | Accepted |
+| [0046](0046-due-bar-for-chores.md) | A "how due" bar for repeating chores | Accepted |
+| [0047](0047-household-pause.md) | Pause the household's chores | Accepted |
+| [0048](0048-chore-rotation.md) | Chore rotation without ranking | Accepted |
+| [0049](0049-faster-capture-on-android.md) | Faster capture on Android | Accepted |
+| [0050](0050-sync-status.md) | A visible sync status | Accepted |
+| [0051](0051-effort-and-quick-tasks.md) | Effort and a "quick tasks" filter | Accepted |
+| [0052](0052-prices-and-item-photos.md) | Prices and item photos in shopping lists | Accepted |
 
