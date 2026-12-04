@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,8 +24,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.tfar.tohoop.core.ui.AppAlertDialog
 import io.github.tfar.tohoop.core.ui.LocalNotificationPermission
-import io.github.tfar.tohoop.core.ui.TimePickDialog
-import io.github.tfar.tohoop.core.ui.formatShort
 import io.github.tfar.tohoop.feature.tasks.resources.Res
 import io.github.tfar.tohoop.feature.tasks.resources.action_close
 import io.github.tfar.tohoop.feature.tasks.resources.notify_blocked
@@ -35,11 +32,10 @@ import io.github.tfar.tohoop.feature.tasks.resources.notify_mine
 import io.github.tfar.tohoop.feature.tasks.resources.notify_off
 import io.github.tfar.tohoop.feature.tasks.resources.notify_on
 import io.github.tfar.tohoop.feature.tasks.resources.notify_rationale
+import io.github.tfar.tohoop.feature.tasks.resources.notify_settings_hint
 import io.github.tfar.tohoop.feature.tasks.resources.notify_shared
-import io.github.tfar.tohoop.feature.tasks.resources.notify_time
 import io.github.tfar.tohoop.feature.tasks.resources.notify_title
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
 /** Daily summary settings of one list (ADR-0013). Turning a setting on asks for the permission in context. */
@@ -76,7 +72,11 @@ internal fun NotificationDialogView(
                         events.onSetMine(value)
                     }
                 }
-                SummaryTime(dialog.summaryTime, events::onSetTime)
+                Text(
+                    stringResource(Res.string.notify_settings_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (!granted) Text(stringResource(Res.string.notify_blocked), color = MaterialTheme.colorScheme.error)
             }
         },
@@ -113,23 +113,6 @@ private fun MyOverride(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OVERRIDE_CHOICES.forEach { (choice, label) ->
             FilterChip(value == choice, { onChange(choice) }, { Text(stringResource(label)) })
-        }
-    }
-}
-
-@Composable
-private fun SummaryTime(
-    time: LocalTime,
-    onChange: (LocalTime) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    val title = stringResource(Res.string.notify_time)
-    Text(title, style = MaterialTheme.typography.titleSmall)
-    OutlinedButton(onClick = { open = true }) { Text(time.formatShort()) }
-    if (open) {
-        TimePickDialog(title, title, time, onDismiss = { open = false }) {
-            open = false
-            onChange(it)
         }
     }
 }

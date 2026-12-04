@@ -3,7 +3,7 @@ import TohoopKit
 import UserNotifications
 
 /// The daily summary settings of one list (ADR-0013), as `NotificationDialogView` in Compose.
-/// Turning a setting on asks for the notification permission in context.
+/// Turning a setting on asks for the notification permission in context. My summary time is in Settings.
 struct NotificationsView: View {
     let dialog: NotificationDialog
     let events: ListDetailViewModel.NotificationEvents
@@ -26,17 +26,7 @@ struct NotificationsView: View {
                 Text(L10n.Tasks.notifyOff).tag(Override.off)
             }
             .pickerStyle(.segmented)
-            // The system time picker; hours and minutes as the user's locale shows them.
-            DatePicker(L10n.Tasks.notifyTime, selection: Binding(
-                get: {
-                    Calendar.current.date(bySettingHour: Int(dialog.summaryTime.hour), minute: Int(dialog.summaryTime.minute),
-                                          second: 0, of: Date()) ?? Date()
-                },
-                set: { date in
-                    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-                    events.onSetTime(time: HouseholdHelpersKt.timeOf(hour: Int32(parts.hour ?? 8), minute: Int32(parts.minute ?? 0)))
-                }), displayedComponents: .hourAndMinute)
-                .fixedSize()
+            Text(L10n.Tasks.notifySettingsHint).font(.caption).foregroundStyle(.secondary)
             if !granted { Text(L10n.Tasks.notifyBlocked).foregroundStyle(.red) }
             HStack {
                 Spacer()

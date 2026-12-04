@@ -44,8 +44,6 @@ public data class TimeStatsUi(
     val highscorePeriod: TimePeriod = TimePeriod.WEEK,
     /** Most time first; empty while "Compare time" is off. */
     val highscores: List<PersonTime> = emptyList(),
-    /** My "you're behind" reminder (ADR-0053 rule 5). */
-    val behindReminder: Boolean = true,
 ) {
     val isEmpty: Boolean get() = people.isEmpty() && !compare
 }
@@ -55,7 +53,6 @@ internal object TimeStatsBuilder {
         view: RepositoryView,
         period: StatsPeriod,
         highscorePeriod: TimePeriod,
-        behindReminder: Boolean,
         now: Instant,
         zone: TimeZone,
     ): TimeStatsUi {
@@ -82,7 +79,7 @@ internal object TimeStatsBuilder {
             } else {
                 emptyList()
             }
-        return TimeStatsUi(people, perTask, compare, highscorePeriod, scores, behindReminder)
+        return TimeStatsUi(people, perTask, compare, highscorePeriod, scores)
     }
 
     /** All tracked time of [id] divided by its finished occurrences; null before the first. */

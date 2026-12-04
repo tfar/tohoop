@@ -21,7 +21,6 @@ import io.github.tfar.tohoop.core.model.TaskId
 import io.github.tfar.tohoop.core.model.TimeEntry
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 
 public data class ListHeader(
     val id: ListId,
@@ -366,14 +365,12 @@ public data class TimeEntryUi(
     val person: PersonLabel,
 )
 
-/** The open notification dialog of this list (ADR-0013). */
+/** The open notification dialog of this list (ADR-0013). My summary time is in the settings. */
 public data class NotificationDialog(
     /** Shared setting for everyone. */
     val listNotify: Boolean,
     /** My override: null follows the shared setting. */
     val myOverride: Boolean?,
-    /** My daily summary time, for all lists. */
-    val summaryTime: LocalTime,
 )
 
 /** The header's undo and redo buttons (ADR-0036). */

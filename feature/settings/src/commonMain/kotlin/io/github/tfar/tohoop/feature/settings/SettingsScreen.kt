@@ -46,6 +46,7 @@ import io.github.tfar.tohoop.feature.settings.resources.keep_in_tray_detail
 import io.github.tfar.tohoop.feature.settings.resources.reduce_motion
 import io.github.tfar.tohoop.feature.settings.resources.reduce_motion_detail
 import io.github.tfar.tohoop.feature.settings.resources.section_display
+import io.github.tfar.tohoop.feature.settings.resources.section_notifications
 import io.github.tfar.tohoop.feature.settings.resources.section_sync
 import io.github.tfar.tohoop.feature.settings.resources.section_updates
 import io.github.tfar.tohoop.feature.settings.resources.settings_title
@@ -63,8 +64,8 @@ import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_back as uiBack
 
 /**
- * Device settings: updates, sync timer and battery rule, sync cleanup. [onBack] is null when
- * no back button is needed.
+ * Settings: my notifications in each shared folder, then the device settings: updates, sync
+ * timer and battery rule, sync cleanup. [onBack] is null when no back button is needed.
  */
 @Composable
 public fun SettingsScreen(
@@ -73,6 +74,8 @@ public fun SettingsScreen(
     modifier: Modifier = Modifier,
     /** Opens "About Tohoop" (ADR-0026). Null hides the entry. */
     onOpenAbout: (() -> Unit)? = null,
+    /** My notifications of each shared folder. Null hides the section, for example before setup. */
+    notifications: NotificationSettingsViewModel? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
@@ -98,6 +101,10 @@ public fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            notifications?.let {
+                SectionTitle(Res.string.section_notifications)
+                NotificationSection(it)
+            }
             SectionTitle(Res.string.section_updates)
             SwitchRow(
                 Res.string.check_updates,

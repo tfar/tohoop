@@ -41,7 +41,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
@@ -653,10 +652,6 @@ public class ListDetailViewModel(
         /** My override. Null follows the shared setting. */
         public fun onSetMine(notify: Boolean?) {
             viewModelScope.launch { commands.notifications.setMyOverride(listId, notify) }
-        }
-
-        public fun onSetTime(time: LocalTime) {
-            viewModelScope.launch { commands.notifications.setMySummaryTime(time) }
         }
     }
 

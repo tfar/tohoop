@@ -192,8 +192,8 @@ public class TohoopKit(
 
 /** Creates the ViewModel of each screen. Get it from [TohoopKit.screens]. */
 public class Screens internal constructor(
-    private val koin: Koin,
-    private val main: CoroutineDispatcher,
+    internal val koin: Koin,
+    internal val main: CoroutineDispatcher,
 ) {
     public fun onboarding(): Screen<OnboardingViewModel, OnboardingUiState> =
         Screen.of(main, { koin.get() }) { it.state }
