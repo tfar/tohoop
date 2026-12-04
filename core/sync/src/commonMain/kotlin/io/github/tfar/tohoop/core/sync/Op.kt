@@ -137,6 +137,15 @@ public object Fields {
 
     public const val POSTPONE_PREFIX: String = "postpone."
 
+    /** Task: set of timed stretches, small JSON objects (ADR-0053, format 1.x). */
+    public const val TIME_LOG: String = "timeLog"
+
+    /** List: the household compares tracked time between people (ADR-0053, format 1.x). */
+    public const val COMPARE_TIME: String = "compareTime"
+
+    /** User: "off" turns the "behind" reminder off (ADR-0053, format 1.x). */
+    public const val BEHIND_REMINDER: String = "behindReminder"
+
     /** Task: store section of a shopping item (ADR-0045, format 1.x). */
     public const val SECTION: String = "section"
 

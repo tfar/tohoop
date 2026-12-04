@@ -92,7 +92,8 @@ internal class UserRecords(
                     }
                 }.filter { it.first in lists }
                 .toMap()
-        return NotificationSettings(time ?: NotificationSettings.DEFAULT_SUMMARY_TIME, overrides, dismissed)
+        val behind = string(Fields.BEHIND_REMINDER) != OFF
+        return NotificationSettings(time ?: NotificationSettings.DEFAULT_SUMMARY_TIME, overrides, dismissed, behind)
     }
 
     internal companion object {

@@ -160,6 +160,13 @@ private fun EntityRecord.toTask(id: TaskId): Task? {
         section = FeatureReader.readSection(fields[Fields.SECTION]?.value),
         effort = FeatureReader.readEffort(fields[Fields.EFFORT]?.value),
         price = FeatureReader.readPrice(fields[Fields.PRICE]?.value),
+        timeLog =
+            sets[Fields.TIME_LOG]
+                ?.elements()
+                .orEmpty()
+                .mapNotNull(TimeEntryCodec::decode)
+                .distinctBy { it.id }
+                .sortedBy { it.start },
         rotation =
             FeatureReader.readRotation(
                 fields[Fields.ROTATION]?.value,
@@ -213,6 +220,7 @@ private fun resolveTree(records: Map<String, EntityRecord>): Map<ListId, TaskLis
                             r.fields[Fields.PAUSE_FROM]?.value,
                             r.fields[Fields.PAUSE_UNTIL]?.value,
                         ),
+                    compareTime = FieldReader.readBool(r.fields[Fields.COMPARE_TIME]?.value) ?: false,
                 )
         }.toMap()
 }

@@ -210,4 +210,7 @@ public class RepositoryCommands internal constructor(
 
     /** Reminders, sections, effort, prices, rotation and the pause (ADR-0044 to ADR-0052). */
     public val household: HouseholdCommands = HouseholdCommands(coordinator, me)
+
+    /** The chore time tracker (ADR-0053). */
+    public val time: TimeCommands = TimeCommands(coordinator, ids, me)
 }
