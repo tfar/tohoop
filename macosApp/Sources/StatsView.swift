@@ -1,8 +1,8 @@
 import SwiftUI
 import TohoopKit
 
-/// Statistics (G6), as `StatsScreen` in Compose: period, people, lists, the calendar heat map,
-/// tasks and the shared folder facts (ADR-0034). Counts are occurrences (ADR-0011 rule 5).
+/// Statistics (G6), as `StatsScreen` in Compose: period, people, lists, tasks, the calendar heat
+/// map and the shared folder facts (ADR-0034). Counts are occurrences (ADR-0011 rule 5).
 struct StatsView: View {
     @State private var model: ScreenModel<StatsViewModel, StatsUiState>
 
@@ -14,6 +14,10 @@ struct StatsView: View {
         let state = model.state.value
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                // A row at the top, as in Compose: the banner pushes the content down and covers nothing.
+                if let award = state.newAward { NewAwardBanner(award: award) { model.viewModel.onCelebrated(award: award) } }
+                // The period counts people, lists and tasks, so they follow it at once. The heat map
+                // always covers the last 13 weeks and comes after them, under its own heading.
                 Picker(L10n.Stats.statsTitle, selection: Binding(get: { state.period }, set: model.viewModel.onPeriod(selected:))) {
                     Text(L10n.Stats.periodWeek).tag(StatsPeriod.week)
                     Text(L10n.Stats.periodMonth).tag(StatsPeriod.month)
@@ -30,16 +34,16 @@ struct StatsView: View {
                     SectionTitle(L10n.Stats.sectionLists)
                     ForEach(state.lists, id: \.self) { BarRowView(bar: $0, max: Int(state.lists.first?.count ?? 0)) }
                 }
-                if let heatMap = state.heatMap {
-                    SectionTitle(L10n.Stats.sectionCalendar)
-                    HeatMapView(heatMap: heatMap)
-                }
                 if !state.tasks.isEmpty {
                     SectionTitle(L10n.Stats.sectionTasks)
                     ForEach(state.tasks, id: \.self) { row in
                         Button { model.viewModel.onOpenTask(id: row.id) } label: { TaskCountRow(row: row) }
                             .buttonStyle(.plain)
                     }
+                }
+                if let heatMap = state.heatMap {
+                    SectionTitle(L10n.Stats.sectionCalendar)
+                    HeatMapView(heatMap: heatMap)
                 }
                 TimeStatsSection(time: state.time, events: model.viewModel.time)
                 AwardsSection(title: L10n.Ui.awardsTitle, hint: nil, awards: state.awards)
@@ -54,9 +58,6 @@ struct StatsView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(L10n.Stats.statsTitle)
-        .overlay(alignment: .top) {
-            if let award = state.newAward { NewAwardBanner(award: award) { model.viewModel.onCelebrated(award: award) } }
-        }
         .sheet(isPresented: Binding(get: { state.task != nil }, set: { if !$0 { model.viewModel.onCloseTask() } })) {
             if let detail = state.task { TaskDetailSheet(detail: detail, onClose: model.viewModel.onCloseTask) }
         }
@@ -100,7 +101,6 @@ private struct NewAwardBanner: View {
             .font(.headline)
             .padding(.horizontal, 16).padding(.vertical, 10)
             .background(.regularMaterial, in: Capsule())
-            .padding(.top, 12)
             .transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
             .task(id: award) {
                 AccessibilityNotification.Announcement(text).post()
