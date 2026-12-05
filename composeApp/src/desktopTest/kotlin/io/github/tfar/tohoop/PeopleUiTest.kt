@@ -42,6 +42,17 @@ class PeopleUiTest {
     }
 
     @Test
+    fun everyPersonShowsTheirNicknameNotOnlyOnHover() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            runBlocking { data.fill() }
+            val viewModel = PeopleViewModel(data.session, data.clock, ticker = flowOf(data.clock.now))
+            setContent { TohoopTheme { PeopleScreen(viewModel, onBack = null) } }
+            // Ben has the avatar 🦊; a touch screen has no hover to show his name.
+            onNodeWithText("Ben").assertExists()
+        }
+
+    @Test
     fun theRemoveDialogSaysRemoveAsItsTitleDoes() =
         runComposeUiTest {
             val data = SampleData(dispatcher)
