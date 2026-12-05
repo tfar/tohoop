@@ -24,8 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tfar.tohoop.core.ui.Avatar
 import io.github.tfar.tohoop.core.ui.IconAction
-import io.github.tfar.tohoop.core.ui.PersonName
 import io.github.tfar.tohoop.core.ui.ScreenHeader
 import io.github.tfar.tohoop.core.ui.clockOffsetText
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
@@ -96,8 +96,14 @@ private fun PersonCard(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The nickname shows on hover if the person has an avatar emoji, else next to it.
-                PersonName(person.person, size = 40.dp, modifier = Modifier.weight(1f))
+                // This screen names the people, so the nickname always shows next to the avatar,
+                // as in the macOS app. A touch screen has no hover to show it.
+                Avatar(person.person, size = 40.dp)
+                person.person.nickname?.let { nickname ->
+                    Spacer(Modifier.width(12.dp))
+                    Text(nickname, style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.weight(1f))
                 if (person.isMe) {
                     Spacer(Modifier.width(16.dp))
                     Text(stringResource(Res.string.people_me), style = MaterialTheme.typography.titleMedium)

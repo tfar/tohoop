@@ -237,6 +237,8 @@ Details: ADR-0004 and ADR-0015.
   (`AvatarEmojis`), on the user color. Each person in a household has their own
   emoji. The nickname shows only on hover or long press, and screen readers read
   it as the avatar's description. Without an emoji, the app shows the nickname.
+  The People screen is the exception: it names each person, so it shows the
+  nickname next to the avatar.
 - "Link a device" on the People screen writes a 6-character link code to the
   user record. The code expires after 15 minutes. The screen shows it as text
   and as a QR code `tohoop://link?v=1&repo=…&user=…&code=…`.
