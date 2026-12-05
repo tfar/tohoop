@@ -61,6 +61,15 @@ extension ListKind {
 }
 
 extension SyncStatus {
+    /// The subtitle of the lists. Empty when the status bar already says it: "Not synced yet", or
+    /// when the last sync was (ADR-0050), as in Compose.
+    var subtitle: String {
+        switch self {
+        case .upToDate, .never: ""
+        default: label
+        }
+    }
+
     var label: String {
         switch self {
         case .running: L10n.Lists.syncRunning

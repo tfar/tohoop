@@ -113,7 +113,9 @@ private fun ListsContent(
                 onTitleClick = title.onClick,
                 titleClickLabel = title.clickLabel,
                 titleMenu = title.menu,
-                subtitle = stringResource(state.sync.label()),
+                // The status line below says "Not synced yet" or when the last sync was (ADR-0050),
+                // so the subtitle only adds states that line does not show.
+                subtitle = state.sync.label(statusLine = status != null)?.let { stringResource(it) },
                 actions = {
                     headerActions()
                     // The icon turns while a sync runs (ADR-0023); the subtitle says it in words.
@@ -194,11 +196,12 @@ private fun SectionHeader(
     )
 }
 
-private fun SyncStatus.label(): StringResource =
+/** The header subtitle. Null if [statusLine] is true and the line already says it. */
+internal fun SyncStatus.label(statusLine: Boolean): StringResource? =
     when (this) {
-        SyncStatus.NEVER -> Res.string.sync_never
+        SyncStatus.NEVER -> Res.string.sync_never.takeUnless { statusLine }
         SyncStatus.RUNNING -> Res.string.sync_running
-        SyncStatus.UP_TO_DATE -> Res.string.sync_up_to_date
+        SyncStatus.UP_TO_DATE -> Res.string.sync_up_to_date.takeUnless { statusLine }
         SyncStatus.FAILED -> Res.string.sync_failed
         SyncStatus.POWER_SAVE -> Res.string.sync_power_save
         SyncStatus.ON_BATTERY -> Res.string.sync_on_battery
