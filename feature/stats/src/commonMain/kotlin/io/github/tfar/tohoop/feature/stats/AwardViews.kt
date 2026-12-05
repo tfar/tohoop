@@ -1,10 +1,8 @@
 package io.github.tfar.tohoop.feature.stats
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -100,35 +98,38 @@ private fun AwardRow(earned: EarnedAward) {
     }
 }
 
-/** A new award: the milestone burst once, and its name for everyone, screen readers too (ADR-0023). */
+/**
+ * A new award's name for everyone, screen readers too. It is a row at the top of the list, so it
+ * pushes the content down and covers nothing.
+ */
 @Composable
-internal fun NewAward(
+internal fun NewAwardBanner(
     award: Award,
     onDone: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        Surface(
-            color = MaterialTheme.colorScheme.tertiaryContainer,
-            shape = MaterialTheme.shapes.large,
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(16.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            Text(
-                stringResource(UiRes.string.award_new, stringResource(award.label())),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
-        CelebrationBurst(award.ordinal, null, {})
+    Surface(
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(
+            stringResource(UiRes.string.award_new, stringResource(award.label())),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
     // The name stays long enough to read, also after the burst; then the next award may show.
     LaunchedEffect(award) {
         delay(SHOWN_MILLIS)
         onDone()
     }
+}
+
+/** The milestone burst of a new award, once (ADR-0023). It is decoration only and takes no input. */
+@Composable
+internal fun NewAwardBurst(award: Award) {
+    CelebrationBurst(award.ordinal, null, {})
 }
 
 private const val SHOWN_MILLIS = 3_000L

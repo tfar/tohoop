@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tfar.tohoop.core.model.StatsPeriod
 import io.github.tfar.tohoop.core.ui.IconAction
 import io.github.tfar.tohoop.core.ui.ScreenHeader
+import io.github.tfar.tohoop.core.ui.itemMotion
 import io.github.tfar.tohoop.core.ui.resources.ic_arrow_back
 import io.github.tfar.tohoop.feature.stats.resources.Res
 import io.github.tfar.tohoop.feature.stats.resources.period_month
@@ -41,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 import io.github.tfar.tohoop.core.ui.resources.Res as UiRes
 import io.github.tfar.tohoop.core.ui.resources.action_back as uiBack
 
-/** Statistics: people, lists, a calendar heat map and tasks (G6). [onBack] is null when not needed. */
+/** Statistics: people, lists, tasks and a calendar heat map (G6). [onBack] is null when not needed. */
 @Composable
 public fun StatsScreen(
     viewModel: StatsViewModel,
@@ -66,7 +67,7 @@ public fun StatsScreen(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             StatsList(state, viewModel)
-            state.newAward?.let { award -> NewAward(award) { viewModel.onCelebrated(award) } }
+            state.newAward?.let { NewAwardBurst(it) }
         }
     }
     state.task?.let { TaskDetailDialog(it, viewModel::onCloseTask) }
@@ -82,6 +83,13 @@ private fun StatsList(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        state.newAward?.let { award ->
+            item(key = "award-${award.name}") {
+                NewAwardBanner(award, { viewModel.onCelebrated(award) }, Modifier.itemMotion(this))
+            }
+        }
+        // The period counts people, lists and tasks, so they follow the chips at once. The heat
+        // map always covers the last 13 weeks and comes after them, under its own heading.
         item(key = "period") { PeriodChips(state.period, viewModel::onPeriod) }
         if (state.people.isEmpty()) {
             item(
@@ -93,13 +101,13 @@ private fun StatsList(
             section("lists", Res.string.section_lists)
             items(state.lists, key = { "l-" + it.key }) { BarRow(it, state.lists.first().count, isPerson = false) }
         }
-        state.heatMap?.let { heatMap ->
-            section("calendar", Res.string.section_calendar)
-            item(key = "heatmap") { HeatMap(heatMap) }
-        }
         if (state.tasks.isNotEmpty()) {
             section("tasks", Res.string.section_tasks)
             items(state.tasks, key = { "t-" + it.id.value }) { TaskCountRow(it) { viewModel.onOpenTask(it.id) } }
+        }
+        state.heatMap?.let { heatMap ->
+            section("calendar", Res.string.section_calendar)
+            item(key = "heatmap") { HeatMap(heatMap) }
         }
         timeSection(state.time, viewModel.time)
         awards(state)
