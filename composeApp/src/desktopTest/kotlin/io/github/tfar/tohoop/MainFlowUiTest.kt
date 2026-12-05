@@ -79,6 +79,24 @@ class MainFlowUiTest {
         }
 
     @Test
+    fun theHeaderDoesNotRepeatTheSyncStatusLine() =
+        runComposeUiTest {
+            val data = SampleData(dispatcher)
+            setContent {
+                TohoopTheme {
+                    ListsScreen(
+                        ListsViewModel(data.session, data.preferences, data.clock, {
+                            TimeZone.UTC
+                        }, flowOf(data.clock.now)),
+                        onOpenList = {},
+                    )
+                }
+            }
+            // Only the status line says it (ADR-0050); the subtitle stays for other states.
+            onAllNodesWithText("Not synced yet", substring = true).assertCountEquals(1)
+        }
+
+    @Test
     fun addAndCheckOffAShoppingItem() =
         runComposeUiTest {
             val data = SampleData(dispatcher)

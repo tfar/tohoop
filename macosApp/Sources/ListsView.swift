@@ -75,7 +75,7 @@ struct ListsView: View {
                 .help(L10n.Lists.actionNewList)
             }
         }
-        .navigationSubtitle(state.sync.label)
+        .navigationSubtitle(state.sync.subtitle)
         .onChange(of: newList, initial: true) { _, wanted in
             guard wanted else { return }
             newList = false
