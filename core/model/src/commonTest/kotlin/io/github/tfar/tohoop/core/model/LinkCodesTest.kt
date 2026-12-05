@@ -20,6 +20,22 @@ class LinkCodesTest {
     }
 
     @Test
+    fun generatedCodesHaveNoVowelsSoTheyCannotSpellWords() {
+        // Regression: a code showed "HTP SUX" on the People screen.
+        val random = Random(7)
+        repeat(2_000) {
+            val code = LinkCodes.generate(random)
+            assertTrue(code.none { it in "AEIOUY" }, code)
+        }
+    }
+
+    @Test
+    fun codesWithVowelsFromOlderVersionsStillWork() {
+        // Older app versions still write codes from the full alphabet (ADR-0015).
+        assertEquals("SAUE23", LinkCodes.normalize("saue23"))
+    }
+
+    @Test
     fun typedInputIsForgiving() {
         assertEquals("AB2C3D", LinkCodes.normalize(" ab2-c3d "))
         assertNull(LinkCodes.normalize("AB0CD1")) // 0 and 1 are not in the alphabet

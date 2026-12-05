@@ -22,8 +22,14 @@ public data class LinkRequest(
 
 /** Link codes and the link QR format (ADR-0015). Input is untrusted: parsing never throws. */
 public object LinkCodes {
-    /** No 0, O, 1, I or L: easy to read aloud and to type. */
+    /** No 0, O, 1, I or L: easy to read aloud and to type. Typed and scanned codes use this alphabet. */
     public const val ALPHABET: String = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+    /**
+     * The characters of new codes: [ALPHABET] without the vowels A, E, U and Y, so a code cannot
+     * spell a word. Codes of older versions still use [ALPHABET], so input accepts all of it.
+     */
+    private const val GENERATED_ALPHABET: String = "BCDFGHJKMNPQRSTVWXZ23456789"
     public const val LENGTH: Int = 6
     public val VALIDITY: Duration = 15.minutes
 
@@ -35,7 +41,7 @@ public object LinkCodes {
     public fun generate(random: Random): String =
         (1..LENGTH)
             .map {
-                ALPHABET[random.nextInt(ALPHABET.length)]
+                GENERATED_ALPHABET[random.nextInt(GENERATED_ALPHABET.length)]
             }.joinToString("")
 
     /** Upper case without spaces and dashes; null if it cannot be a code. */
