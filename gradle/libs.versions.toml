@@ -36,7 +36,7 @@ java-keyring = "1.0.4"
 # Pre-release, approved by the maintainer on 2026-11-28: detekt 1.23.8 cannot run
 # on JDK 25 (its embedded Kotlin 2.0.21 compiler fails to parse the Java version).
 # Move to 2.0.0 stable when it ships.
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 ktlint-gradle = "14.2.0"
 # ktlint engine. The ktlint-gradle default (1.5.0) warns about sun.misc.Unsafe on JDK 25;
 # 1.7.0 fixed that. Approved by the maintainer on 2026-11-29.
